@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+@import '@hunch/ui-tokens/tokens.css';
+
+/* next/font exposes hashed family names as variables; point the token fonts at them. */
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), var(--font-inter), system-ui, sans-serif;
+  /* The landing headlines: Barlow ExtraBold Italic, as in the landing design. */
+  --font-hero: var(--font-barlow), var(--font-inter), system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--hunch-canvas);
+    color: var(--hunch-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--hunch-focus);
+    outline-offset: 2px;
+  }
+
+  /* 16px inputs stop iOS from zooming on focus. */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

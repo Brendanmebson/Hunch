@@ -1,0 +1,98 @@
+/*
+ * Geometry copied from landing1.png, measured on a 1192 × 475 frame
+ * (from the first photo's top edge to the white panel). Every piece is placed
+ * as a percentage of that frame, so the composition scales as one unit.
+ * Below 880px the frame stays 880px wide and is cropped from the centre.
+ */
+.stage {
+  container-type: inline-size;
+  position: relative;
+  width: max(100%, 880px);
+  margin-inline: auto;
+  left: 50%;
+  translate: -50% 0;
+  aspect-ratio: 1192 / 475;
+  overflow: hidden;
+}
+
+.photo {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 0.85cqw;
+  background: var(--hunch-soft);
+}
+
+.farLeft {
+  left: 0;
+  top: 0;
+  width: 16.78%;
+  height: 92.6%;
+}
+
+.midLeft {
+  left: 18.2%;
+  top: 51.2%;
+  width: 19.7%;
+  height: 48.8%;
+}
+
+.midRight {
+  left: 62.1%;
+  top: 51.2%;
+  width: 21%;
+  height: 48.8%;
+}
+
+.farRight {
+  left: 84.4%;
+  top: 0;
+  width: 15.6%;
+  height: 92.6%;
+}
+
+/* The phone is drawn in "design px" on a 300px-wide device: 1em = 16 design px. */
+.phone {
+  position: absolute;
+  z-index: 1;
+  left: 37.9%;
+  top: 16.8%;
+  width: 25.17%;
+  font-size: 1.3423cqw;
+  border-radius: 2.9em;
+  background: #0c0f0d;
+  padding: 0.6em;
+  box-shadow: 0 1.5em 3em rgb(11 31 21 / 0.22);
+}
+
+.screen {
+  border-radius: 2.4em;
+  background: #ffffff;
+  color: #0b1f15;
+  overflow: hidden;
+  height: 38em;
+}
+
+.island {
+  width: 5.6em;
+  height: 1.6em;
+  border-radius: 1em;
+  background: #0c0f0d;
+}
+
+/* Entrance: each piece rises 24px and fades in, staggered by --enter-delay. */
+.enter {
+  animation: enter 0.6s cubic-bezier(0.23, 1, 0.32, 1) var(--enter-delay, 0s) both;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    animation: none;
+  }
+}

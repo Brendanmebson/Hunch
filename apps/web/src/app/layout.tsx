@@ -1,0 +1,45 @@
+import type { Metadata, Viewport } from 'next';
+import { Barlow, Barlow_Condensed, Inter } from 'next/font/google';
+import type { ReactNode } from 'react';
+import { theme } from '@hunch/ui-tokens';
+import './globals.css';
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+const barlowCondensed = Barlow_Condensed({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  variable: '--font-barlow-condensed',
+  display: 'swap',
+});
+const barlow = Barlow({
+  subsets: ['latin'],
+  weight: ['700', '800'],
+  style: ['italic'],
+  variable: '--font-barlow',
+  display: 'swap',
+});
+
+export const metadata: Metadata = {
+  title: { default: 'Hunch: call every match with your group', template: '%s · Hunch' },
+  description:
+    'A football prediction game for friend groups. Pick any market on any match, see what your group thinks, and climb the table. No odds, no stakes.',
+  applicationName: 'Hunch',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: theme.canvas,
+  colorScheme: 'light',
+};
+
+type RootLayoutProps = { readonly children: ReactNode };
+
+const RootLayout = ({ children }: RootLayoutProps) => (
+  <html lang="en" className={`${inter.variable} ${barlowCondensed.variable} ${barlow.variable}`}>
+    <body>{children}</body>
+  </html>
+);
+
+export default RootLayout;

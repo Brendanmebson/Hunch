@@ -1,0 +1,51 @@
+/*
+ * Endless carousel: a track of two identical halves, slid left by exactly one half,
+ * then restarted. Each half is wider than any screen, so the restart is invisible.
+ */
+.marquee {
+  overflow: hidden;
+  padding-block: 0.75rem;
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+
+.marqueeTrack {
+  display: flex;
+  width: max-content;
+  animation: marquee 110s linear infinite;
+}
+
+.marquee:hover .marqueeTrack {
+  animation-play-state: paused;
+}
+
+@keyframes marquee {
+  to {
+    translate: -50% 0;
+  }
+}
+
+/* The accessible list: read by screen readers, shown only when motion is reduced. */
+.staticList {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staticList {
+    position: static;
+    display: flex;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .marquee {
+    display: none;
+  }
+}

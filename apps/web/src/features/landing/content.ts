@@ -1,0 +1,412 @@
+import type { CountryCode } from '@/lib/countries';
+import type { LeagueName } from '@/lib/football-logos';
+
+/** Landing page copy and sample data, kept in one place so it can be reviewed and edited as writing. */
+export const NAV_LINKS = [
+  { label: 'How it works', href: '#how-it-works' },
+  { label: 'Leagues', href: '#leagues' },
+  { label: 'Pricing', href: '#pricing' },
+  { label: 'FAQ', href: '#faq' },
+] as const;
+
+export const HERO = {
+  headline: 'Call every match with friends – no odds, no stakes',
+  subline: 'Pick any market, see what your group thinks, and climb the table.',
+  cta: 'Open Hunch',
+  ctaHref: '/today',
+} as const;
+
+export const LEAGUE_STRIP = {
+  label: 'Fixtures from',
+  leagues: [
+    'Premier League',
+    'La Liga',
+    'Serie A',
+    'Bundesliga',
+    'Ligue 1',
+    'Champions League',
+  ] satisfies readonly LeagueName[],
+} as const;
+
+export const ADVANTAGES_TITLE = 'What your group gets';
+
+export const ADVANTAGES = [
+  {
+    id: 'calls',
+    title: 'Group calls, live',
+    body: "See what your friends think on every match, updated as they pick, with the score once it's on.",
+  },
+  {
+    id: 'markets',
+    title: 'Every market, no odds',
+    body: 'Result, goals, scorers, corners, cards. Pick as many as you like. Nobody stakes a thing.',
+  },
+  {
+    id: 'tables',
+    title: 'Tables and banter',
+    body: 'Points at full time, a table for every group, and a private chat for the gloating after.',
+  },
+] as const;
+
+export const STEPS_SECTION = {
+  title: 'Three steps to kick-off',
+  steps: [
+    {
+      title: 'Start a group',
+      body: 'Make one for your WhatsApp crew, office or church team and share the invite code. Or just play in Global.',
+      detail: 'MDC-4K2',
+    },
+    {
+      title: 'Make your calls',
+      body: 'Pick any markets on any match before kick-off. Picks lock the second the ref blows, for everyone.',
+      detail: 'Locks at kick-off',
+    },
+    {
+      title: 'Points at full time',
+      body: 'Every right pick scores. The table updates at the final whistle, and the chat takes it from there.',
+      detail: '+3 pts',
+    },
+  ],
+} as const;
+
+type SampleTeam = { readonly name: string; readonly colour: string };
+
+export type SampleFixture = {
+  readonly id: string;
+  readonly league: LeagueName;
+  readonly kickoff: string;
+  readonly home: SampleTeam;
+  readonly away: SampleTeam;
+  /** Share of the group's result picks: home, draw, away. Adds up to 100. */
+  readonly split: readonly [number, number, number];
+  readonly topCall: string;
+  readonly calls: number;
+};
+
+export const FIXTURES_SECTION = {
+  title: "This weekend's big calls",
+  body: 'How one group has called the weekend so far. Yours sees its own split, live.',
+  cta: 'See every fixture',
+} as const;
+
+export const SAMPLE_FIXTURES: readonly SampleFixture[] = [
+  {
+    id: 'liv-mci',
+    league: 'Premier League',
+    kickoff: 'Sat 17:30',
+    home: { name: 'Liverpool', colour: '#c8102e' },
+    away: { name: 'Man City', colour: '#6cabdd' },
+    split: [44, 21, 35],
+    topCall: 'Both teams to score · 81%',
+    calls: 214,
+  },
+  {
+    id: 'rma-ath',
+    league: 'La Liga',
+    kickoff: 'Sat 20:00',
+    home: { name: 'Real Madrid', colour: '#e0e0e0' },
+    away: { name: 'Athletic Club', colour: '#ee2523' },
+    split: [71, 18, 11],
+    topCall: 'Real Madrid win · 71%',
+    calls: 168,
+  },
+  {
+    id: 'int-nap',
+    league: 'Serie A',
+    kickoff: 'Sun 19:45',
+    home: { name: 'Inter', colour: '#0068a8' },
+    away: { name: 'Napoli', colour: '#12a0d7' },
+    split: [48, 30, 22],
+    topCall: 'Under 2.5 goals · 62%',
+    calls: 139,
+  },
+  {
+    id: 'bvb-rbl',
+    league: 'Bundesliga',
+    kickoff: 'Sat 17:30',
+    home: { name: 'Dortmund', colour: '#f2d200' },
+    away: { name: 'RB Leipzig', colour: '#dd0741' },
+    split: [52, 20, 28],
+    topCall: 'Over 2.5 goals · 77%',
+    calls: 121,
+  },
+  {
+    id: 'psg-lyo',
+    league: 'Ligue 1',
+    kickoff: 'Sun 20:45',
+    home: { name: 'PSG', colour: '#004170' },
+    away: { name: 'Lyon', colour: '#c8102e' },
+    split: [74, 15, 11],
+    topCall: 'PSG win · 74%',
+    calls: 97,
+  },
+  {
+    id: 'bar-sev',
+    league: 'La Liga',
+    kickoff: 'Sun 21:00',
+    home: { name: 'Barcelona', colour: '#a50044' },
+    away: { name: 'Sevilla', colour: '#d8001e' },
+    split: [68, 17, 15],
+    topCall: 'Barcelona win · 68%',
+    calls: 186,
+  },
+];
+
+export const MARKETS_SECTION = {
+  title: 'Every market, not just the result',
+  body: 'Hundreds of calls on a single match. Pick one or pick twenty. Hunch blocks picks that contradict each other, so a 2–1 can never sit next to "no goal".',
+  categories: [
+    { name: 'Result', example: 'Liverpool win' },
+    { name: 'Goals', example: 'Over 2.5' },
+    { name: 'Score', example: '2–1' },
+    { name: 'Handicap', example: 'Man City +1' },
+    { name: 'Combos', example: 'Liverpool & GG' },
+    { name: 'Goalscorer', example: 'Salah anytime' },
+    { name: 'Players', example: 'Haaland 2+ shots' },
+    { name: 'Corners', example: 'Over 9.5' },
+    { name: 'Cards', example: 'Red card shown' },
+    { name: 'Specials', example: 'Header goal' },
+  ],
+} as const;
+
+export const LEAGUES_SECTION = {
+  title: 'For fans of every league',
+  body: 'Premier League to La Liga, Serie A to the Champions League. Follow the matches your group cares about.',
+} as const;
+
+export const GROUP_SECTION = {
+  title: 'Bragging rights, settled at full time',
+  body: 'Every private group gets its own table and its own chat. Banter only, no money talk.',
+  groupName: 'Matchday Crew',
+} as const;
+
+type SixNames = readonly [string, string, string, string, string, string];
+
+/** First names for the sample group, so it looks like the visitor's own friends. */
+const GROUP_NAMES: Readonly<Record<CountryCode, SixNames>> = {
+  NG: ['Tobi', 'Chidi', 'Dayo', 'Emeka', 'Kunle', 'Seun'],
+  GH: ['Kwame', 'Kofi', 'Ama', 'Yaw', 'Esi', 'Kojo'],
+  KE: ['Brian', 'Wanjiku', 'Otieno', 'Kevin', 'Achieng', 'Mwangi'],
+  ZA: ['Thabo', 'Lerato', 'Sipho', 'Pieter', 'Naledi', 'Kagiso'],
+  GB: ['Jack', 'Priya', 'Ollie', 'Callum', 'Harry', 'Sophie'],
+  US: ['Jake', 'Maria', 'Marcus', 'Tyler', 'Diego', 'Emily'],
+  DE: ['Lukas', 'Lena', 'Jonas', 'Felix', 'Leon', 'Mia'],
+  ES: ['Pablo', 'Lucía', 'Javi', 'Sergio', 'Álvaro', 'Marta'],
+  FR: ['Hugo', 'Chloé', 'Lucas', 'Théo', 'Inès', 'Louis'],
+  IT: ['Luca', 'Giulia', 'Marco', 'Matteo', 'Sofia', 'Andrea'],
+  INTL: ['Alex', 'Sam', 'Jordan', 'Chris', 'Taylor', 'Max'],
+};
+
+/** Nigeria keeps the prototype's Pidgin banter; everywhere else gets plain English. */
+const BANTER = {
+  pidgin: {
+    lines: [
+      'Over 2.5 for Liverpool v Man City na free money',
+      'Who still dey back Man City? Make I see una hands',
+      'Correct score 2–1, screenshot am',
+      'Make we see full time',
+    ],
+    sticker: 'Na so!',
+  },
+  english: {
+    lines: [
+      'Over 2.5 in Liverpool v Man City. Easiest call all weekend',
+      'Who’s still backing Man City? Hands up',
+      'Correct score 2–1. Screenshot this',
+      'See you at full time',
+    ],
+    sticker: 'Called it!',
+  },
+} as const;
+
+/** The sample group's table and chat for a country: the viewer sits second, the leader gets the last word. */
+export const sampleGroupFor = (code: CountryCode) => {
+  const [leader, second, third, fourth, fifth, sixth] = GROUP_NAMES[code];
+  const banter = code === 'NG' ? BANTER.pidgin : BANTER.english;
+  const [opener, challenge, viewerCall, reply] = banter.lines;
+  return {
+    table: [
+      { name: leader, right: 31, points: 52 },
+      { name: 'You', right: 29, points: 47 },
+      { name: second, right: 27, points: 44 },
+      { name: third, right: 24, points: 39 },
+      { name: fourth, right: 22, points: 35 },
+    ],
+    chat: [
+      { from: fifth, time: '08:40', text: opener },
+      { from: sixth, time: '09:05', text: challenge },
+      { from: 'You', time: '09:31', text: viewerCall },
+      { from: leader, time: '09:33', text: reply },
+    ],
+    sticker: banter.sticker,
+  };
+};
+
+export const SEASON_SECTION = {
+  title: 'Call the whole season',
+  body: 'Before a ball is kicked: who wins the league, which club has the Golden Boot winner, the top four and the drop. Settled in May.',
+  leagues: [
+    {
+      league: 'Premier League',
+      winner: { name: 'Arsenal', colour: '#ef0107', share: 38 },
+      goldenBoot: { name: 'Man City', colour: '#6cabdd' },
+      topFour: [
+        { name: 'Arsenal', colour: '#ef0107' },
+        { name: 'Liverpool', colour: '#c8102e' },
+        { name: 'Man City', colour: '#6cabdd' },
+        { name: 'Chelsea', colour: '#034694' },
+      ],
+    },
+    {
+      league: 'La Liga',
+      winner: { name: 'Real Madrid', colour: '#e0e0e0', share: 52 },
+      goldenBoot: { name: 'Barcelona', colour: '#a50044' },
+      topFour: [
+        { name: 'Real Madrid', colour: '#e0e0e0' },
+        { name: 'Barcelona', colour: '#a50044' },
+        { name: 'Atlético Madrid', colour: '#cb3524' },
+        { name: 'Athletic Club', colour: '#ee2523' },
+      ],
+    },
+    {
+      league: 'Serie A',
+      winner: { name: 'Inter', colour: '#0068a8', share: 41 },
+      goldenBoot: { name: 'Napoli', colour: '#12a0d7' },
+      topFour: [
+        { name: 'Inter', colour: '#0068a8' },
+        { name: 'Napoli', colour: '#12a0d7' },
+        { name: 'AC Milan', colour: '#fb090b' },
+        { name: 'Atalanta', colour: '#1e71b8' },
+      ],
+    },
+  ] satisfies readonly {
+    league: LeagueName;
+    winner: SampleTeam & { share: number };
+    goldenBoot: SampleTeam;
+    topFour: readonly SampleTeam[];
+  }[],
+} as const;
+
+export const PRICING_SECTION = {
+  title: 'Free to play. Pro if you want more.',
+  body: 'Calls, groups, tables and chat are free for good. Pro adds stats and extras. Coins buy fun stuff and never cash out.',
+  plans: [
+    {
+      id: 'free',
+      name: 'Free',
+      period: 'for good',
+      features: [
+        'Every market on every match',
+        'Private groups with invite codes',
+        'Group tables and chat',
+        'Season outrights',
+      ],
+      cta: 'Start free',
+      featured: false,
+    },
+    {
+      id: 'pro',
+      name: 'Hunch Pro',
+      period: 'a month',
+      features: [
+        '600 coins every month',
+        'Deep stats on every match',
+        'Your call accuracy history',
+        'Unlimited private groups',
+        'No ads',
+        'PRO tag on your name',
+      ],
+      cta: 'Go Pro',
+      featured: true,
+    },
+    {
+      id: 'group',
+      name: 'Group Pro',
+      period: 'a month',
+      features: [
+        'Pro for everyone in one private group',
+        'All four group perks for that group',
+        '600 coins a month for you',
+        'Season-long group league with custom scoring',
+      ],
+      cta: 'Get Group Pro',
+      featured: false,
+    },
+  ],
+} as const;
+
+export const FAQ_SECTION = {
+  title: 'Questions, answered',
+  items: [
+    {
+      question: 'Is Hunch betting?',
+      answer:
+        "No. There are no odds and nothing to stake. You can't put coins or money on a pick, and you can't win either from a match. You play for points and the right to talk.",
+    },
+    {
+      question: 'What are coins for?',
+      answer:
+        'Fun extras: stickers, name looks, badges, chat packs and group perks. Coins only go one way. You can earn or buy them, but they never cash out.',
+    },
+    {
+      question: 'When do picks lock?',
+      answer:
+        'At kick-off. The lock is enforced on our servers, so nobody can sneak a pick in after the first whistle.',
+    },
+    {
+      question: 'Can my group hide its picks until I pick?',
+      answer:
+        "Yes. Private groups can turn on hide-until-pick, so you only see the group's call once you've made yours.",
+    },
+    {
+      question: 'Which leagues are on Hunch?',
+      answer:
+        'Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and the Champions League, with more to come.',
+    },
+    {
+      question: 'How are points scored?',
+      answer:
+        'Each right pick earns the points shown on its market. Harder calls, like an exact score, are worth more. Void picks, like draw no bet on a draw, score nothing either way.',
+    },
+  ],
+} as const;
+
+export const CLOSING_CTA = {
+  title: "Your group's already arguing about Saturday",
+  body: 'Settle it on Hunch. Free, no odds, no stakes.',
+  cta: 'Open Hunch',
+  secondary: 'Join with a code',
+  secondaryHref: '/groups?join=1',
+} as const;
+
+export const FOOTER_COLUMNS = [
+  {
+    title: 'Play',
+    links: [
+      { label: 'Today', href: '/today' },
+      { label: 'Season', href: '/season' },
+      { label: 'Groups', href: '/groups' },
+      { label: 'Table', href: '/table' },
+    ],
+  },
+  {
+    title: 'Leagues',
+    links: [
+      { label: 'Premier League', href: '/today?league=Premier%20League' },
+      { label: 'La Liga', href: '/today?league=La%20Liga' },
+      { label: 'Serie A', href: '/today?league=Serie%20A' },
+      { label: 'Bundesliga', href: '/today?league=Bundesliga' },
+    ],
+  },
+  {
+    title: 'Hunch',
+    links: [
+      { label: 'Pricing', href: '#pricing' },
+      { label: 'FAQ', href: '#faq' },
+      { label: 'Coins and Pro', href: '/shop' },
+    ],
+  },
+] as const;
+
+export const FOOTER_NOTE = 'No odds. No stakes. Coins are for fun extras and never cash out.';
+export const FOOTER_TRADEMARKS = 'Club crests and league logos are trademarks of their owners.';

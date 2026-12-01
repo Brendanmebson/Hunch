@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hunch prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday social app, matchday energy but tidy
+   IDEA a matchday programme / stadium scoreboard: pitch-green bands, chalk lines, yellow-card accent
+   PICTURE the group's call drawn large: top calls, result split, goals ladder, then every call ranked
+   COLOUR pitch green #0d5c3a, chalk white, referee yellow #ffd23f; night = floodlit pitch
+   TYPE Barlow Condensed (scoreboard) + Inter
+   LAYOUT laptop: hero band with featured call, fixture grid below; phone: one column, sticky save bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07140d);--ink:light-dark(#0b1f15,#e7f1ea);--mute:light-dark(#4b5e53,#9db3a5);--line:light-dark(#dbe5de,#1f3529);--card:light-dark(#ffffff,#0e2117);--soft:light-dark(#eef4ef,#12291c);--pick:light-dark(#0d5c3a,#2fbf71);--pickink:light-dark(#ffffff,#04140b);--pitch:#0d5c3a;--pitch2:#0a4a2f;--chalk:#f3fbf5;--yel:#ffd23f;--bad:#d93d3d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px)}
+h2{font-size:26px}
+h3{font-size:19px}
+.wrap{max-width:1180px;margin:0 auto}
+.band{padding:clamp(20px,3.5vw,44px) max(4vw,16px)}
+.top{position:sticky;top:0;z-index:20;background:var(--pitch2);color:var(--chalk);padding:10px max(4vw,16px)}
+.top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;font:700 26px "Barlow Condensed",sans-serif;color:var(--chalk);text-decoration:none;margin-right:auto}
+.logo svg{width:28px;height:28px}
+.tabs{display:flex;gap:4px}
+.tab{background:none;border:0;color:var(--chalk);opacity:.8;padding:10px 14px;border-radius:999px;min-height:44px;cursor:pointer;font-weight:600}
+.tab.on{background:var(--chalk);color:var(--pitch2);opacity:1}
+.gsel{background:var(--pitch);border:1px solid #ffffff40;color:var(--chalk);border-radius:999px;padding:9px 14px;min-height:44px;font-size:16px;max-width:220px}
+.gsel option{color:#0b1f15;background:#fff}
+.hero{background:var(--pitch);color:var(--chalk);background-image:linear-gradient(90deg,#ffffff08 50%,transparent 50%);background-size:120px 100%}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(20px,4vw,48px);align-items:center}
+.hero p{margin:8px 0 0;opacity:.85}
+.feat{background:#062e1d;border:2px solid #ffffff30;border-radius:18px;padding:20px;cursor:pointer}
+.feat:hover{border-color:var(--yel)}
+.flag{display:inline-block;background:var(--yel);color:#1c1600;font-weight:700;font-size:13px;padding:3px 10px;border-radius:6px;margin-bottom:12px}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px}
+.tm{display:flex;align-items:center;gap:10px;font-weight:600}
+.tm.r{flex-direction:row-reverse;text-align:right}
+.mid{font:700 22px "Barlow Condensed",sans-serif;text-align:center;white-space:nowrap}
+.mid small{display:block;font:500 13px Inter,sans-serif;opacity:.8}
+.crest{flex:none;width:38px;height:38px;border-radius:50%;background:var(--c);color:var(--ci);display:grid;place-items:center;font:700 14px "Barlow Condensed",sans-serif;box-shadow:inset 0 -4px 0 #00000030,0 0 0 2px #ffffffb0}
+.big .crest{width:58px;height:58px;font-size:20px}
+.calls{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.call{background:var(--chalk);color:var(--pitch2);border-radius:8px;padding:5px 10px;font-weight:700;font-size:14px}
+.call b{font-weight:500;opacity:.7;margin-left:4px;white-space:nowrap}
+.light .call{background:var(--soft);color:var(--ink)}
+.more{background:none;border:1px dashed currentColor;border-radius:8px;padding:5px 10px;font-weight:700;font-size:14px;cursor:pointer;color:inherit}
+.ladder{display:grid;gap:6px}
+.rung{display:grid;grid-template-columns:4.6em minmax(0,1fr) 6.6em;align-items:center;gap:10px;font-size:14px}
+.rung .tr{height:12px;border-radius:6px;background:#ffffff22;overflow:hidden}
+.light .rung .tr{background:var(--soft)}
+.rung .tr i{display:block;height:100%;background:var(--yel);border-radius:6px}
+.rung.top .tr i{background:var(--chalk)}
+.light .rung .tr i{background:color-mix(in srgb,var(--pick) 45%,transparent)}
+.light .rung.top .tr i{background:var(--pick)}
+.rung span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px;font-weight:500}
+.chip.on{background:var(--pick);color:var(--pickink);border-color:var(--pick)}
+.chip:focus-visible,.tab:focus-visible,.opt:focus-visible,.btn:focus-visible,.fx:focus-visible,.more:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.sp{margin-left:auto}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.fx{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:10px}
+.fx:hover{border-color:var(--pick)}
+.fxm{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);gap:8px}
+.ko{font-weight:700;color:var(--ink);white-space:nowrap}
+.live{color:var(--bad)}
+.rows{display:grid;gap:8px}
+.rows .tm .crest{width:30px;height:30px;font-size:12px}
+.fx .calls{margin:0}
+.meta{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);flex-wrap:wrap;margin-top:auto}
+.agree{width:64px;height:8px;border-radius:4px;background:var(--soft);overflow:hidden;flex:none}
+.agree i{display:block;height:100%;background:var(--pick)}
+.you{margin-left:auto;font-weight:600;color:var(--pick)}
+.you.no{color:var(--mute);font-weight:500}
+.lock{background:var(--soft);color:var(--mute);border-radius:8px;padding:6px 10px;font-size:14px}
+.note{font-size:13px;color:var(--mute);margin-top:22px}
+.sect{font:700 22px "Barlow Condensed",sans-serif;margin:30px 0 12px;scroll-margin-top:140px}
+.mhead{background:var(--pitch);color:var(--chalk);padding-bottom:70px}
+.back{background:none;border:1px solid #ffffff50;color:var(--chalk);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;margin-bottom:18px}
+.mhead .mid{font-size:clamp(30px,6vw,46px)}
+.mhead .tm{font-size:clamp(16px,2.4vw,22px);font-family:"Barlow Condensed",sans-serif;font-weight:700}
+.sub{text-align:center;margin-top:12px;opacity:.85;font-size:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:-56px;position:relative;box-shadow:0 8px 24px #0b1f1514}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:10px}
+.lbl{font-size:13px;color:var(--mute);margin:0 0 8px;font-weight:600}
+.split{display:flex;height:34px;border-radius:8px;overflow:hidden;font-size:13px;font-weight:700}
+.split div{display:grid;place-items:center;white-space:nowrap;overflow:hidden;color:#fff}
+.split .h{background:var(--hc)}.split .d{background:#7b8a81}.split .a{background:var(--ac)}
+.leg{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:6px;gap:8px}
+.scores{display:flex;gap:8px;flex-wrap:wrap}
+.sc{border:1px solid var(--line);border-radius:10px;padding:6px 12px;text-align:center}
+.sc b{display:block;font:700 22px "Barlow Condensed",sans-serif}
+.sc span{font-size:13px;color:var(--mute)}
+.hidden{display:flex;gap:14px;align-items:center}
+.hidden svg{flex:none;width:44px;height:44px}
+.every{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+.every h3{margin-bottom:4px}
+.ccat{font-size:13px;font-weight:700;color:var(--mute);margin:16px 0 6px}
+.crow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1.4fr) minmax(0,1fr) 5.2em 4.2em;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.crow .mn{color:var(--mute)}
+.crow .op{font-weight:700}
+.crow .op small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.crow .tr{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.crow .tr i{display:block;height:100%;background:var(--pick)}
+.crow .ct{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute)}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 6px;text-align:center;white-space:nowrap}
+.tag.s{background:var(--pick);color:var(--pickink)}.tag.l{background:var(--soft)}.tag.x{background:color-mix(in srgb,var(--yel) 45%,transparent)}
+.catnav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.catnav .chip{flex:none}
+.mk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.mcard{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.mcard.wide{grid-column:1/-1}
+.mcard h3{margin-bottom:10px;display:flex;justify-content:space-between;gap:8px}
+.mcard h3 small{font:500 13px Inter,sans-serif;color:var(--mute);white-space:nowrap}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer;font-size:14px;font-weight:500;flex:1 1 auto}
+.opt.on{background:var(--pick);color:var(--pickink);border-color:var(--pick)}
+.opt.ok{box-shadow:0 0 0 3px var(--pick)}
+.opt.no{box-shadow:0 0 0 3px var(--bad)}
+.opt:disabled{cursor:default}
+.lr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;margin-bottom:6px}
+.lr>span{font-weight:600;font-size:14px;min-width:3em;white-space:nowrap}
+.lr.nl{grid-template-columns:minmax(0,1fr)}
+.grid{display:grid;gap:5px;margin-bottom:6px}
+.grid .opt{padding:6px 0;text-align:center;font-variant-numeric:tabular-nums}
+.axis{font-size:13px;color:var(--mute);margin-bottom:6px}
+.pcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pcols .opts{flex-direction:column}
+.pcols p{margin:0 0 6px;font-size:13px;font-weight:700}
+.gline{font-size:13px;color:var(--mute);margin:10px 0 0;border-top:1px dashed var(--line);padding-top:8px}
+.gline b{color:var(--ink)}
+.cnote{font-size:13px;color:var(--mute);margin:0 0 8px}
+.save{position:sticky;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:12px max(4vw,16px)}
+.save .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{background:var(--pick);color:var(--pickink);border:0;border-radius:12px;padding:12px 22px;min-height:46px;font-weight:700;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.warn{color:var(--bad);font-weight:600;font-size:14px}
+.okmsg{color:var(--pick);font-weight:600;font-size:14px}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.gcard{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--card);display:flex;flex-direction:column;gap:10px}
+.gcard.cur{border-color:var(--pick);box-shadow:inset 0 0 0 1px var(--pick)}
+.badge{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--soft);color:var(--mute)}
+.badge.g{background:var(--yel);color:#1c1600}
+.code{font:700 20px "Barlow Condensed",sans-serif;letter-spacing:.04em}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.forms{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.forms form{border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px;background:var(--soft)}
+input[type=text]{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;font-size:16px;background:var(--card);width:100%}
+label.ck{display:flex;gap:8px;align-items:center;font-size:14px}
+label.ck input{width:20px;height:20px;accent-color:var(--pitch)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.me td{background:color-mix(in srgb,var(--pick) 10%,transparent);font-weight:700}
+.res{display:grid;gap:12px}
+.rcard{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.tick{font-weight:700}.tick.y{color:var(--pick)}.tick.n{color:var(--bad)}
+.sbars{display:grid;gap:5px;margin-top:10px}
+.sbar{display:grid;grid-template-columns:minmax(0,1fr) 3.4em;gap:8px;font-size:13px;align-items:center}
+.sbar div{position:relative;background:var(--soft);border-radius:6px;padding:4px 8px;overflow:hidden}
+.sbar div i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--pick) 30%,transparent)}
+.sbar div span{position:relative}
+.sbar>span{text-align:right;font-variant-numeric:tabular-nums}
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:40;width:66px;height:66px;border-radius:50%;border:3px solid var(--yel);background:var(--pitch2);cursor:pointer;display:grid;place-items:center;box-shadow:0 10px 24px #0a4a2f55}
+.fab svg{width:38px;height:38px}
+.fab .n{position:absolute;top:-6px;right:-6px;min-width:26px;height:26px;border-radius:13px;background:var(--yel);color:#1c1600;font:700 14px Inter,sans-serif;display:grid;place-items:center;padding:0 6px}
+.fab:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){.fab{animation:bob 3.2s ease-in-out infinite}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}}
+.veil{position:fixed;inset:0;background:#04140b88;z-index:45}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);z-index:50;background:var(--bg);border-left:1px solid var(--line);display:flex;flex-direction:column}
+.dh{background:var(--pitch2);color:var(--chalk);padding:16px;display:flex;align-items:center;gap:10px}
+.dh h2{margin-right:auto}
+.x{background:none;border:1px solid #ffffff50;color:var(--chalk);border-radius:999px;min-height:40px;padding:6px 14px;cursor:pointer}
+.db{flex:1;overflow-y:auto;padding:16px;display:grid;gap:12px;align-content:start}
+.df{border-top:1px solid var(--line);padding:14px 16px;display:grid;gap:8px}
+.sm{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card)}
+.sm.bad{border-color:var(--bad)}
+.smh{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;font-weight:700}
+.smh button{background:none;border:0;color:var(--pick);font-weight:600;cursor:pointer;min-height:36px}
+.si{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.si button{background:none;border:1px solid var(--line);border-radius:8px;min-width:36px;min-height:36px;cursor:pointer;color:var(--mute)}
+.mtabs{display:flex;gap:6px;margin:22px 0 4px}
+.form{display:flex;gap:4px;flex-wrap:wrap}
+.fr{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;font:700 15px "Barlow Condensed",sans-serif;color:#fff}
+.fr.W{background:#1f9d55}.fr.D{background:#7b8a81}.fr.L{background:var(--bad)}
+.st2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.gl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;font-size:14px;padding:6px 0;border-top:1px solid var(--line);align-items:center}
+.gl .s{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(7em,1fr));gap:8px;margin-top:10px}
+.kv div{background:var(--soft);border-radius:10px;padding:8px 10px}
+.kv b{display:block;font:700 22px "Barlow Condensed",sans-serif}
+.kv span{font-size:13px;color:var(--mute)}
+tr.hl td{background:color-mix(in srgb,var(--yel) 30%,transparent);font-weight:700}
+tr.gap td{color:var(--mute);text-align:center;padding:2px}
+.chat{display:grid;gap:10px;max-width:760px;margin:0 auto;padding-bottom:12px}
+.msg{max-width:78%;justify-self:start}
+.msg.me{justify-self:end}
+.msg p{margin:0;background:var(--soft);border-radius:14px 14px 14px 4px;padding:9px 13px}
+.msg.me p{background:var(--pick);color:var(--pickink);border-radius:14px 14px 4px 14px}
+.msg small{display:block;font-size:13px;color:var(--mute);margin:0 6px 3px}
+.msg.me small{text-align:right}
+.msg .slipc{border:2px solid var(--yel);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 13px;font-size:14px}
+.msg .slipc b{display:block;font:700 18px "Barlow Condensed",sans-serif;margin-bottom:4px}
+.cin{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px max(4vw,16px);padding-right:100px}
+.cin form{display:flex;gap:8px;max-width:760px;margin:0 auto}
+.day{text-align:center;font-size:13px;color:var(--mute)}
+.coinp{display:flex;align-items:center;gap:6px;background:var(--pitch);border:1px solid #ffffff40;color:var(--chalk);border-radius:999px;padding:5px 12px 5px 5px;min-height:44px;cursor:pointer;font-weight:700;font-variant-numeric:tabular-nums}
+.coinp.on{border-color:var(--yel)}
+.ci{width:22px;height:22px;flex:none;vertical-align:-5px}
+.av{flex:none;width:34px;height:34px;border-radius:50%;background:var(--yel);color:#1c1600;display:grid;place-items:center;font:700 15px "Barlow Condensed",sans-serif;border:3px solid transparent}
+.av.big{width:72px;height:72px;font-size:30px;border-width:5px}
+.pro{display:inline-block;background:var(--yel);color:#1c1600;font:700 11px Inter,sans-serif;padding:1px 5px;border-radius:4px;margin-left:4px;vertical-align:1px}
+.shead{background:var(--pitch);color:var(--chalk)}
+.shead .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+.bal{display:flex;align-items:center;gap:12px;background:#062e1d;border:2px solid var(--yel);border-radius:18px;padding:14px 20px}
+.bal b{font:700 44px "Barlow Condensed",sans-serif;line-height:1}
+.bal .ci{width:40px;height:40px}
+.me{display:flex;gap:14px;align-items:center;margin-top:14px}
+.plans{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.plan{border:2px solid var(--line);border-radius:18px;padding:18px;background:var(--card);display:flex;flex-direction:column;gap:10px}
+.plan.hot{border-color:var(--yel)}
+.plan .pr{font:700 30px "Barlow Condensed",sans-serif}
+.plan ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:15px}
+.plan .btn{margin-top:auto}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.item{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card);display:flex;flex-direction:column;gap:8px}
+.item h3{font-size:19px}
+.item p{margin:0;font-size:14px;color:var(--mute)}
+.item .btn{margin-top:auto;padding:10px 16px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px}
+.sw{height:40px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:14px}
+.earn{display:grid;gap:8px}
+.er{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
+.er b{display:block}
+.er span{font-size:14px;color:var(--mute)}
+.er .btn{padding:10px 16px;min-height:44px;white-space:nowrap}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.bdg{border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px;background:var(--card)}
+.bdg.got{border-color:var(--yel);background:color-mix(in srgb,var(--yel) 22%,transparent);font-weight:700}
+.bdg span{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:60;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 18px;font-weight:600;max-width:calc(100% - 32px)}
+.ctools{display:flex;gap:6px;max-width:760px;margin:0 auto 8px;overflow-x:auto}
+.ctools .chip{flex:none}
+.gpanel{max-width:760px;margin:0 auto 8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--soft);border-radius:12px;padding:10px}
+.gpanel select{border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;font-size:16px;background:var(--card)}
+.stk{font:700 30px "Barlow Condensed",sans-serif;padding:4px 0;color:var(--pick)}
+.giftc{border:2px dashed var(--yel);border-radius:14px;padding:10px 14px;background:var(--card);font-size:14px}
+.giftc b{display:block;font:700 20px "Barlow Condensed",sans-serif}
+.deep{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.deep .kv div{background:color-mix(in srgb,var(--yel) 16%,var(--soft))}
+.lockc{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--soft);border-radius:14px;padding:14px}
+body.retro .crest{background:repeating-linear-gradient(90deg,var(--c) 0 5px,color-mix(in srgb,var(--c) 62%,#fff) 5px 10px)}
+@media(max-width:760px){.plans,.shead .wrap{grid-template-columns:minmax(0,1fr)}.coinp{order:2}}
+@media(max-width:760px){.st2{grid-template-columns:minmax(0,1fr)}.msg{max-width:90%}}
+@media(max-width:760px){.hero .wrap,.pgrid,.forms{grid-template-columns:minmax(0,1fr)}.tabs{order:3;width:100%}.tab{flex:1;padding:10px 6px}.gsel{max-width:none;flex:1}.logo{margin-right:0}.crow{grid-template-columns:minmax(0,1fr) 5.2em 4.2em}.crow .mn{grid-column:1/-1;margin-bottom:-6px}.crow .tr{display:none}}
+@media(max-width:420px){.rung{grid-template-columns:3.8em minmax(0,1fr) 5.8em}.big .crest{width:46px;height:46px}}
+@media(prefers-reduced-motion:no-preference){.rung .tr i,.agree i,.crow .tr i{transition:width .5s ease}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#" data-act="tab" data-v="today"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#f3fbf5"/><path d="M16 9l6 4.3-2.3 7H12.3L10 13.3z" fill="#0a4a2f"/><path d="M16 2v7M22 13.3l7-2.3M19.7 20.3l4.3 6M12.3 20.3L8 26.3M10 13.3L3 11" stroke="#0a4a2f" stroke-width="1.6"/></svg>Hunch</a>
+  <select class="gsel" id="gsel" aria-label="Group"></select>
+  <button class="coinp" id="coinp" data-act="tab" data-v="shop" aria-label="Coins and shop"></button>
+  <nav class="tabs">
+    <button class="tab" data-act="tab" data-v="today">Today</button>
+    <button class="tab" data-act="tab" data-v="season">Season</button>
+    <button class="tab" data-act="tab" data-v="chat">Chat</button>
+    <button class="tab" data-act="tab" data-v="groups">Groups</button>
+    <button class="tab" data-act="tab" data-v="table">Table</button>
+  </nav>
+</div></header>
+<main id="app"></main>
+<div id="cbar"></div>
+<button class="fab" id="fab" data-act="slip" aria-label="Open your Hunch Slip"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#f3fbf5"/><path d="M16 9l6 4.3-2.3 7H12.3L10 13.3z" fill="#0a4a2f"/><path d="M16 2v7M22 13.3l7-2.3M19.7 20.3l4.3 6M12.3 20.3L8 26.3M10 13.3L3 11" stroke="#0a4a2f" stroke-width="1.6"/></svg><span class="n" id="fabn" hidden></span></button>
+<div id="slipwrap"></div><div id="toastw"></div>
+<script>
+{
+const FX=[
+{id:'che-avl',lg:'Premier League',ko:'13:00',h:'Chelsea',a:'Aston Villa',hc:'#034694',ac:'#670e36',lh:1.7,la:1.2,st:'ft',fs:[2,1],ht:[1,0]},
+{id:'get-sev',lg:'La Liga',ko:'14:00',h:'Getafe',a:'Sevilla',hc:'#005999',ac:'#d8001e',lh:1.0,la:1.0,st:'ft',fs:[0,0],ht:[0,0]},
+{id:'ars-new',lg:'Premier League',ko:'15:00',h:'Arsenal',a:'Newcastle',hc:'#ef0107',ac:'#241f20',lh:1.9,la:1.0,st:'live',fs:[1,0],min:52},
+{id:'bri-ful',lg:'Premier League',ko:'15:00',h:'Brighton',a:'Fulham',hc:'#0057b8',ac:'#222222',lh:1.5,la:1.2},
+{id:'tor-laz',lg:'Serie A',ko:'15:00',h:'Torino',a:'Lazio',hc:'#8a1e03',ac:'#5fb8e0',lh:1.1,la:1.3},
+{id:'fre-wol',lg:'Bundesliga',ko:'15:30',h:'Freiburg',a:'Wolfsburg',hc:'#e2001a',ac:'#4f9a24',lh:1.5,la:1.2},
+{id:'eny-ran',lg:'NPFL',ko:'16:00',h:'Enyimba',a:'Rangers Int.',hc:'#1d4fa0',ac:'#d4202a',lh:1.4,la:0.7},
+{id:'rem-sho',lg:'NPFL',ko:'16:00',h:'Remo Stars',a:'Shooting Stars',hc:'#e4002b',ac:'#0033a0',lh:1.3,la:0.8},
+{id:'pil-kwa',lg:'Federation Cup',ko:'16:00',h:'Kano Pillars',a:'Kwara United',hc:'#1b5fa8',ac:'#0f7a3c',lh:1.3,la:1.0,cup:1},
+{id:'rso-vil',lg:'La Liga',ko:'16:15',h:'Real Sociedad',a:'Villarreal',hc:'#0067b1',ac:'#e8c400',lh:1.3,la:1.3},
+{id:'liv-mci',lg:'Premier League',ko:'17:30',h:'Liverpool',a:'Man City',hc:'#c8102e',ac:'#6cabdd',lh:1.8,la:1.6},
+{id:'bvb-rbl',lg:'Bundesliga',ko:'17:30',h:'Dortmund',a:'RB Leipzig',hc:'#f2d200',ac:'#dd0741',lh:1.9,la:1.6},
+{id:'ata-rom',lg:'Serie A',ko:'18:00',h:'Atalanta',a:'Roma',hc:'#1e71b8',ac:'#8e1f2f',lh:1.6,la:1.1},
+{id:'int-nap',lg:'Serie A',ko:'20:45',h:'Inter',a:'Napoli',hc:'#0068a8',ac:'#12a0d7',lh:1.5,la:1.1},
+{id:'psg-lyo',lg:'Ligue 1',ko:'20:45',h:'PSG',a:'Lyon',hc:'#004170',ac:'#c8102e',lh:2.3,la:0.9},
+{id:'rma-ath',lg:'La Liga',ko:'21:00',h:'Real Madrid',a:'Athletic Club',hc:'#e0e0e0',ac:'#ee2523',lh:2.1,la:0.9}
+];
+/* full-time records for the finished matches; player keys are side + squad slot */
+const ACT={
+'che-avl':{h1:1,a1:0,h2:1,a2:1,goals:[{t:'H',min:23,k:'H0',as:'H1'},{t:'A',min:58,k:'A0',as:'A2'},{t:'H',min:77,k:'H2',as:'H0'}],cor:{h:6,a:4,first:'H',r5:'H'},cd:{y:4,r:0},book:['H4','A5','A4','H5'],pen:false,sot:{H0:3,H2:2,H1:1,A0:2,A3:1}},
+'get-sev':{h1:0,a1:0,h2:0,a2:0,goals:[],cor:{h:3,a:5,first:'A',r5:'A'},cd:{y:5,r:1},book:['H5','H4','A4','A5','H1'],pen:true,sot:{H0:1,A0:1,A1:1}}};
+const LG=[...new Set(FX.map(m=>m.lg))];
+const SLOT=[['9','ST',.34,.08],['10','AM',.2,.1],['7','RW',.17,.1],['11','LW',.15,.1],['8','CM',.09,.3],['4','CB',.05,.32]];
+const DC={'1X':['H','D'],'X2':['D','A'],'12':['H','A']};
+const CATS=['Result','Goals','Score','Handicap','Combos','Goalscorer','Players','Corners','Cards','Specials'];
+const hash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))%2147483647;return h||1};
+const R=seed=>{let s=seed%2147483647||1;return()=>(s=s*16807%2147483647)/2147483647};
+const pois=(l,r)=>{const L=Math.exp(-l);let k=0,p=1;do{k++;p*=r()}while(p>L);return k-1};
+const wpick=(w,r,ex)=>{const t=w.reduce((s,x,i)=>s+(i===ex?0:x),0);let u=r()*t;for(let i=0;i<w.length;i++){if(i===ex)continue;u-=w[i];if(u<=0)return i}return w.length-1};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pc=x=>Math.round(x*100);
+const gr=R(99),pre=['kelz','tobi','ada','chuks','dami','femi','zee','ola','ike','bola','sola','nonso','tayo','uche','kemi','jide'];
+const HANDLES=Array.from({length:60},(_,i)=>pre[Math.floor(gr()*pre.length)]+'_'+(10+Math.floor(gr()*89))+(i%3?'':'fc'));
+const BASE=[
+{id:'global',name:'Global',type:'global',hide:false,members:HANDLES},
+{id:'bab',name:'Babcock Boys',type:'private',code:'BAB-4K2',hide:true,members:['Tobi','Chidi','Dayo','Emeka','Kunle','Ifeanyi','Seun']},
+{id:'off',name:'Office 5-a-side',type:'private',code:'OFF-9QX',hide:false,members:['Femi','Ada','Tunde','Bolu','Nnamdi']}];
+const JOINABLE=[{id:'chu',name:'Church Ballers',type:'private',code:'CHU-3MD',hide:false,members:['Uche','Segun','Obinna','Tayo','Kelechi','Damola']}];
+
+let S={grp:'global',view:'today',match:null,lg:'all',sort:'strong',mine:{'che-avl':{'1x2':'H','ou1.5':'O','btts':'Y','any':'H0'}},season:{},created:[],joined:[],slip:{},chat:{},coins:350,owned:[],eq:{},pro:false,proGrp:null,inv:{'h-shield':0,'h-stats':0},packs:[],gperk:{},check:null,streak:2,claimed:{},gopen:false,toast:'',mtab:'picks',slipOpen:false,smsg:'',msg:''};
+try{const d=JSON.parse(localStorage.getItem('hunch-v2')||'null');if(d)Object.assign(S,d,{view:'today',match:null,msg:'',slipOpen:false})}catch(e){}
+const persist=()=>{try{localStorage.setItem('hunch-v2',JSON.stringify({grp:S.grp,mine:S.mine,season:S.season,slip:S.slip,chat:S.chat,coins:S.coins,owned:S.owned,eq:S.eq,pro:S.pro,proGrp:S.proGrp,inv:S.inv,packs:S.packs,gperk:S.gperk,check:S.check,streak:S.streak,claimed:S.claimed,created:S.created,joined:S.joined,lg:S.lg,sort:S.sort}))}catch(e){}};
+const groups=()=>[...BASE,...JOINABLE.filter(g=>S.joined.includes(g.id)),...S.created];
+const curG=()=>groups().find(g=>g.id===S.grp)||BASE[0];
+
+/* outcome helpers. ok() returns true, false, or null when the outcome can't tell (or the pick is void) */
+const Hg=O=>O.h1+O.h2,Ag=O=>O.a1+O.a2,Tg=O=>Hg(O)+Ag(O);
+const res=(h,a)=>h>a?'H':h<a?'A':'D',rs=O=>res(Hg(O),Ag(O));
+const tg=(O,side)=>side==='H'?Hg(O):Ag(O);
+const fmt=l=>(l>0?'+':'')+String(l).replace('-','−');
+const bucket=min=>String(Math.min(90,Math.ceil(min/15)*15));
+
+const MKC={};
+const mk=m=>{
+  if(MKC[m.id])return MKC[m.id];
+  const L=[];let cat='',card='';
+  const add=(k,s,opts,ok,x={})=>L.push({k,s,opts,ok,cat,card,w:.1,...x});
+  const nm=x=>x==='H'?m.h:x==='A'?m.a:'Draw';
+  const H3=[['H',m.h],['D','Draw'],['A',m.a]],YN=[['Y','Yes'],['N','No']];
+  const pls=[...SLOT.map((s,i)=>['H'+i,`${m.h} No. ${s[0]}`,`No. ${s[0]} · ${s[1]}`]),...SLOT.map((s,i)=>['A'+i,`${m.a} No. ${s[0]}`,`No. ${s[0]} · ${s[1]}`])];
+  const sc=(O,o,pick)=>{if(o==='none')return Tg(O)===0;if(!tg(O,o[0]))return false;if(!O.goals)return null;return pick(O.goals,o)};
+  const ou=(k,s,lines,val,x={})=>lines.forEach(l=>add(k+l,s,[['O','Over '+l],['U','Under '+l]],(O,o)=>{const v=val(O);return v===null?null:(v>l)===(o==='O')},{rl:l,...x,w:(x.wl||{})[l]||.1}));
+  cat='Result';
+  card='Match result';add('1x2','Result',H3,(O,o)=>rs(O)===o,{w:.7});
+  card='Double chance';add('dc','Double chance',[['1X',m.h+' or draw'],['X2',m.a+' or draw'],['12','Either team wins']],(O,o)=>DC[o].includes(rs(O)),{w:.2});
+  card='Draw no bet';add('dnb','Draw no bet',[['H',m.h],['A',m.a]],(O,o)=>rs(O)==='D'?null:rs(O)===o);
+  card='Half-time result';add('ht','Half-time',H3,(O,o)=>res(O.h1,O.a1)===o,{w:.2});
+  card='Half-time / full-time';add('htft','HT/FT',['H','D','A'].flatMap(a=>['H','D','A'].map(b=>[a+b,`${nm(a)} / ${nm(b)}`])),(O,o)=>res(O.h1,O.a1)+rs(O)===o,{w:.12,c3:1});
+  card='Win to nil';add('wtn','Win to nil',[['H',m.h],['A',m.a],['N','Neither']],(O,o)=>{const h=Hg(O)>Ag(O)&&!Ag(O),a=Ag(O)>Hg(O)&&!Hg(O);return o==='H'?h:o==='A'?a:!h&&!a});
+  card='Win either half';add('weh','Win either half',[['H',m.h],['A',m.a],['N','Neither team']],(O,o)=>{const h=O.h1>O.a1||O.h2>O.a2,a=O.a1>O.h1||O.a2>O.h2;return o==='H'?h:o==='A'?a:!h&&!a});
+  card='Win both halves';add('wbh','Win both halves',[['H',m.h],['A',m.a],['N','Neither']],(O,o)=>{const h=O.h1>O.a1&&O.h2>O.a2,a=O.a1>O.h1&&O.a2>O.h2;return o==='H'?h:o==='A'?a:!h&&!a});
+  cat='Goals';
+  card='Total goals';ou('ou','Goals',[0.5,1.5,2.5,3.5,4.5,5.5],Tg,{wl:{1.5:.3,2.5:.35}});
+  card='GG / NG';add('btts','GG/NG',[['Y','GG, both score'],['N','NG, not both']],(O,o)=>(Hg(O)>0&&Ag(O)>0)===(o==='Y'),{w:.45});
+  card='Exact total goals';add('exg','Exact goals',[['0','0'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6+']],(O,o)=>o==='6'?Tg(O)>=6:Tg(O)===+o,{c3:1});
+  card=m.h+' goals';ou('th',m.h+' goals',[0.5,1.5,2.5],Hg);
+  card=m.a+' goals';ou('ta',m.a+' goals',[0.5,1.5,2.5],Ag);
+  card='Odd or even goals';add('oe','Odd/even',[['O','Odd'],['E','Even']],(O,o)=>(Tg(O)%2?'O':'E')===o);
+  card='First half goals';ou('h1','1st half goals',[0.5,1.5,2.5],O=>O.h1+O.a1);
+  card='Second half goals';ou('h2','2nd half goals',[0.5,1.5,2.5],O=>O.h2+O.a2);
+  card='Highest scoring half';add('hsh','Busier half',[['1','First half'],['2','Second half'],['E','Equal']],(O,o)=>{const a=O.h1+O.a1,b=O.h2+O.a2;return(a>b?'1':b>a?'2':'E')===o});
+  card='Clean sheet';add('csh','Clean sheet',[['H',m.h+' keeps one'],['A',m.a+' keeps one'],['N','Neither']],(O,o)=>o==='H'?!Ag(O):o==='A'?!Hg(O):Hg(O)>0&&Ag(O)>0);
+  card='Time of first goal';add('tfg','First goal',[['15','1–15 min'],['30','16–30 min'],['45','31–45 min'],['60','46–60 min'],['75','61–75 min'],['90','76–90 min'],['N','No goal']],(O,o)=>{if(!Tg(O))return o==='N';if(o==='N')return false;if(O.goals)return bucket(O.goals[0].min)===o;const fh=O.h1+O.a1>0;if(fh&&+o>45)return false;if(!fh&&+o<=45)return false;return null});
+  cat='Score';
+  const grid=(n)=>[...Array(n*n)].map((_,i)=>{const h=Math.floor(i/n),a=i%n;return[h+'-'+a,h+'–'+a]}).concat([['oth','Any other score']]);
+  card='Correct score';add('cs','Score',grid(5),(O,o)=>o==='oth'?Hg(O)>4||Ag(O)>4:Hg(O)+'-'+Ag(O)===o,{grid:5,w:.35,c3:1});
+  card='Half-time score';add('htcs','HT score',grid(3),(O,o)=>o==='oth'?O.h1>2||O.a1>2:O.h1+'-'+O.a1===o,{grid:3,c3:1});
+  card='Winning margin';add('wm','Margin',[['H1',m.h+' by 1'],['H2',m.h+' by 2'],['H3',m.h+' by 3+'],['D','Draw'],['A1',m.a+' by 1'],['A2',m.a+' by 2'],['A3',m.a+' by 3+']],(O,o)=>{const d=Hg(O)-Ag(O);if(o==='D')return d===0;const md=o[0]==='H'?d:-d,k=+o[1];return k===3?md>=3:md===k});
+  cat='Handicap';
+  card='Asian handicap';[-1.5,-0.5,0.5,1.5].forEach(l=>add('ah'+l,'Asian handicap',[['H',`${m.h} ${fmt(l)}`],['A',`${m.a} ${fmt(-l)}`]],(O,o)=>(Hg(O)-Ag(O)+l>0)===(o==='H')));
+  card='European handicap';[-1,1].forEach(l=>add('eh'+l,'European handicap',[['H',`${m.h} (${fmt(l)})`],['D',`Draw (${fmt(l)})`],['A',`${m.a} (${fmt(-l)})`]],(O,o)=>res(Hg(O)+l,Ag(O))===o));
+  card='Asian total goals';ou('at','Asian total',[2.25,2.75,3.25],Tg,{note:'Quarter lines: a pick counts when it lands on the winning side.'});
+  cat='Combos';
+  const r6=f=>['H','D','A'].flatMap(r=>f.map(([b,l])=>[r+b,`${nm(r)} & ${l}`]));
+  card='Result & GG/NG';add('rbt','Result & GG/NG',r6([['Y','GG'],['N','NG']]),(O,o)=>rs(O)===o[0]&&((Hg(O)>0&&Ag(O)>0)===(o[1]==='Y')));
+  card='Result & goals';add('rou','Result & goals',r6([['O','over 2.5'],['U','under 2.5']]),(O,o)=>rs(O)===o[0]&&(Tg(O)>2.5)===(o[1]==='O'));
+  card='GG/NG & goals';add('bou','GG/NG & goals',[['YO','GG & over 2.5'],['YU','GG & under 2.5'],['NO','NG & over 2.5'],['NU','NG & under 2.5']],(O,o)=>((Hg(O)>0&&Ag(O)>0)===(o[0]==='Y'))&&(Tg(O)>2.5)===(o[1]==='O'));
+  card='Double chance & goals';add('dou','Double chance & goals',Object.keys(DC).flatMap(d=>[['O','over 2.5'],['U','under 2.5']].map(([b,l])=>[d+b,`${d==='12'?'Either team wins':nm(d==='1X'?'H':'A')+' or draw'} & ${l}`])),(O,o)=>DC[o.slice(0,2)].includes(rs(O))&&(Tg(O)>2.5)===(o[2]==='O'));
+  cat='Goalscorer';
+  card='Anytime goalscorer';add('any','Anytime scorer',[...pls,['none','No goalscorer']],(O,o)=>sc(O,o,(g,o)=>g.some(x=>x.k===o)),{pl:1,w:.3});
+  card='First goalscorer';add('fgs','First scorer',[...pls,['none','No goalscorer']],(O,o)=>sc(O,o,(g,o)=>g[0]&&g[0].k===o),{pl:1,c3:1});
+  card='Last goalscorer';add('lgs','Last scorer',[...pls,['none','No goalscorer']],(O,o)=>sc(O,o,(g,o)=>g.length&&g[g.length-1].k===o),{pl:1,c3:1});
+  card='To score 2 or more';add('two','2+ goals',pls,(O,o)=>tg(O,o[0])<2?false:O.goals?O.goals.filter(x=>x.k===o).length>=2:null,{pl:1});
+  card='To score a hat-trick';add('hat','Hat-trick',pls,(O,o)=>tg(O,o[0])<3?false:O.goals?O.goals.filter(x=>x.k===o).length>=3:null,{pl:1,w:.05,c3:1});
+  const fl=(O,o,first)=>{if(!Tg(O))return o==='N';if(o==='N')return false;if(!Hg(O))return o==='A';if(!Ag(O))return o==='H';if(!O.goals)return null;const g=first?O.goals[0]:O.goals[O.goals.length-1];return g.t===o};
+  card='Team to score first';add('tsf','Scores first',[['H',m.h],['A',m.a],['N','No goal']],(O,o)=>fl(O,o,1),{w:.15});
+  card='Team to score last';add('tsl','Scores last',[['H',m.h],['A',m.a],['N','No goal']],(O,o)=>fl(O,o,0));
+  cat='Players';
+  card='2+ shots on target';add('sot','2+ shots on target',pls,(O,o)=>O.sot?(O.sot[o]||0)>=2:null,{pl:1});
+  card='To assist';add('ast','Assist',pls,(O,o)=>!tg(O,o[0])?false:O.goals?O.goals.some(x=>x.as===o):null,{pl:1});
+  card='To score or assist';add('soa','Score or assist',pls,(O,o)=>!tg(O,o[0])?false:O.goals?O.goals.some(x=>x.k===o||x.as===o):null,{pl:1});
+  card='To be booked';add('bkd','Booked',pls,(O,o)=>O.book?O.book.includes(o):null,{pl:1});
+  cat='Corners';
+  card='Total corners';ou('co','Corners',[8.5,9.5,10.5,11.5],O=>O.cor?O.cor.h+O.cor.a:null);
+  card='Corner handicap';add('ch','Corner handicap',[['H',m.h+' −1.5'],['A',m.a+' +1.5']],(O,o)=>O.cor?(O.cor.h-O.cor.a-1.5>0)===(o==='H'):null);
+  card='First corner';add('fc','First corner',[['H',m.h],['A',m.a],['N','No corners']],(O,o)=>O.cor?O.cor.first===o:null);
+  card='Race to 5 corners';add('r5','Race to 5 corners',[['H',m.h],['A',m.a],['N','Neither gets 5']],(O,o)=>O.cor?O.cor.r5===o:null);
+  cat='Cards';
+  card='Total cards';ou('cd','Cards',[2.5,3.5,4.5,5.5],O=>O.cd?O.cd.y+O.cd.r:null);
+  card='Booking points';ou('bp','Booking points',[30.5,40.5,50.5],O=>O.cd?O.cd.y*10+O.cd.r*25:null,{note:'10 a yellow, 25 a red.'});
+  card='Red card in match';add('red','Red card',YN,(O,o)=>O.cd?(O.cd.r>0)===(o==='Y'):null);
+  cat='Specials';
+  card='Penalty awarded';add('pen','Penalty',YN,(O,o)=>O.pen===undefined?null:O.pen===(o==='Y'));
+  if(m.cup){
+    card='To qualify';add('q','To qualify',[['H',m.h],['A',m.a]],(O,o)=>rs(O)!=='D'?rs(O)===o:O.cupw?O.cupw===o:null,{w:.3});
+    card='Method of victory';add('mov','Method of victory',['H','A'].flatMap(t=>[['90','in 90 minutes'],['ET','in extra time'],['P','on penalties']].map(([x,l])=>[t+x,`${nm(t)} ${l}`])),(O,o)=>rs(O)!=='D'?o===rs(O)+'90':O.meth?o===O.cupw+O.meth:o.endsWith('90')?false:null)}
+  MKC[m.id]=L;return L};
+const mkMap=m=>Object.fromEntries(mk(m).map(x=>[x.k,x]));
+
+/* a simulated player's whole-match belief; their picks are read off it so they never contradict */
+const belief=(m,r)=>{
+  const f=()=>0.65+0.7*r(),PW=SLOT.map(s=>s[2]),CW=SLOT.map(s=>s[3]);
+  const goals=[];
+  [['H',Math.min(5,pois(m.lh*f(),r))],['A',Math.min(5,pois(m.la*f(),r))]].forEach(([t,n])=>{for(let i=0;i<n;i++){const p=wpick(PW,r);goals.push({t,min:1+Math.floor(r()*90),k:t+p,as:r()<.72?t+wpick(PW,r,p):null})}});
+  goals.sort((a,b)=>a.min-b.min);
+  const c=s=>goals.filter(g=>g.t===s[0]&&(s[1]==='1'?g.min<=45:g.min>45)).length;
+  const ch=pois(5*m.lh/1.4*f(),r),ca=pois(4.4*m.la/1.2*f(),r),seq=[...Array(ch).fill('H'),...Array(ca).fill('A')];
+  for(let i=seq.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[seq[i],seq[j]]=[seq[j],seq[i]]}
+  let r5='N',ct={H:0,A:0};for(const x of seq){if(++ct[x]===5){r5=x;break}}
+  const hy=pois(1.7,r),ay=pois(2,r),book=new Set();for(let i=0;i<hy;i++)book.add('H'+wpick(CW,r));for(let i=0;i<ay;i++)book.add('A'+wpick(CW,r));
+  const sot={};SLOT.forEach((s,i)=>['H','A'].forEach(t=>{const n=goals.filter(g=>g.k===t+i).length+pois(s[2]*2.4*(t==='H'?m.lh:m.la)/1.5,r);if(n)sot[t+i]=n}));
+  const O={h1:c('H1'),a1:c('A1'),h2:c('H2'),a2:c('A2'),goals,cor:{h:ch,a:ca,first:seq[0]||'N',r5},cd:{y:hy+ay,r:r()<.12?1:0},book:[...book],pen:r()<.22,sot};
+  if(m.cup&&Hg(O)===Ag(O)){O.cupw=r()<.5?'H':'A';O.meth=r()<.35?'ET':'P'}
+  return O};
+const gen=(m,r)=>{const O=belief(m,r),p={};for(const x of mk(m)){if(r()>=x.w)continue;const c=x.opts.filter(o=>x.ok(O,o[0])===true);if(c.length)p[x.k]=c[Math.floor(r()*c.length)][0]}return p};
+/* your own picks contradict if no scoreline (by half) can satisfy all of them */
+const conflict=(m,p)=>{const M=mkMap(m),E=Object.entries(p).map(([k,o])=>[M[k],o]).filter(x=>x[0]);if(!E.length)return false;
+  for(let h1=0;h1<6;h1++)for(let a1=0;a1<6;a1++)for(let h2=0;h2<6;h2++)for(let a2=0;a2<6;a2++){const O={h1,a1,h2,a2};if(E.every(([x,o])=>x.ok(O,o)!==false))return false}return true};
+
+const cache={};
+const picksFor=(g,m)=>{
+  const key=g.id+'|'+m.id;
+  if(!cache[key])cache[key]=g.members.flatMap(name=>{const r=R(hash(key+'|'+name));return r()<.85?[{name,p:gen(m,r)}]:[]});
+  const mine=S.mine[m.id];return mine&&Object.keys(mine).length?[...cache[key],{name:'You',p:mine}]:cache[key]};
+/* group call: every market at least two people picked, ranked by how many back the top option */
+const cons=(g,m)=>{
+  const P=picksFor(g,m),M=mk(m),T={};
+  P.forEach(x=>{for(const[k,o]of Object.entries(x.p)){(T[k]||(T[k]={}))[o]=(T[k][o]||0)+1}});
+  const calls=M.filter(x=>T[x.k]).map(x=>{const e=Object.entries(T[x.k]).sort((a,b)=>b[1]-a[1]),tot=e.reduce((s,y)=>s+y[1],0),lab=o=>(x.opts.find(y=>y[0]===o)||[o,o])[1];
+    return{x,k:x.k,o:e[0][0],txt:`${x.s}: ${lab(e[0][0])}`,lab:lab(e[0][0]),n:e[0][1],tot,p:e[0][1]/tot,next:e[1]?{lab:lab(e[1][0]),p:e[1][1]/tot}:null}}).filter(c=>c.tot>=2)
+    .sort((a,b)=>b.n-a.n||b.p-a.p);
+  const top=calls.slice(0,3),strength=top.length?top.reduce((s,c)=>s+c.p,0)/top.length:0;
+  return{P,T,calls,top,strength,n:P.length}};
+const visible=(g,m)=>!g.hide||(S.mine[m.id]&&Object.keys(S.mine[m.id]).length)||m.st;
+const settle=(m,p)=>{const O=ACT[m.id],M=mkMap(m);let pts=0,c=0,n=0;for(const[k,v]of Object.entries(p||{})){const x=M[k];if(!x)continue;const s=x.ok(O,v);if(s===null)continue;n++;if(s){c++;pts+=x.c3?3:1}}return{pts,c,n}};
+
+const lum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
+const ini=n=>{const w=n.replace('.','').split(' ');return(w.length>1?w.map(x=>x[0]).join(''):n.slice(0,3)).toUpperCase().slice(0,3)};
+const crest=(n,c)=>`<span class="crest" style="--c:${c};--ci:${lum(c)>.6?'#10221a':'#fff'}">${ini(n)}</span>`;
+const team=(n,c,r)=>`<div class="tm${r?' r':''}">${crest(n,c)}<span>${n}</span></div>`;
+const stat=m=>m.st==='ft'?'FT':m.st==='live'?`<span class="live">${m.min}' live</span>`:m.ko;
+const centre=m=>m.st?`${m.fs[0]} – ${m.fs[1]}<small>${m.st==='ft'?'Full time':m.min+"' live"}</small>`:`${m.ko}<small>Kick-off WAT</small>`;
+const strTag=p=>p>=.75?'<span class="tag s">Strong</span>':p>=.5?'<span class="tag l">Lean</span>':'<span class="tag x">Split</span>';
+const chips=(list,more,id)=>(list.length?list.map(x=>`<span class="call">${esc(x.txt)}<b>${pc(x.p)}%</b></span>`).join(''):'<span class="lock">No call yet: needs two picks on a market</span>')+(more>0?`<button class="more" data-act="open" data-id="${id}">+${more} more</button>`:'');
+const ladder=(c,lines=[0.5,1.5,2.5,3.5,4.5])=>{
+  const rows=lines.map(l=>{const t=c.T['ou'+l]||{},o=t.O||0,u=t.U||0;return{l,o,n:o+u}});
+  const best=[...rows].reverse().find(x=>x.n>=2&&x.o/x.n>=.6);
+  return`<div class="ladder">${rows.map(x=>`<div class="rung${best&&best.l===x.l?' top':''}"><span>Over ${x.l}</span><span class="tr"><i style="width:${x.n?pc(x.o/x.n):0}%"></i></span><span>${x.n?`${x.o} of ${x.n} yes`:'no picks'}</span></div>`).join('')}</div>`};
+const mineN=m=>Object.keys(S.mine[m.id]||{}).length;
+
+const vToday=()=>{
+  const g=curG(),list=FX.filter(m=>S.lg==='all'||m.lg===S.lg).map(m=>({m,c:cons(g,m),v:visible(g,m)}));
+  const up=list.filter(x=>x.m.st!=='ft'),done=list.filter(x=>x.m.st==='ft');
+  if(S.sort==='strong')up.sort((a,b)=>(b.v?b.c.strength*Math.min(1,b.c.n/6):-1)-(a.v?a.c.strength*Math.min(1,a.c.n/6):-1));
+  const feat=up.filter(x=>x.v&&x.m.st!=='live'&&x.c.top.length===3).sort((a,b)=>b.c.strength-a.c.strength)[0];
+  const card=({m,c,v})=>`<article class="fx" tabindex="0" data-act="open" data-id="${m.id}">
+    <div class="fxm"><span class="ko">${stat(m)}${m.st?' · '+m.fs.join('–'):''}</span><span>${m.lg}</span></div>
+    <div class="rows">${team(m.h,m.hc)}${team(m.a,m.ac)}</div>
+    <div class="calls light">${v?chips(c.top,c.calls.length-3,m.id):'<span class="lock">Make your picks to see the group call</span>'}</div>
+    <div class="meta">${v&&c.top.length?`<span class="agree"><i style="width:${pc(c.strength)}%"></i></span>${pc(c.strength)}% agree · `:''}${c.n} ${c.n===1?'player':'players'}<span class="you${mineN(m)?'':' no'}">${mineN(m)?'You: '+mineN(m)+' picks':m.st?'Closed':'Not picked'}</span></div></article>`;
+  return`<section class="band hero"><div class="wrap">
+    <div><h1>Today's calls</h1><p>Sunday 29 November · ${esc(g.name)} · ${list.length} matches</p><p>Pick as many markets as you like on any match. No odds, no stakes: just what your people think will happen.</p></div>
+    ${feat?`<div class="feat" tabindex="0" data-act="open" data-id="${feat.m.id}"><span class="flag">Strongest call · ${feat.m.lg} ${feat.m.ko}</span>
+      <div class="vs big">${team(feat.m.h,feat.m.hc)}<div class="mid">vs</div>${team(feat.m.a,feat.m.ac,1)}</div>
+      <div class="calls">${chips(feat.c.top,feat.c.calls.length-3,feat.m.id)}</div>${ladder(feat.c)}<p style="margin:12px 0 0;font-size:13px;opacity:.8">${feat.c.n} players in ${esc(g.name)} · ${feat.c.calls.length} calls</p></div>`:'<div class="feat"><p>No calls yet. Open a match and make the first picks.</p></div>'}
+  </div></section>
+  <section class="band"><div class="wrap">
+    <div class="bar">${['all',...LG].map(l=>`<button class="chip${S.lg===l?' on':''}" data-act="lg" data-v="${l}">${l==='all'?'All football':l}</button>`).join('')}
+      <span class="sp"></span><button class="chip${S.sort==='strong'?' on':''}" data-act="sort" data-v="strong">Strongest calls</button><button class="chip${S.sort==='ko'?' on':''}" data-act="sort" data-v="ko">Kick-off</button></div>
+    <div class="list">${up.map(card).join('')||'<p>No matches left today in this league.</p>'}</div>
+    ${done.length?`<div class="sect">Finished</div><div class="list">${done.map(card).join('')}</div>`:''}
+    <p class="note">Sample fixtures, sample squads (shown by shirt number) and sample picks from other players. The live version loads every football fixture and real squads from a data feed and settles picks at full time.</p>
+  </div></section>`};
+
+const vMatch=()=>{
+  const g=curG(),m=FX.find(x=>x.id===S.match),c=cons(g,m),v=visible(g,m),locked=!!m.st,D=locked?(S.mine[m.id]||{}):draftOf(m.id),AO=ACT[m.id];
+  const ob=(x,[o,l,sl])=>{const on=D[x.k]===o,s=AO&&on?x.ok(AO,o):null;return`<button class="opt${on?' on':''}${s===true?' ok':s===false?' no':''}" data-act="pick" data-k="${x.k}" data-o="${o}" ${locked?'disabled':''} aria-pressed="${on}">${esc(sl||l)}</button>`};
+  const byK=Object.fromEntries(c.calls.map(z=>[z.k,z]));
+  const cards=[];mk(m).forEach(x=>{const last=cards[cards.length-1];if(last&&last.card===x.card)last.items.push(x);else cards.push({cat:x.cat,card:x.card,items:[x]})});
+  const body=it=>{
+    if(it.length>1)return it.map(x=>`<div class="lr${x.rl==null?' nl':''}">${x.rl!=null?`<span>${x.rl}</span>`:''}<div class="opts">${x.opts.map(o=>ob(x,o)).join('')}</div></div>`).join('');
+    const x=it[0];
+    if(x.grid)return`<div class="axis">${esc(m.h)} goals down, ${esc(m.a)} goals across</div><div class="grid" style="grid-template-columns:repeat(${x.grid},minmax(0,1fr))">${x.opts.slice(0,-1).map(o=>ob(x,o)).join('')}</div><div class="opts">${ob(x,x.opts[x.opts.length-1])}</div>`;
+    if(x.pl){const none=x.opts.find(o=>o[0]==='none');return`<div class="pcols"><div><p>${esc(m.h)}</p><div class="opts">${x.opts.filter(o=>o[0][0]==='H').map(o=>ob(x,o)).join('')}</div></div><div><p>${esc(m.a)}</p><div class="opts">${x.opts.filter(o=>o[0][0]==='A').map(o=>ob(x,o)).join('')}</div></div></div>${none?`<div class="opts" style="margin-top:6px">${ob(x,none)}</div>`:''}`}
+    return`<div class="opts">${x.opts.map(o=>ob(x,o)).join('')}</div>`};
+  const gline=it=>{if(!v)return'';const cs=it.map(x=>byK[x.k]).filter(Boolean);return cs.length?`<p class="gline">Group: ${cs.map(z=>`<b>${esc(z.lab)}</b> ${pc(z.p)}% (${z.n} of ${z.tot})`).join(' · ')}</p>`:''};
+  const cardHTML=cd=>{const n=cd.items.filter(x=>D[x.k]).length,x0=cd.items[0];return`<div class="mcard"><h3>${esc(cd.card)}${n?`<small>${n} picked</small>`:''}</h3>${x0.note?`<p class="cnote">${x0.note}</p>`:''}${body(cd.items)}${gline(cd.items)}</div>`};
+  const r1=c.T['1x2']||{},rt=(r1.H||0)+(r1.D||0)+(r1.A||0),sh=o=>rt?pc((r1[o]||0)/rt):0;
+  const scs=Object.entries(c.T.cs||{}).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  const every=CATS.map(cat=>{const rows=c.calls.filter(z=>z.x.cat===cat);return rows.length?`<div class="ccat">${cat}</div>${rows.map(z=>`<div class="crow"><span class="mn">${esc(z.x.card)}</span><span class="op">${esc(z.lab)}${z.next?`<small>next: ${esc(z.next.lab)} ${pc(z.next.p)}%</small>`:''}</span><span class="tr"><i style="width:${pc(z.p)}%"></i></span><span class="ct">${z.n} of ${z.tot}</span>${strTag(z.p)}</div>`).join('')}`:''}).join('');
+  const panel=v?`<div class="calls light">${chips(c.top,0)}</div>
+    <div class="pgrid"><div>${rt?`<p class="lbl">Who wins (${rt} picks)</p><div class="split" style="--hc:${m.hc};--ac:${m.ac}"><div class="h" style="width:${sh('H')}%;color:${lum(m.hc)>.6?'#10221a':'#fff'}">${sh('H')>12?sh('H')+'%':''}</div><div class="d" style="width:${sh('D')}%">${sh('D')>12?sh('D')+'%':''}</div><div class="a" style="width:${sh('A')}%;color:${lum(m.ac)>.6?'#10221a':'#fff'}">${sh('A')>12?sh('A')+'%':''}</div></div>
+      <div class="leg"><span>${esc(m.h)}</span><span>Draw</span><span>${esc(m.a)}</span></div>`:'<p class="lbl">Who wins: no picks yet</p>'}
+      <p class="lbl" style="margin-top:18px">Most picked scores</p><div class="scores">${scs.map(([s,n])=>`<div class="sc"><b>${s==='oth'?'Other':s.replace('-','–')}</b><span>${n} ${n===1?'pick':'picks'}</span></div>`).join('')||'<span class="lock">Nobody has picked a score yet</span>'}</div></div>
+      <div class="light"><p class="lbl">How many goals</p>${ladder(c)}</div></div>
+    <div class="every"><h3>Every call (${c.calls.length})</h3><p class="cnote">Each market two or more players picked, with the share backing the top option. ${c.n} players in ${esc(g.name)}.</p>${every||'<p class="lock">No market has two picks yet.</p>'}</div>`
+    :`<div class="hidden"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="8" y="19" width="28" height="20" rx="4" fill="var(--pick)"/><path d="M14 19v-5a8 8 0 0 1 16 0v5" fill="none" stroke="var(--pick)" stroke-width="4"/></svg><div><h3>${esc(g.name)} keeps calls hidden until you pick</h3><p style="margin:4px 0 0;color:var(--mute)">${c.n} ${c.n===1?'person has':'people have'} picked. Save yours to see what they think.</p></div></div>`;
+  let mine='';
+  if(AO){const r=settle(m,S.mine[m.id]);mine=`<p class="okmsg">${r.n?`You got ${r.c} of ${r.n} right for ${r.pts} ${r.pts===1?'point':'points'}.`:'You made no picks on this match.'}</p>`}
+  else if(locked)mine='<p class="lock" style="display:inline-block">Picks closed at kick-off.</p>';
+  const cats=CATS.filter(ct=>cards.some(cd=>cd.cat===ct));
+  const dn=Object.keys(D).length,bad=!locked&&conflict(m,D),changed=!locked&&!!S.slip[m.id];
+  const tabs=`<div class="row" style="margin-bottom:12px">${[['call',"The group's call"],['stats','Stats']].map(([k,l])=>`<button class="chip${S.mtab===k?' on':''}" data-act="mtab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const hint=locked?'':`<p class="${bad?'warn':'cnote'}" style="margin:0 0 12px">${bad?'Some of your picks on this match contradict each other. Fix them before saving.':changed?`${dn} ${dn===1?'pick':'picks'} on your Hunch Slip, not saved yet. Open the slip at the bottom right to save.`:dn?`${dn} saved ${dn===1?'pick':'picks'}. Change anything and it goes back on your slip.`:'Tap options to add them to your Hunch Slip.'}</p>`;
+  return`<section class="band mhead"><div class="wrap"><button class="back" data-act="tab" data-v="today">Back to today</button>
+    <div class="vs big">${team(m.h,m.hc)}<div class="mid">${centre(m)}</div>${team(m.a,m.ac,1)}</div><div class="sub">${m.lg} · Sunday 29 November</div></div></section>
+  <section class="band" style="padding-top:0"><div class="wrap"><div class="panel">${tabs}${S.mtab==='stats'?stats(m):panel}</div>
+    <div class="sect">Your picks</div>${mine}${hint}<div class="catnav">${cats.map(ct=>`<button class="chip" data-act="jump" data-v="${ct}">${ct}</button>`).join('')}</div>
+    ${cats.map(ct=>`<div class="sect" id="cat-${ct}">${ct}</div><div class="mk">${cards.filter(cd=>cd.cat===ct).map(cardHTML).join('')}</div>`).join('')}</div></section>`};
+
+/* sample stats: form, head to head, league table */
+const SIZE={'Premier League':20,'La Liga':20,'Serie A':20,'Bundesliga':18,'Ligue 1':18,'NPFL':20};
+const str=n=>{let v=1;FX.forEach(m=>{if(m.h===n)v=Math.max(v,m.lh);if(m.a===n)v=Math.max(v,m.la*1.25)});return v};
+const others=(lg,ex)=>{const t=new Set();FX.filter(m=>m.lg===lg).forEach(m=>{t.add(m.h);t.add(m.a)});ex.forEach(x=>t.delete(x));return[...t]};
+const DATES=['22 Nov','8 Nov','1 Nov','25 Oct','18 Oct'];
+const form=(m,name)=>{const r=R(hash('form'+name)),pool=others(m.cup?'NPFL':m.lg,[m.h,m.a]),fill=['Plateau Utd','Akwa Utd','Heartland','Lobi Stars','Bayelsa Utd'];
+  return DATES.map((d,i)=>{const opp=pool.length?pool[i%pool.length]:fill[i],home=r()<.5,gf=pois(str(name)*(home?1.1:.9),r),ga=pois(str(opp)*(home?.8:1),r);return{d,opp,home,gf,ga,res:gf>ga?'W':gf<ga?'L':'D'}})};
+const sum=f=>({w:f.filter(x=>x.res==='W').length,d:f.filter(x=>x.res==='D').length,l:f.filter(x=>x.res==='L').length,gf:f.reduce((s,x)=>s+x.gf,0)/5,ga:f.reduce((s,x)=>s+x.ga,0)/5,bt:f.filter(x=>x.gf&&x.ga).length,o25:f.filter(x=>x.gf+x.ga>2).length});
+const h2h=m=>{const r=R(hash('h2h'+m.h+m.a)),seas=['Apr 2026','Dec 2025','Mar 2025','Oct 2024','Feb 2024'];return seas.map((d,i)=>{const hh=i%2===0,hs=hh?m.h:m.a,as=hh?m.a:m.h;return{d,hs,as,g1:pois(str(hs)*1.05,r),g2:pois(str(as)*.9,r)}})};
+const table=m=>{const size=SIZE[m.lg],t=others(m.lg,[]).map(n=>({n,s:str(n)})).sort((a,b)=>b.s-a.s),k=t.length;
+  return t.map((x,i)=>{const pos=k>1?Math.round(1+i*(size-1)/(k-1)*0.85):1,r=R(hash('tbl'+x.n)),pts=Math.max(4,Math.round(31-(pos-1)*1.45+r()*3)),w=Math.floor(pts/3)-Math.floor(r()*2),d=pts-w*3,l=Math.max(0,13-w-d),gd=Math.round((x.s-1.2)*12+r()*4-2);return{...x,pos,pts,w,d,l,gd}})};
+const stats=m=>{
+  const fh=form(m,m.h),fa=form(m,m.a),sh=sum(fh),sa=sum(fa),H=h2h(m),hw=H.filter(x=>(x.g1>x.g2&&x.hs===m.h)||(x.g2>x.g1&&x.as===m.h)).length,aw=H.filter(x=>(x.g1>x.g2&&x.hs===m.a)||(x.g2>x.g1&&x.as===m.a)).length;
+  const fcol=(name,f,s)=>`<div><h3>${esc(name)}: last 5</h3><div class="form" style="margin:8px 0">${f.map(x=>`<span class="fr ${x.res}" title="${x.res}">${x.res}</span>`).join('')}</div>
+    ${f.map(x=>`<div class="gl"><span class="fr ${x.res}" style="width:24px;height:24px;font-size:13px">${x.res}</span><span>${x.home?'vs':'at'} ${esc(x.opp)} <span style="color:var(--mute)">· ${x.d}</span></span><span class="s">${x.gf}–${x.ga}</span></div>`).join('')}
+    <div class="kv"><div><b>${s.gf.toFixed(1)}</b><span>scored a game</span></div><div><b>${s.ga.toFixed(1)}</b><span>conceded a game</span></div><div><b>${s.bt}/5</b><span>GG</span></div><div><b>${s.o25}/5</b><span>over 2.5</span></div></div></div>`;
+  let tb='';
+  if(m.cup)tb='<p class="cnote">Cup tie, so no league table here.</p>';
+  else{const T=table(m);let prev=0;tb=`<div class="scroll"><table><thead><tr><th class="n">Pos</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>${T.map(x=>{const gap=x.pos-prev>1?'<tr class="gap"><td colspan="8">···</td></tr>':'';prev=x.pos;return gap+`<tr class="${x.n===m.h||x.n===m.a?'hl':''}"><td class="n">${x.pos}</td><td>${esc(x.n)}</td><td class="n">13</td><td class="n">${x.w}</td><td class="n">${x.d}</td><td class="n">${x.l}</td><td class="n">${x.gd>0?'+':''}${x.gd}</td><td class="n">${x.pts}</td></tr>`}).join('')}${prev<SIZE[m.lg]?'<tr class="gap"><td colspan="8">···</td></tr>':''}</tbody></table></div>`}
+  return`<div class="st2">${fcol(m.h,fh,sh)}${fcol(m.a,fa,sa)}</div>
+    <div class="st2" style="margin-top:22px"><div><h3>Head to head</h3><p class="cnote" style="margin:6px 0">${esc(m.h)} ${hw} · Draws ${5-hw-aw} · ${esc(m.a)} ${aw}</p>${H.map(x=>`<div class="gl"><span style="color:var(--mute);white-space:nowrap">${x.d}</span><span>${esc(x.hs)} v ${esc(x.as)}</span><span class="s">${x.g1}–${x.g2}</span></div>`).join('')}
+    <div class="kv"><div><b>${(H.reduce((s,x)=>s+x.g1+x.g2,0)/5).toFixed(1)}</b><span>goals a meeting</span></div><div><b>${H.filter(x=>x.g1&&x.g2).length}/5</b><span>GG</span></div><div><b>${H.filter(x=>x.g1+x.g2>2).length}/5</b><span>over 2.5</span></div></div></div>
+    <div><h3>${m.cup?m.lg:m.lg+' table'}</h3><p class="cnote" style="margin:6px 0">${m.cup?'':'Showing the clubs in today\'s sample fixtures.'}</p>${tb}</div></div>
+    ${deep(m)}<p class="note">Sample stats. The live version pulls form, head to head and tables from the fixtures feed.</p>`};
+
+/* the Hunch Slip: picks you've changed but not saved, across every match */
+const draftOf=id=>S.slip[id]||S.mine[id]||{};
+const slipCount=()=>Object.entries(S.slip).reduce((s,[id,p])=>s+Object.keys(p).length,0);
+const vSlip=()=>{
+  const ids=Object.keys(S.slip).filter(id=>{const m=FX.find(x=>x.id===id);return m&&!m.st}),saved=Object.keys(S.mine).filter(id=>Object.keys(S.mine[id]).length&&!S.slip[id]).length,g=curG();
+  let anyBad=false;
+  const blocks=ids.map(id=>{const m=FX.find(x=>x.id===id),M=mkMap(m),p=S.slip[id],bad=conflict(m,p);if(bad)anyBad=true;const e=Object.entries(p);
+    return`<div class="sm${bad?' bad':''}"><div class="smh"><span>${esc(m.h)} v ${esc(m.a)} <span style="color:var(--mute);font-weight:500">· ${m.ko}</span></span><button data-act="open" data-id="${id}">Edit</button></div>
+    ${bad?'<p class="warn" style="margin:0 0 6px">These picks contradict each other</p>':''}${e.length?e.map(([k,o])=>{const x=M[k];if(!x)return'';const l=(x.opts.find(y=>y[0]===o)||[o,o])[1];return`<div class="si"><span>${esc(x.s)}: <b>${esc(l)}</b></span><button data-act="srem" data-id="${id}" data-k="${k}" aria-label="Remove">×</button></div>`}).join(''):'<p class="cnote" style="margin:0">All picks removed. Saving clears your picks on this match.</p>'}</div>`}).join('');
+  return`<div class="veil" data-act="slipx"></div><aside class="drawer" role="dialog" aria-label="Hunch Slip"><div class="dh"${S.eq.theme?` style="background:${itemById(S.eq.theme).v}"`:''}><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#f3fbf5"/><path d="M16 9l6 4.3-2.3 7H12.3L10 13.3z" fill="#0a4a2f"/></svg><h2>Hunch Slip</h2><button class="x" data-act="slipx">Close</button></div>
+    <div class="db">${S.smsg?`<p class="okmsg" style="margin:0">${esc(S.smsg)}</p>`:''}${blocks||`<p style="margin:0">Your slip is empty. Open any match and tap options to add picks.</p>`}<p class="cnote" style="margin:0">${saved} ${saved===1?'match':'matches'} already saved. Picks lock at kick-off and count in every group you're in.</p></div>
+    <div class="df"><button class="btn" data-act="saveall" ${!ids.length||anyBad?'disabled':''}>Save ${slipCount()} ${slipCount()===1?'pick':'picks'} on ${ids.length} ${ids.length===1?'match':'matches'}</button>
+    <div class="row">${ids.length?'<button class="btn ghost" data-act="slipclear">Clear slip</button>':''}${g.type==='private'&&saved+ids.length?`<button class="btn ghost" data-act="share">Share slip to ${esc(g.name)} chat</button>`:''}</div></div></aside>`};
+
+/* private group chat */
+const BANTER=['{h} no go fit {a} today, mark my words','Over 2.5 for {h} v {a} na free money','Who still dey back {a}? Make I see una hands','My slip don ready since morning. Una too slow','If {h} lose this one I dey off football for one week','Correct score 2–1, screenshot am','Na {a} go carry the day, una go see','Abeg who put NG on that game again'];
+const REPLY=['You don start again','Make we see full time','Na your slip go cast you','That call na madness','I dey with you on this one','Screenshot this, we go remember at FT','No be today you go learn','Omo, I like am'];
+const seedChat=g=>{const r=R(hash('chat'+g.id)),up=FX.filter(m=>!m.st),out=[],times=['08:12','08:40','09:05','09:31','10:02','10:47','11:20'];
+  if(!g.members.length)return out;for(let i=0;i<6;i++){const m=up[Math.floor(r()*up.length)],t=BANTER[Math.floor(r()*BANTER.length)].replace('{h}',m.h).replace('{a}',m.a);out.push({n:g.members[Math.floor(r()*g.members.length)],t,ts:times[i]})}return out};
+const vChat=()=>{const g=curG();
+  if(g.type!=='private')return`<section class="band"><div class="wrap"><h1>Chat</h1><p style="max-width:60ch">Chat lives in private groups, so the banter stays between friends. Switch to one of your private groups at the top, or create one in Groups.</p><button class="btn" data-act="tab" data-v="groups">Go to groups</button></div></section>`;
+  const msgs=[...seedChat(g),...(S.chat[g.id]||[])];
+  return`<section class="band" style="padding-bottom:12px"><div class="wrap"><h1>${esc(g.name)} chat</h1><p style="color:var(--mute);margin:6px 0 18px">${g.members.length+1} members · banter only, no money talk</p>
+  <div class="chat"><div class="day">Today</div>${msgs.map(x=>`<div class="msg${x.n==='You'?' me':''}"><small>${x.n==='You'?meName():esc(x.n)} · ${x.ts}</small>${x.stk?`<div class="stk">${esc(x.stk)}</div>`:x.gift?`<div class="giftc"><b>${esc(x.gift)}</b>${x.n==='You'?'Sent to '+esc(x.to):'For '+(x.to==='You'?'you':esc(x.to))}</div>`:x.slip?`<div class="slipc"><b>My Hunch Slip</b>${x.slip.map(l=>esc(l)).join('<br>')}</div>`:`<p>${esc(x.t)}</p>`}</div>`).join('')}${msgs.length?'':'<p class="cnote" style="text-align:center">No messages yet. Say something.</p>'}</div></div></section>`};
+const chatBar=()=>S.view==='chat'&&curG().type==='private'?`<div class="cin">${chatTools()}<form data-form="chat"><input type="text" id="cmsg" maxlength="280" placeholder="Message ${esc(curG().name)}" autocomplete="off" aria-label="Message"><button class="btn">Send</button></form></div>`:'';
+const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const post=(gid,msg)=>{(S.chat[gid]||(S.chat[gid]=[])).push(msg)};
+const replyLater=g=>{if(!g.members.length)return;setTimeout(()=>{const r=Math.random;post(g.id,{n:g.members[Math.floor(r()*g.members.length)],t:REPLY[Math.floor(r()*REPLY.length)],ts:now()});if(S.view==='chat'&&S.grp===g.id){render();scrollTo(0,document.body.scrollHeight)}},1600)};
+
+const vGroups=()=>`<section class="band"><div class="wrap"><h1>Groups</h1><p style="color:var(--mute);max-width:60ch">Global is everyone on Hunch. Private groups are just you and the people you share the code with. Your picks on a match count in every group you're in.</p>
+  <div class="gcards">${groups().map(g=>`<div class="gcard${g.id===S.grp?' cur':''}"><div class="row"><h2>${esc(g.name)}</h2><span class="badge${g.type==='global'?' g':''}">${g.type==='global'?'Global':'Private'}</span></div>
+    <div style="color:var(--mute);font-size:14px">${g.type==='global'?'All players worldwide':(g.members.length+1)+' members'}${g.hide?' · calls hidden until you pick':''}</div>${g.type==='private'?perkLine(g):''}
+    ${g.code?`<div class="row"><span class="code">${esc(g.code)}</span><button class="chip" data-act="copy" data-v="${esc(g.code)}">Copy invite</button></div>`:''}
+    ${g.type!=='global'&&!g.members.length?'<div style="font-size:14px">Share the code so friends can join. Until they do, the call is just yours, and a call needs two picks.</div>':''}
+    <div class="row" style="margin-top:auto">${g.id===S.grp?'<span class="okmsg">Viewing this group</span>':`<button class="btn" data-act="use" data-v="${g.id}">View group</button>`}</div></div>`).join('')}</div>
+  <div class="forms"><form data-form="create"><h3>Create a private group</h3><input type="text" id="gname" maxlength="32" placeholder="Group name, e.g. Estate Ballers" required><label class="ck"><input type="checkbox" id="ghide" checked>Hide the group's call until each person picks</label><button class="btn">Create group</button></form>
+  <form data-form="join"><h3>Join with a code</h3><input type="text" id="gcode" maxlength="10" placeholder="Invite code, e.g. CHU-3MD" required><button class="btn">Join group</button>${S.msg?`<span class="${S.msg.startsWith('No')||S.msg.startsWith('Free')?'warn':'okmsg'}">${esc(S.msg)}</span>`:''}</form></div></div></section>`;
+
+const vTable=()=>{
+  const g=curG(),ft=FX.filter(m=>m.st==='ft');
+  const tally={};ft.forEach(m=>picksFor(g,m).forEach(x=>{const r=settle(m,x.p),t=tally[x.name]||(tally[x.name]={name:x.name,n:0,c:0,pts:0});t.n+=r.n;t.c+=r.c;t.pts+=r.pts}));
+  if(!tally.You)tally.You={name:'You',n:0,c:0,pts:0};
+  const rows=Object.values(tally).sort((a,b)=>b.pts-a.pts||b.c-a.c);rows.forEach((r,i)=>r.rk=i+1);
+  const show=g.type==='global'?rows.slice(0,10).concat(rows.slice(10).filter(r=>r.name==='You')):rows;
+  return`<section class="band"><div class="wrap"><h1>${esc(g.name)} table</h1><p style="color:var(--mute)">Today's finished matches. One point for each right pick; three for an exact score, half-time score, HT/FT, exact goals, first or last scorer and hat-tricks. Void picks (like draw no bet on a draw) don't count.</p>
+  <div class="scroll"><table><thead><tr><th class="n">#</th><th>Player</th><th class="n">Picks</th><th class="n">Right</th><th class="n">Points</th></tr></thead><tbody>
+  ${show.map(r=>`<tr class="${r.name==='You'?'me':''}"><td class="n">${r.rk}</td><td>${r.name==='You'?meName():esc(r.name)}</td><td class="n">${r.n}</td><td class="n">${r.c}</td><td class="n">${r.pts}</td></tr>`).join('')}</tbody></table></div>
+  <div class="sect">How the group's call did</div><div class="res">${ft.map(m=>{const c=cons(g,m),M=mkMap(m),marks=c.calls.map(z=>({z,s:M[z.k].ok(ACT[m.id],z.o)})).filter(y=>y.s!==null),right=marks.filter(y=>y.s).length;
+    return`<div class="rcard"><div class="vs">${team(m.h,m.hc)}<div class="mid">${m.fs.join(' – ')}<small>HT ${m.ht.join('–')}</small></div>${team(m.a,m.ac,1)}</div>
+    <p class="lbl" style="margin:0">Group got ${right} of ${marks.length} calls right</p>
+    <div class="calls light" style="margin:0">${marks.slice(0,12).map(({z,s})=>`<span class="call">${esc(z.txt)} <span class="tick ${s?'y':'n'}">${s?'right':'wrong'}</span></span>`).join('')||'<span class="lock">No calls</span>'}${marks.length>12?`<button class="more" data-act="open" data-id="${m.id}">+${marks.length-12} more</button>`:''}</div></div>`}).join('')}</div></div></section>`};
+
+
+/* coins, shop, Pro */
+const COIN='<svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ffd23f"/><circle cx="12" cy="12" r="8" fill="none" stroke="#b38f00" stroke-width="1.5"/><path d="M9 7.5v9M15 7.5v9M9 12h6" stroke="#5c4700" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const PACKS=[[250,200],[700,500],[1500,1000],[4000,2500]];
+const ITEMS=[
+{id:'fr-gold',cat:'look',slot:'frame',name:'Gold frame',d:'A gold ring around your avatar',p:300,v:'#e0b100'},
+{id:'fr-chalk',cat:'look',slot:'frame',name:'Chalk line frame',d:'A white pitch-line ring',p:150,v:'#f3fbf5'},
+{id:'nc-yel',cat:'look',slot:'name',name:'Floodlight name',d:'Your name in gold in chat and tables',p:120,v:'#b38900'},
+{id:'nc-red',cat:'look',slot:'name',name:'Derby red name',d:'Your name in red in chat and tables',p:120,v:'#d93d3d'},
+{id:'cr-retro',cat:'look',slot:'crest',name:'Retro crests',d:'Striped club crests everywhere in the app',p:200,v:'retro'},
+{id:'th-night',cat:'look',slot:'theme',name:'Night match slip',d:'Midnight blue Hunch Slip',p:180,v:'#0b1a44'},
+{id:'th-derby',cat:'look',slot:'theme',name:'Derby day slip',d:'Deep red Hunch Slip',p:180,v:'#7a1218'},
+{id:'st-pidgin',cat:'chat',name:'Pidgin banter stickers',d:'Na so! · E don cast · Omo! · We move · Free money · Who send you?',p:150,st:['Na so!','E don cast','Omo!','We move','Free money','Who send you?']},
+{id:'st-match',cat:'chat',name:'Matchday stickers',d:'GOAL! · VAR check · Fraud! · Cooked · Park the bus · Ref, abeg',p:150,st:['GOAL!','VAR check','Fraud!','Cooked','Park the bus','Ref, abeg']},
+{id:'gp-big',cat:'group',name:'Bigger group',d:'Room for up to 50 members',p:400},
+{id:'gp-crest',cat:'group',name:'Custom group crest',d:'Your own crest and colour on the group',p:250},
+{id:'gp-score',cat:'group',name:'Custom scoring',d:'Set the points for each market in the group table',p:300},
+{id:'gp-league',cat:'group',name:'Season league',d:'A season-long table just for the group',p:500},
+{id:'h-shield',cat:'help',name:'Streak shield',d:'Keeps your check-in streak alive if you miss a day',p:120,cons:1},
+{id:'h-stats',cat:'help',name:'Stats pack',d:'Unlocks deep stats on one match. Use it from the match Stats tab',p:40,cons:1}];
+const GIFTS=[['You called it trophy',50],['Golden boot',80],['Wooden spoon',30]];
+const itemById=id=>ITEMS.find(x=>x.id===id);
+const hasPerk=(gid,id)=>S.proGrp===gid||(S.gperk[gid]||[]).includes(id);
+const perkLine=g=>{const p=ITEMS.filter(x=>x.cat==='group'&&hasPerk(g.id,x.id));return p.length?`<div style="font-size:14px"><span class="badge g">${S.proGrp===g.id?'Group Pro':'Perks'}</span> ${p.map(x=>esc(x.name)).join(' · ')}</div>`:''};
+const meName=()=>`<span style="${S.eq.name?'color:'+itemById(S.eq.name).v+';font-weight:700':''}">You</span>${S.pro||S.proGrp?'<span class="pro">PRO</span>':''}`;
+const meAv=(big)=>`<span class="av${big?' big':''}" style="${S.eq.frame?'border-color:'+itemById(S.eq.frame).v+(S.eq.frame==='fr-chalk'?';border-style:dashed;background:var(--pitch2);color:var(--chalk)':''):''}">Y</span>`;
+const toast=t=>{S.toast=t;clearTimeout(toast.t);toast.t=setTimeout(()=>{S.toast='';document.getElementById('toastw').innerHTML=''},2600)};
+const today=()=>new Date().toDateString();
+const rightOn=m=>settle(m,S.mine[m.id]).c;
+const BADGES=[['First slip','Save picks on a match',()=>Object.keys(S.mine).length,1],['Regular','Pick on 5 matches',()=>Object.keys(S.mine).length,5],['On a run','Reach a 3-day check-in streak',()=>S.streak,3],['Collector','Own 5 shop items',()=>S.owned.length,5]];
+const earnRows=()=>{
+  const rows=[{id:'check',t:'Daily check-in',d:`Streak: ${S.streak} ${S.streak===1?'day':'days'}`,c:20,can:S.check!==today(),done:S.check===today()?'Back tomorrow':''}];
+  FX.filter(m=>m.st==='ft'&&S.mine[m.id]).forEach(m=>{const n=rightOn(m);rows.push({id:'right-'+m.id,t:`Right picks: ${m.h} v ${m.a}`,d:`${n} right, 10 coins each`,c:n*10,can:n>0&&!S.claimed['right-'+m.id]})});
+  rows.push({id:'streak3',t:'3-day streak bonus',d:`${Math.min(S.streak,3)} of 3 days`,c:50,can:S.streak>=3&&!S.claimed.streak3});
+  rows.push({id:'invite',t:'Invite a friend',d:'Paid when a friend joins with your code. In this demo, tap to simulate one joining',c:100,can:!S.claimed.invite});
+  rows.push({id:'season',t:'Finish the season',d:'Keep picking until the last matchday',c:500,can:false,done:'Locked until May'});
+  return rows};
+const vShop=()=>{const g=curG(),priv=g.type==='private';
+  const btn=(x)=>{const own=S.owned.includes(x.id);
+    if(x.cat==='look')return own?`<button class="btn${S.eq[x.slot]===x.id?'':' ghost'}" data-act="equip" data-v="${x.id}">${S.eq[x.slot]===x.id?'Equipped':'Equip'}</button>`:`<button class="btn" data-act="buy" data-v="${x.id}" ${S.coins<x.p?'disabled':''}>${COIN}${x.p}</button>`;
+    if(x.cat==='chat')return own?'<button class="btn ghost" disabled>Owned, use it in chat</button>':`<button class="btn" data-act="buy" data-v="${x.id}" ${S.coins<x.p?'disabled':''}>${COIN}${x.p}</button>`;
+    if(x.cat==='group')return !priv?'<button class="btn ghost" disabled>Switch to a private group</button>':hasPerk(g.id,x.id)?`<button class="btn ghost" disabled>Active in ${esc(g.name)}</button>`:`<button class="btn" data-act="buy" data-v="${x.id}" ${S.coins<x.p?'disabled':''}>${COIN}${x.p} for ${esc(g.name)}</button>`;
+    return`<button class="btn" data-act="buy" data-v="${x.id}" ${S.coins<x.p?'disabled':''}>${COIN}${x.p}</button>`};
+  const card=x=>`<div class="item">${x.slot==='frame'?`<div class="sw" style="background:var(--soft)"><span class="av" style="border-color:${x.v};${x.id==='fr-chalk'?'border-style:dashed;background:var(--pitch2);color:var(--chalk)':''}">Y</span></div>`:x.slot==='name'?`<div class="sw" style="background:var(--soft);color:${x.v};font-size:20px">You</div>`:x.slot==='theme'?`<div class="sw" style="background:${x.v};color:#fff">Hunch Slip</div>`:x.slot==='crest'?`<div class="sw" style="background:var(--soft)"><span class="crest" style="--c:#c8102e;--ci:#fff;background:repeating-linear-gradient(90deg,#c8102e 0 5px,#e58594 5px 10px)">LIV</span></div>`:''}<h3>${esc(x.name)}</h3><p>${esc(x.d)}</p>${x.cons?`<p>You have ${S.inv[x.id]||0}</p>`:''}${btn(x)}</div>`;
+  const sec=(cat,t,sub)=>`<div class="sect">${t}</div>${sub?`<p class="cnote">${sub}</p>`:''}<div class="items">${ITEMS.filter(x=>x.cat===cat).map(card).join('')}</div>`;
+  const plan=(k,t,price,perks,hot)=>{const on=k==='pro'?S.pro:S.proGrp;return`<div class="plan${hot?' hot':''}"><div class="row"><h2>${t}</h2>${hot?'<span class="badge g">Most popular</span>':''}</div><div class="pr">${price}</div><ul>${perks.map(p=>`<li>${p}</li>`).join('')}</ul>
+    ${k==='pro'?(on?'<button class="btn ghost" data-act="pro" data-v="off">Your plan · Cancel</button>':'<button class="btn" data-act="pro" data-v="on">Start Hunch Pro</button>'):on?`<button class="btn ghost" data-act="gpro" data-v="off">Active for ${esc((groups().find(x=>x.id===S.proGrp)||{name:'a group'}).name)} · Cancel</button>`:priv?`<button class="btn" data-act="gpro" data-v="on">Start for ${esc(g.name)}</button>`:'<button class="btn ghost" disabled>Switch to a private group first</button>'}</div>`};
+  return`<section class="band shead"><div class="wrap"><div><h1>Coins and Pro</h1><p style="opacity:.85;margin:8px 0 0;max-width:56ch">Coins buy fun extras: looks, stickers, gifts and group perks. They can never be staked on picks, won from matches or cashed out.</p>
+    <div class="me">${meAv(1)}<div><div style="font-size:20px;font-weight:700">${meName()}</div><div style="opacity:.85;font-size:14px">${S.owned.length} items · ${BADGES.filter(b=>b[2]()>=b[3]).length} badges</div></div></div></div>
+    <div class="bal">${COIN}<div><b>${S.coins.toLocaleString()}</b><div style="font-size:14px;opacity:.85">coins</div></div></div></div></section>
+  <section class="band"><div class="wrap">
+    <div class="plans">${plan('pro','Hunch Pro','₦1,500 a month',['600 coins every month','Deep stats on every match','Your call accuracy history','Unlimited private groups','No ads','PRO tag on your name'],1)}${plan('grp','Group Pro','₦4,000 a month',['Pro for everyone in one private group','All four group perks for that group','600 coins a month for you','Season-long group league with custom scoring'])}</div>
+    <div class="sect">Top up coins</div><div class="items">${PACKS.map(([c,n])=>{const b=Math.round((c/(n*1.25)-1)*100);return`<div class="item"><h3>${COIN} ${c.toLocaleString()} coins</h3><p>${b>0?b+'% more coins per naira':'Starter pack'}</p><button class="btn" data-act="pack" data-v="${c}">₦${n.toLocaleString()}</button></div>`}).join('')}</div>
+    <p class="cnote" style="margin-top:8px">Demo only: no real money moves. In the app these go through Google Play or the App Store; on the web, through Paystack or Flutterwave.</p>
+    <div class="sect">Earn coins</div><div class="earn">${earnRows().map(r=>`<div class="er"><div><b>${esc(r.t)}</b><span>${esc(r.d)}</span></div>${r.can?`<button class="btn" data-act="earn" data-v="${r.id}" data-c="${r.c}">${COIN}+${r.c}</button>`:`<span>${r.done||(S.claimed[r.id]?'Claimed':'Not yet')}</span>`}</div>`).join('')}</div>
+    <div class="sect">Badges</div><div class="badges">${BADGES.map(([t,d,f,n])=>`<div class="bdg${f()>=n?' got':''}">${t}<span>${f()>=n?'Earned':`${d} · ${Math.min(f(),n)}/${n}`}</span></div>`).join('')}</div>
+    ${sec('look','Looks','Equip one of each: frame, name colour, crest style and slip theme.')}
+    ${sec('chat','Chat packs','Stickers show up above the message box in private group chats.')}
+    <div class="sect">Gifts</div><p class="cnote">Send from a private group chat with the Gift button. ${GIFTS.map(([n,p])=>`${n}: ${p} coins`).join(' · ')}.</p>
+    ${sec('group','Group perks',priv?`Bought for the group you're viewing: ${esc(g.name)}. Group Pro includes all four.`:'Group perks belong to a private group. Switch to one at the top.')}
+    ${sec('help','Helpers','Small boosts that never change points or who wins.')}
+  </div></section>`};
+const chatTools=()=>{const g=curG(),packs=ITEMS.filter(x=>x.st&&S.owned.includes(x.id));
+  return`<div class="ctools">${packs.flatMap(p=>p.st).map(t=>`<button class="chip" data-act="stk" data-v="${esc(t)}">${esc(t)}</button>`).join('')}<button class="chip${S.gopen?' on':''}" data-act="gopen">Gift</button>${packs.length?'':'<button class="chip" data-act="tab" data-v="shop">Get stickers</button>'}</div>
+  ${S.gopen?`<div class="gpanel"><label for="gto" style="font-size:14px;font-weight:600">To</label><select id="gto">${g.members.map(n=>`<option>${esc(n)}</option>`).join('')}</select>${GIFTS.map(([n,p])=>`<button class="btn ghost" data-act="gift" data-v="${esc(n)}" data-c="${p}" ${S.coins<p?'disabled':''}>${esc(n)} · ${p}</button>`).join('')}</div>`:''}`};
+const deep=m=>{const unlocked=S.pro||S.proGrp||S.packs.includes(m.id),g=curG();
+  if(!unlocked)return`<div class="deep"><h3>Deep stats</h3><div class="lockc" style="margin-top:8px"><div style="flex:1 1 240px">Corners, cards and first-goal timing for both teams, how ${esc(g.name)} has called these clubs before, and your own hit rate in ${esc(m.lg)}.</div>
+    ${(S.inv['h-stats']||0)?`<button class="btn" data-act="usepack">Use a stats pack (${S.inv['h-stats']} left)</button>`:`<button class="btn" data-act="buypack" ${S.coins<40?'disabled':''}>${COIN}40 stats pack</button>`}<button class="btn ghost" data-act="tab" data-v="shop">Get Pro</button></div></div>`;
+  const r=R(hash('deep'+m.id+g.id)),n=()=>Math.floor(r()*4)+5,c=x=>(x+r()*2).toFixed(1);
+  return`<div class="deep"><h3>Deep stats${S.pro||S.proGrp?' <span class="pro">PRO</span>':''}</h3><div class="kv">
+    <div><b>${c(4.5)} / ${c(3.8)}</b><span>corners a game, ${esc(m.h)} / ${esc(m.a)}</span></div>
+    <div><b>${c(1.6)} / ${c(1.9)}</b><span>cards a game</span></div>
+    <div><b>${20+Math.floor(r()*25)}' / ${28+Math.floor(r()*25)}'</b><span>average first goal</span></div>
+    <div><b>${n()}/10</b><span>${esc(g.name)} calls right on these clubs</span></div>
+    <div><b>${45+Math.floor(r()*30)}%</b><span>your hit rate in ${esc(m.lg)}</span></div>
+    <div><b>${n()}/10 · ${n()}/10</b><span>over 2.5 in last 10 each</span></div></div></div>`};
+const app=document.getElementById('app'),sel=document.getElementById('gsel'),bar=document.getElementById('cbar');
+const render=()=>{
+  sel.innerHTML=groups().map(g=>`<option value="${g.id}"${g.id===S.grp?' selected':''}>${esc(g.name)}</option>`).join('');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===S.view||(S.view==='match'&&t.dataset.v==='today')));
+  app.innerHTML=S.view==='match'?vMatch():S.view==='groups'?vGroups():S.view==='table'?vTable():S.view==='season'?vSeason():S.view==='chat'?vChat():S.view==='shop'?vShop():vToday();
+  bar.innerHTML=chatBar();
+  document.getElementById('coinp').innerHTML=`${COIN}${S.coins.toLocaleString()}`;document.getElementById('coinp').classList.toggle('on',S.view==='shop');document.body.classList.toggle('retro',S.eq.crest==='cr-retro');
+  document.getElementById('toastw').innerHTML=S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:'';
+  const n=slipCount(),fn=document.getElementById('fabn');fn.hidden=!n;fn.textContent=n;
+  document.getElementById('slipwrap').innerHTML=S.slipOpen?vSlip():'';persist()};
+const rerenderKeep=()=>{const y=scrollY;render();scrollTo(0,y)};
+
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,v=el.dataset.v;
+  if(a==='tab'){e.preventDefault();S.view=v;S.msg='';render();scrollTo(0,0)}
+  else if(a==='open'){e.stopPropagation();S.view='match';S.match=el.dataset.id;S.mtab='call';S.msg='';S.slipOpen=false;render();scrollTo(0,0)}
+  else if(a==='lg'){S.lg=v;rerenderKeep()}
+  else if(a==='sort'){S.sort=v;rerenderKeep()}
+  else if(a==='jump'){const t=document.getElementById('cat-'+v);if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+  else if(a==='pick'){const id=S.match,k=el.dataset.k,o=el.dataset.o,d={...draftOf(id)};if(d[k]===o)delete d[k];else d[k]=o;if(JSON.stringify(d)===JSON.stringify(S.mine[id]||{}))delete S.slip[id];else S.slip[id]=d;S.smsg='';rerenderKeep()}
+  else if(a==='mtab'){S.mtab=v;rerenderKeep()}
+  else if(a==='slip'){S.slipOpen=true;S.smsg='';render()}
+  else if(a==='slipx'){S.slipOpen=false;render()}
+  else if(a==='srem'){const id=el.dataset.id,d={...S.slip[id]};delete d[el.dataset.k];if(JSON.stringify(d)===JSON.stringify(S.mine[id]||{}))delete S.slip[id];else S.slip[id]=d;rerenderKeep()}
+  else if(a==='slipclear'){S.slip={};rerenderKeep()}
+  else if(a==='saveall'){let n=0;for(const[id,p]of Object.entries(S.slip)){const m=FX.find(x=>x.id===id);if(!m||m.st||conflict(m,p))continue;if(Object.keys(p).length)S.mine[id]=p;else delete S.mine[id];delete S.slip[id];n++}S.smsg=`Saved ${n} ${n===1?'match':'matches'}. The group calls now include you.`;rerenderKeep()}
+  else if(a==='share'){const g=curG(),lines=[];new Set([...Object.keys(S.mine),...Object.keys(S.slip)]).forEach(id=>{const m=FX.find(x=>x.id===id);if(!m||m.st)return;const p=draftOf(id),M=mkMap(m),e=Object.entries(p).slice(0,3).map(([k,o])=>{const x=M[k];return x?(x.opts.find(y=>y[0]===o)||[o,o])[1]:''}).filter(Boolean);if(e.length)lines.push(`${m.h} v ${m.a}: ${e.join(', ')}${Object.keys(p).length>3?' +'+(Object.keys(p).length-3):''}`)});
+    if(lines.length){post(g.id,{n:'You',slip:lines,ts:now()});S.slipOpen=false;S.view='chat';render();scrollTo(0,document.body.scrollHeight);replyLater(g)}}
+  else if(a==='spick'){const lg=el.dataset.lg,k=el.dataset.k,o=el.dataset.o,s=S.season[lg]||(S.season[lg]={});if(s[k]===o)delete s[k];else s[k]=o;rerenderKeep()}
+  else if(a==='buy'){const x=itemById(v),g=curG();if(S.coins<x.p)return;S.coins-=x.p;
+    if(x.cat==='group'){(S.gperk[g.id]||(S.gperk[g.id]=[])).push(x.id);toast(`${x.name} is on for ${g.name}`)}
+    else if(x.cons){S.inv[x.id]=(S.inv[x.id]||0)+1;toast(`Bought ${x.name}`)}
+    else{S.owned.push(x.id);if(x.slot)S.eq[x.slot]=x.id;toast(`Bought ${x.name}`)}rerenderKeep()}
+  else if(a==='equip'){const x=itemById(v);if(S.eq[x.slot]===v)delete S.eq[x.slot];else S.eq[x.slot]=v;rerenderKeep()}
+  else if(a==='pack'){S.coins+=+v;toast(`Added ${(+v).toLocaleString()} coins (demo)`);rerenderKeep()}
+  else if(a==='earn'){if(v==='check'){S.check=today();S.streak++}else S.claimed[v]=1;S.coins+=+el.dataset.c;toast(`+${el.dataset.c} coins`);rerenderKeep()}
+  else if(a==='pro'){S.pro=v==='on';if(S.pro){S.coins+=600;toast('Hunch Pro is on. 600 coins added (demo)')}else toast('Hunch Pro cancelled');rerenderKeep()}
+  else if(a==='gpro'){if(v==='on'){S.proGrp=curG().id;S.coins+=600;toast(`Group Pro is on for ${curG().name} (demo)`)}else{S.proGrp=null;toast('Group Pro cancelled')}rerenderKeep()}
+  else if(a==='buypack'){if(S.coins<40)return;S.coins-=40;S.packs.push(S.match);toast('Deep stats unlocked for this match');rerenderKeep()}
+  else if(a==='usepack'){S.inv['h-stats']--;S.packs.push(S.match);toast('Stats pack used');rerenderKeep()}
+  else if(a==='stk'){const g=curG();post(g.id,{n:'You',stk:v,ts:now()});render();scrollTo(0,document.body.scrollHeight);replyLater(g)}
+  else if(a==='gopen'){S.gopen=!S.gopen;render();scrollTo(0,document.body.scrollHeight)}
+  else if(a==='gift'){const c=+el.dataset.c;if(S.coins<c)return;const g=curG(),to=document.getElementById('gto').value;S.coins-=c;post(g.id,{n:'You',gift:v,to,ts:now()});S.gopen=false;toast(`Sent ${v} to ${to}`);render();scrollTo(0,document.body.scrollHeight);
+    setTimeout(()=>{post(g.id,{n:to,t:['Omo thank you!','I go use am well','You sef try o','Ha! I no go forget this'][Math.floor(Math.random()*4)],ts:now()});if(S.view==='chat'&&S.grp===g.id){render();scrollTo(0,document.body.scrollHeight)}},1500)}
+  else if(a==='use'){S.grp=v;S.view='today';S.msg='';render();scrollTo(0,0)}
+  else if(a==='copy'){const t='Join my Hunch group with code '+v;try{navigator.clipboard.writeText(t).then(()=>{el.textContent='Copied'},()=>{el.textContent=v})}catch(err){el.textContent=v}}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('article[data-act=open],.feat[data-act=open]'))e.target.click()});
+sel.addEventListener('change',()=>{S.grp=sel.value;S.msg='';rerenderKeep()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.slipOpen){S.slipOpen=false;render()}});
+document.addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target.dataset.form;
+  if(f==='create'){const name=document.getElementById('gname').value.trim();if(!name)return;if(!S.pro&&S.created.length>=3){S.msg='Free accounts can create 3 private groups. Hunch Pro removes the limit.';render();return}
+    const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=R(hash(name+Date.now()));let code=name.replace(/[^a-z]/gi,'').toUpperCase().padEnd(3,'X').slice(0,3)+'-';for(let i=0;i<3;i++)code+=A[Math.floor(r()*A.length)];
+    const g={id:'c'+Date.now(),name,type:'private',code,hide:document.getElementById('ghide').checked,members:[]};S.created.push(g);S.grp=g.id;S.msg='';render()}
+  if(f==='chat'){const i=document.getElementById('cmsg'),t=i.value.trim();if(!t)return;const g=curG();post(g.id,{n:'You',t,ts:now()});render();scrollTo(0,document.body.scrollHeight);const ni=document.getElementById('cmsg');if(ni)ni.focus();replyLater(g)}
+  if(f==='join'){const code=document.getElementById('gcode').value.trim().toUpperCase(),g=JOINABLE.find(x=>x.code===code);
+    if(groups().some(x=>x.code===code))S.msg='You are already in that group.';
+    else if(g){S.joined.push(g.id);S.grp=g.id;S.msg='Joined '+g.name+'.'}else S.msg='No group uses that code.';render()}});
+render();
+}
+</script>
+</body>
+</html>
