@@ -1,8 +1,13 @@
 import type { Metadata } from 'next';
-import { StagePlaceholder } from '@/features/app-shell';
+import { Suspense } from 'react';
+import { TodayScreen } from '@/features/today/today-screen';
 
 export const metadata: Metadata = { title: 'Today' };
 
-const TodayPage = () => <StagePlaceholder title="Today's calls" stage={4} />;
+const TodayPage = () => (
+  <Suspense>
+    <TodayScreen />
+  </Suspense>
+);
 
 export default TodayPage;

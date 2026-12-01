@@ -1,18 +1,140 @@
-import type { Fixture, Group, Outcome } from '@hunch/types';
+import type { PlayerPicks } from '@hunch/markets';
+import type { RewardRow } from '@hunch/scoring';
+import type {
+  ChatMessage,
+  ChatMessageBody,
+  DeepStats,
+  Entitlements,
+  Fixture,
+  FixtureStats,
+  Group,
+  GroupInvite,
+  Outcome,
+  PickSet,
+  SeasonLeague,
+  SeasonPicks,
+} from '@hunch/types';
+import type { SeasonPicksProblem } from './seed/season';
+
+export type SavePicksResult =
+  | { readonly status: 'saved'; readonly fixtureId: string }
+  | { readonly status: 'locked'; readonly fixtureId: string }
+  | { readonly status: 'contradicts'; readonly fixtureId: string }
+  | { readonly status: 'unknown_fixture'; readonly fixtureId: string };
+
+/** A slip: the picks to save, per fixture. An empty pick set clears that fixture. */
+export type Slip = Readonly<Record<string, PickSet>>;
+
+export class InsufficientCoinsError extends Error {
+  override readonly name = 'InsufficientCoinsError';
+}
+
+/** Raised when the player sends something they don't own, such as a sticker from a pack they haven't bought. */
+export class NotOwnedError extends Error {
+  override readonly name = 'NotOwnedError';
+}
+
+export type SaveSeasonPicksResult =
+  | { readonly status: 'saved' }
+  | { readonly status: 'closed' }
+  | { readonly status: 'invalid'; readonly problem: SeasonPicksProblem };
+
+export type CreateGroupResult =
+  | { readonly status: 'created'; readonly group: Group }
+  | { readonly status: 'limit_reached'; readonly limit: number }
+  | { readonly status: 'invalid_name' };
+
+export type JoinGroupResult =
+  | { readonly status: 'joined'; readonly group: Group }
+  | { readonly status: 'already_member'; readonly group: Group }
+  | { readonly status: 'not_found' };
+
+/** What a player can post themselves. Gifts go through sendGift because they cost coins. */
+export type OwnMessageBody = Exclude<ChatMessageBody, { readonly kind: 'gift' }>;
+
+export const MAX_GROUP_NAME_LENGTH = 32;
+export const MAX_MESSAGE_LENGTH = 280;
+export const MAX_INVITE_CODE_LENGTH = 10;
+/** A shared slip: one line per match, each a short summary. */
+export const MAX_SLIP_LINES = 20;
+export const MAX_SLIP_LINE_LENGTH = 200;
 
 /**
  * Everything the apps read and write goes through this contract. The seed
  * implementation serves the prototype's sample data; the Supabase one reads the
  * synced tables. Switching between them is the NEXT_PUBLIC_HUNCH_DATA_SOURCE
- * setting. Later stages add picks, chat, settlement and the shop.
+ * setting. Later stages add chat, settlement history and the shop.
  */
 export type HunchDataSource = {
   readonly listFixtures: () => Promise<readonly Fixture[]>;
   readonly getFixture: (fixtureId: string) => Promise<Fixture | null>;
   /** Full-time record, once a fixture has finished. */
   readonly getOutcome: (fixtureId: string) => Promise<Outcome | null>;
+  /** The time the server uses for the kick-off lock. */
+  readonly now: () => Date;
   /** The groups the signed-in player belongs to, Global first. */
   readonly listGroups: () => Promise<readonly Group[]>;
   /** The coin balance: the sum of the player's coin ledger. Read only. */
   readonly getCoinBalance: () => Promise<number>;
+  /** Every member's saved picks on a fixture in a group. The player appears as "You". */
+  readonly listGroupPicks: (groupId: string, fixtureId: string) => Promise<readonly PlayerPicks[]>;
+  /** The player's saved picks, per fixture. */
+  readonly getMyPicks: () => Promise<Readonly<Record<string, PickSet>>>;
+  /** Saves a slip. Each fixture is checked for kick-off and contradictions on its own. */
+  readonly savePicks: (slip: Slip) => Promise<readonly SavePicksResult[]>;
+  readonly getFixtureStats: (fixtureId: string) => Promise<FixtureStats | null>;
+  /** Null unless the player has Pro or unlocked this fixture. */
+  readonly getDeepStats: (fixtureId: string, groupId: string) => Promise<DeepStats | null>;
+  readonly getEntitlements: () => Promise<Entitlements>;
+  /** Unlocks deep stats on one fixture: uses a stats pack if the player has one, otherwise spends coins. */
+  readonly unlockDeepStats: (fixtureId: string) => Promise<void>;
+
+  readonly listSeasonLeagues: () => Promise<readonly SeasonLeague[]>;
+  /** The player's season picks, per league. */
+  readonly getSeasonPicks: () => Promise<Readonly<Record<string, SeasonPicks>>>;
+  readonly saveSeasonPicks: (league: string, picks: SeasonPicks) => Promise<SaveSeasonPicksResult>;
+
+  readonly createGroup: (input: {
+    readonly name: string;
+    readonly hideUntilPick: boolean;
+  }) => Promise<CreateGroupResult>;
+  readonly joinGroup: (inviteCode: string) => Promise<JoinGroupResult>;
+  /** Looks up a group from an invite link, whether or not the player is in it. */
+  readonly findGroupByCode: (inviteCode: string) => Promise<GroupInvite | null>;
+
+  /** A private group's chat, oldest first. */
+  readonly listMessages: (groupId: string) => Promise<readonly ChatMessage[]>;
+  readonly sendMessage: (groupId: string, body: OwnMessageBody) => Promise<ChatMessage>;
+  /** Sends a gift to a member. Costs coins; the friend doesn't receive them. */
+  readonly sendGift: (groupId: string, recipient: string, giftId: string) => Promise<ChatMessage>;
+  /** Calls back with every new message in a group, including the player's own. Returns an unsubscribe function. */
+  readonly subscribeToMessages: (groupId: string, onMessage: (message: ChatMessage) => void) => () => void;
+
+  /** Ways to earn coins and where each stands. The server works out every amount. */
+  readonly getRewards: () => Promise<Rewards>;
+  /** Pays a reward that is available. Returns the coins paid. */
+  readonly claimReward: (rewardId: string) => Promise<number>;
+  /** Buys a shop item with coins. Group perks need the private group they're for. */
+  readonly buyItem: (itemId: string, groupId: string | null) => Promise<void>;
+  /** Wears an owned look, or takes it off if it's already worn. */
+  readonly toggleLook: (itemId: string) => Promise<void>;
+  /** Completes a purchase straight away. Demo mode only: real payments are confirmed by the Paystack webhook. */
+  readonly applyDemoPurchase: (purchase: DemoPurchase) => Promise<void>;
 };
+
+export const YOU = 'You';
+
+/** A purchase the demo completes on the spot. With payments on, Paystack's webhook does this on the server. */
+export type DemoPurchase =
+  | { readonly kind: 'coin_pack'; readonly packId: string }
+  | { readonly kind: 'pro' }
+  | { readonly kind: 'group_pro'; readonly groupId: string }
+  | { readonly kind: 'cancel_pro' }
+  | { readonly kind: 'cancel_group_pro' };
+
+export type Rewards = { readonly rows: readonly RewardRow[]; readonly streakDays: number };
+
+/** Raised when a shop action isn't allowed: already owned, wrong group, reward not ready. */
+export class ShopRuleError extends Error {
+  override readonly name = 'ShopRuleError';
+}

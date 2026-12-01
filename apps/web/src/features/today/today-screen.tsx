@@ -1,0 +1,172 @@
+'use client';
+
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo } from 'react';
+import { useGroupCalls } from '@/features/calls/use-group-calls';
+import { cn } from '@/lib/cn';
+import { useFixturesQuery, useMyPicksQuery } from '@/lib/data/queries';
+import { formatMatchday, plural } from '@/lib/format';
+import { useActiveGroup } from '@/stores/active-group-store';
+import { FeaturedCall } from './featured-call';
+import { FixtureCard } from './fixture-card';
+import { ALL_LEAGUES, buildToday, leaguesOf, type TodaySort } from './today-model';
+import { rememberTodayQuery } from './today-query';
+
+const SORTS: readonly { readonly value: TodaySort; readonly label: string }[] = [
+  { value: 'strong', label: 'Strongest calls' },
+  { value: 'kickoff', label: 'Kick-off' },
+];
+
+const chipClasses = (isOn: boolean) =>
+  cn(
+    'inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-small font-medium transition-colors',
+    isOn ? 'border-pick bg-pick text-pick-ink' : 'border-line bg-surface text-ink hover:border-pick',
+  );
+
+export const TodayScreen = () => {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const league = searchParams.get('league') ?? ALL_LEAGUES;
+  const sort: TodaySort = searchParams.get('sort') === 'kickoff' ? 'kickoff' : 'strong';
+
+  const group = useActiveGroup();
+  const { data: fixtures } = useFixturesQuery();
+  const { data: myPicks } = useMyPicksQuery();
+  const { byFixture: calls, isLoading: callsLoading } = useGroupCalls(group?.id, fixtures);
+
+  const today = useMemo(
+    () =>
+      fixtures && group && myPicks
+        ? buildToday({ fixtures, calls, group, myPicks, league, sort })
+        : undefined,
+    [fixtures, calls, group, myPicks, league, sort],
+  );
+
+  const setParam = (key: string, value: string, fallback: string) => {
+    const params = new URLSearchParams(searchParams);
+    if (value === fallback) params.delete(key);
+    else params.set(key, value);
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+
+  const query = searchParams.toString();
+  useEffect(() => rememberTodayQuery(query), [query]);
+
+  const firstKickoff = fixtures?.[0]?.kickoffAt;
+
+  return (
+    <>
+      <section className="bg-pitch bg-[linear-gradient(90deg,rgb(255_255_255/0.03)_50%,transparent_50%)] bg-[length:120px_100%] px-4 py-8 text-chalk sm:px-6 sm:py-11">
+        <div className="mx-auto grid max-w-[1180px] items-center gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
+          <div>
+            <h1 className="font-hero text-page leading-none font-extrabold tracking-[-0.015em] italic">
+              Today’s calls
+            </h1>
+            <p className="mt-3 opacity-85">
+              {[
+                firstKickoff ? formatMatchday(firstKickoff) : null,
+                group?.name,
+                today ? plural(today.matchCount, 'match', 'matches') : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+            <p className="mt-2 max-w-[46ch] opacity-85">
+              Pick as many markets as you like on any match. No odds, no stakes: just what your people think
+              will happen.
+            </p>
+          </div>
+          {today?.featured?.call && group ? (
+            <FeaturedCall
+              fixture={today.featured.fixture}
+              call={today.featured.call}
+              groupName={group.name}
+            />
+          ) : (
+            <div className="rounded-xl border-2 border-white/20 bg-pitch-night p-5">
+              {today && !callsLoading
+                ? 'No calls yet. Open a match and make the first picks.'
+                : 'Loading the group’s calls…'}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-[1180px] px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
+        <div className="mb-5 flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="League"
+            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+          >
+            {[ALL_LEAGUES, ...leaguesOf(fixtures ?? [])].map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={league === value}
+                onClick={() => setParam('league', value, ALL_LEAGUES)}
+                className={chipClasses(league === value)}
+              >
+                {value === ALL_LEAGUES ? 'All football' : value}
+              </button>
+            ))}
+          </div>
+          <div role="group" aria-label="Sort matches" className="flex gap-2 sm:ml-auto">
+            {SORTS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={sort === option.value}
+                onClick={() => setParam('sort', option.value, 'strong')}
+                className={chipClasses(sort === option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {today ? (
+          <>
+            <h2 className="sr-only">Matches</h2>
+            {today.upcoming.length ? (
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-3.5">
+                {today.upcoming.map((entry) => (
+                  <FixtureCard key={entry.fixture.id} {...entry} callsLoading={callsLoading} />
+                ))}
+              </div>
+            ) : (
+              <p className="text-mute">No matches left today in this league.</p>
+            )}
+            {today.finished.length ? (
+              <>
+                <h2 className="mt-8 mb-3 font-display text-heading font-bold">Finished</h2>
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-3.5">
+                  {today.finished.map((entry) => (
+                    <FixtureCard key={entry.fixture.id} {...entry} callsLoading={callsLoading} />
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </>
+        ) : (
+          <div
+            className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-3.5"
+            aria-busy="true"
+          >
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index} className="h-52 animate-pulse rounded-xl bg-surface" />
+            ))}
+          </div>
+        )}
+        <p className="mt-6 text-caption text-mute">
+          Sample fixtures, sample squads (shown by shirt number) and sample picks from other players. The live
+          version loads every football fixture and real squads from a data feed and settles picks at full
+          time.
+        </p>
+      </section>
+    </>
+  );
+};

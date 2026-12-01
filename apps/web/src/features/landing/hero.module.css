@@ -73,10 +73,25 @@
 }
 
 .island {
-  width: 5.6em;
-  height: 1.6em;
+  position: relative;
+  display: block;
+  width: 5em;
+  height: 1.7em;
   border-radius: 1em;
-  background: #0c0f0d;
+  background: #000;
+}
+
+/* The front camera, sitting in the right end of the island. */
+.lens {
+  position: absolute;
+  top: 50%;
+  right: 0.5em;
+  width: 0.56em;
+  height: 0.56em;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #2b3a5c 0 22%, #10141f 45%, #05070b 100%);
+  box-shadow: 0 0 0 0.08em #1a1d24;
 }
 
 /* Entrance: each piece rises 24px and fades in, staggered by --enter-delay. */

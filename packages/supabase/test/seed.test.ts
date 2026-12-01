@@ -49,3 +49,75 @@ describe('seed data source', () => {
     expect(await source({ [SEED_STATE_KEY]: '{not json' }).getCoinBalance()).toBe(350);
   });
 });
+
+describe('seed picks', () => {
+  it("starts with the prototype's picks on the finished Chelsea match", async () => {
+    expect(await source().getMyPicks()).toEqual({
+      'che-avl': { '1x2': 'H', 'ou1.5': 'O', btts: 'Y', any: 'H0' },
+    });
+  });
+
+  it('simulates the same group picks every time, and adds You once you have picked', async () => {
+    const data = source();
+    const first = await data.listGroupPicks('bab', 'liv-mci');
+    expect(await data.listGroupPicks('bab', 'liv-mci')).toEqual(first);
+    expect(first.every((player) => player.playerName !== 'You')).toBe(true);
+    const withYou = await data.listGroupPicks('bab', 'che-avl');
+    expect(withYou.at(-1)?.playerName).toBe('You');
+  });
+
+  it('saves open matches and refuses started or contradicting ones', async () => {
+    const data = source();
+    const results = await data.savePicks({
+      'liv-mci': { '1x2': 'A' },
+      'ars-new': { '1x2': 'H' },
+      'bri-ful': { cs: '2-1', tsf: 'N' },
+      nope: { '1x2': 'H' },
+    });
+    expect(results.map((result) => result.status)).toEqual([
+      'saved',
+      'locked',
+      'contradicts',
+      'unknown_fixture',
+    ]);
+    const mine = await data.getMyPicks();
+    expect(mine['liv-mci']).toEqual({ '1x2': 'A' });
+    expect(mine['ars-new']).toBeUndefined();
+  });
+
+  it('clears a match when an empty pick set is saved', async () => {
+    const data = source();
+    await data.savePicks({ 'liv-mci': { '1x2': 'A' } });
+    await data.savePicks({ 'liv-mci': {} });
+    expect((await data.getMyPicks())['liv-mci']).toBeUndefined();
+  });
+});
+
+describe('seed stats', () => {
+  it('gives five form matches a side, five meetings and a league table', async () => {
+    const stats = await source().getFixtureStats('liv-mci');
+    expect(stats?.homeForm).toHaveLength(5);
+    expect(stats?.headToHead).toHaveLength(5);
+    expect(stats?.table?.leagueSize).toBe(20);
+    expect(stats?.table?.rows.map((row) => row.club)).toContain('Liverpool');
+  });
+
+  it('has no table for a cup tie', async () => {
+    expect((await source().getFixtureStats('pil-kwa'))?.table).toBeNull();
+  });
+
+  it('keeps deep stats locked until unlocked, which costs 40 coins', async () => {
+    const data = source();
+    expect(await data.getDeepStats('liv-mci', 'global')).toBeNull();
+    await data.unlockDeepStats('liv-mci');
+    expect(await data.getDeepStats('liv-mci', 'global')).not.toBeNull();
+    expect(await data.getCoinBalance()).toBe(310);
+    await data.unlockDeepStats('liv-mci');
+    expect(await data.getCoinBalance()).toBe(310);
+  });
+
+  it('refuses to unlock without enough coins', async () => {
+    const broke = source({ [SEED_STATE_KEY]: JSON.stringify({ coinLedger: [-330] }) });
+    await expect(broke.unlockDeepStats('liv-mci')).rejects.toThrow('Not enough coins');
+  });
+});

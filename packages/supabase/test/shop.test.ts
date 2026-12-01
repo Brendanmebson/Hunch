@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { activePerks, createMemoryStorage, createSeedDataSource, SEED_STATE_KEY } from '../src';
+
+const MATCHDAY = new Date('2026-11-29T09:00:00Z');
+const source = (stored: Record<string, unknown> = {}, now = MATCHDAY) =>
+  createSeedDataSource({
+    storage: createMemoryStorage({ [SEED_STATE_KEY]: JSON.stringify(stored) }),
+    now: () => now,
+    replyDelayMs: null,
+  });
+
+describe('rewards', () => {
+  it('pays 10 coins for each right pick on a finished match, once', async () => {
+    const data = source();
+    const row = (await data.getRewards()).rows.find((candidate) => candidate.id === 'right-che-avl');
+    expect(row).toMatchObject({ coins: 40, status: 'available' });
+    expect(await data.claimReward('right-che-avl')).toBe(40);
+    expect(await data.getCoinBalance()).toBe(390);
+    await expect(data.claimReward('right-che-avl')).rejects.toThrow('isn’t ready');
+  });
+
+  it('checks in once a day and grows the streak', async () => {
+    const data = source();
+    await data.claimReward('check-in');
+    expect(await data.getCoinBalance()).toBe(370);
+    const rewards = await data.getRewards();
+    expect(rewards.streakDays).toBe(3);
+    expect(rewards.rows[0]?.note).toBe('Back tomorrow');
+    await expect(data.claimReward('check-in')).rejects.toThrow();
+    expect(rewards.rows.find((row) => row.id === 'streak-bonus')?.status).toBe('available');
+  });
+
+  it('resets a broken streak unless a shield covers it', async () => {
+    const lastWeek = { streakDays: 6, lastCheckInDate: '2026-11-22' };
+    const broken = source(lastWeek);
+    await broken.claimReward('check-in');
+    expect((await broken.getRewards()).streakDays).toBe(1);
+    const shielded = source({ ...lastWeek, streakShields: 1 });
+    await shielded.claimReward('check-in');
+    expect((await shielded.getRewards()).streakDays).toBe(7);
+    expect((await shielded.getEntitlements()).streakShields).toBe(0);
+  });
+
+  it('never pays the locked season reward', async () => {
+    await expect(source().claimReward('season')).rejects.toThrow();
+  });
+});
+
+describe('shop', () => {
+  it('buys a look, wears it straight away, and takes it off again', async () => {
+    const data = source();
+    await data.buyItem('fr-gold', null);
+    expect(await data.getCoinBalance()).toBe(50);
+    expect((await data.getEntitlements()).equipped).toEqual({ frame: 'fr-gold' });
+    await data.toggleLook('fr-gold');
+    expect((await data.getEntitlements()).equipped).toEqual({});
+    await expect(data.buyItem('fr-gold', null)).rejects.toThrow('already own');
+  });
+
+  it('refuses a purchase the balance can’t cover, and leaves the balance alone', async () => {
+    const data = source({ coinLedger: [-300] });
+    await expect(data.buyItem('fr-gold', null)).rejects.toThrow('Needs 300 coins');
+    expect(await data.getCoinBalance()).toBe(50);
+  });
+
+  it('adds helpers to the inventory', async () => {
+    const data = source();
+    await data.buyItem('h-stats', null);
+    await data.buyItem('h-shield', null);
+    expect(await data.getEntitlements()).toMatchObject({ statsPacks: 1, streakShields: 1 });
+  });
+
+  it('puts group perks on a private group only', async () => {
+    const data = source();
+    await expect(data.buyItem('gp-crest', 'global')).rejects.toThrow('private groups');
+    await data.buyItem('gp-crest', 'bab');
+    expect(activePerks(await data.getEntitlements(), 'bab')).toEqual(['gp-crest']);
+    await expect(data.buyItem('gp-crest', 'bab')).rejects.toThrow('already on');
+  });
+
+  it('unlocks sticker packs for chat', async () => {
+    const data = source();
+    await data.buyItem('st-pidgin', null);
+    expect((await data.sendMessage('bab', { kind: 'sticker', sticker: 'Omo!' })).body.kind).toBe('sticker');
+  });
+});
+
+describe('demo purchases', () => {
+  it('adds a coin pack', async () => {
+    const data = source();
+    await data.applyDemoPurchase({ kind: 'coin_pack', packId: 'pack-700' });
+    expect(await data.getCoinBalance()).toBe(1050);
+  });
+
+  it('starts Pro with 600 coins and opens deep stats everywhere', async () => {
+    const data = source();
+    await data.applyDemoPurchase({ kind: 'pro' });
+    expect(await data.getCoinBalance()).toBe(950);
+    expect(await data.getDeepStats('liv-mci', 'global')).not.toBeNull();
+    await data.applyDemoPurchase({ kind: 'pro' });
+    expect(await data.getCoinBalance()).toBe(950);
+    await data.applyDemoPurchase({ kind: 'cancel_pro' });
+    expect((await data.getEntitlements()).isPro).toBe(false);
+  });
+
+  it('gives Group Pro to one private group, with every perk', async () => {
+    const data = source();
+    await data.applyDemoPurchase({ kind: 'group_pro', groupId: 'off' });
+    const entitlements = await data.getEntitlements();
+    expect(entitlements.groupProGroupId).toBe('off');
+    expect(activePerks(entitlements, 'off')).toHaveLength(4);
+    await expect(data.applyDemoPurchase({ kind: 'group_pro', groupId: 'global' })).rejects.toThrow();
+  });
+});

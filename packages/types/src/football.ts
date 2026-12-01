@@ -69,3 +69,54 @@ export type Outcome = {
   readonly cupWinner?: Side;
   readonly cupMethod?: CupMethod;
 };
+
+export type FormResult = 'W' | 'D' | 'L';
+
+export type FormMatch = {
+  readonly date: string;
+  readonly opponent: string;
+  readonly isHome: boolean;
+  readonly goalsFor: number;
+  readonly goalsAgainst: number;
+  readonly result: FormResult;
+};
+
+export type HeadToHeadMeeting = {
+  readonly date: string;
+  readonly home: string;
+  readonly away: string;
+  readonly homeGoals: number;
+  readonly awayGoals: number;
+};
+
+export type StandingRow = {
+  readonly position: number;
+  readonly club: string;
+  readonly played: number;
+  readonly won: number;
+  readonly drawn: number;
+  readonly lost: number;
+  readonly goalDifference: number;
+  readonly points: number;
+};
+
+export type FixtureStats = {
+  readonly homeForm: readonly FormMatch[];
+  readonly awayForm: readonly FormMatch[];
+  readonly headToHead: readonly HeadToHeadMeeting[];
+  /** Null for cup ties. Shows only part of the league, so `leagueSize` says how many clubs it has. */
+  readonly table: { readonly rows: readonly StandingRow[]; readonly leagueSize: number } | null;
+};
+
+/** The Pro / stats-pack numbers. Pairs are [home, away]. */
+export type DeepStats = {
+  readonly cornersPerGame: readonly [number, number];
+  readonly cardsPerGame: readonly [number, number];
+  readonly averageFirstGoalMinute: readonly [number, number];
+  /** Out of the group's last 10 calls on these clubs. */
+  readonly groupCallsRight: number;
+  /** Percentage of your picks right in this league. */
+  readonly yourHitRate: number;
+  /** Matches over 2.5 goals in each club's last 10. */
+  readonly over25InLast10: readonly [number, number];
+};

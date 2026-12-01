@@ -1,0 +1,5 @@
+/** The text people forward on WhatsApp: the code, and a link that opens the group in Hunch. */
+export const inviteMessage = (groupName: string, inviteCode: string, origin: string): string =>
+  `Join my Hunch group "${groupName}" with code ${inviteCode}: ${origin}/group/${inviteCode}`;
+
+export const whatsAppShareUrl = (text: string): string => `https://wa.me/?text=${encodeURIComponent(text)}`;

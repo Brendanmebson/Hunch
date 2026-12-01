@@ -1,6 +1,9 @@
 import { inkOn } from '@hunch/ui-tokens';
 import Image from 'next/image';
 import type { CSSProperties } from 'react';
+
+/** The kit colour, exposed so the Retro crests look can stripe it (see globals.css). */
+type CrestStyle = CSSProperties & { readonly '--crest-colour': string };
 import { clubLogoFor } from '@/lib/football-logos';
 import { cn } from '@/lib/cn';
 
@@ -26,8 +29,13 @@ type CrestProps = {
 export const Crest = ({ teamName, colour, className }: CrestProps) => {
   const logo = clubLogoFor(teamName);
   if (logo !== undefined) {
+    const plateStyle: CrestStyle = { '--crest-colour': colour };
     return (
-      <span aria-hidden="true" className={cn('relative block shrink-0 rounded-full bg-white', className)}>
+      <span
+        aria-hidden="true"
+        style={plateStyle}
+        className={cn('hunch-crest relative block shrink-0 rounded-full bg-white', className)}
+      >
         <span className="absolute inset-[14%]">
           <Image src={logo} alt="" fill sizes="64px" className="object-contain" />
         </span>
@@ -35,13 +43,13 @@ export const Crest = ({ teamName, colour, className }: CrestProps) => {
     );
   }
 
-  const style: CSSProperties = { backgroundColor: colour, color: inkOn(colour) };
+  const style: CrestStyle = { backgroundColor: colour, color: inkOn(colour), '--crest-colour': colour };
   return (
     <span
       aria-hidden="true"
       style={style}
       className={cn(
-        'grid shrink-0 place-items-center rounded-full font-display font-bold shadow-[inset_0_-4px_0_rgb(0_0_0/0.19),0_0_0_2px_rgb(255_255_255/0.7)]',
+        'hunch-crest grid shrink-0 place-items-center rounded-full font-display font-bold shadow-[inset_0_-4px_0_rgb(0_0_0/0.19),0_0_0_2px_rgb(255_255_255/0.7)]',
         className,
       )}
     >

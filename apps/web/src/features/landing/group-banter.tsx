@@ -3,6 +3,7 @@
 import { Lock, Send } from 'lucide-react';
 import { useCountry } from '@/components/country-provider';
 import { cn } from '@/lib/cn';
+import { Avatar } from './avatar';
 import { GROUP_SECTION, sampleGroupFor } from './content';
 import { Reveal } from './reveal';
 import { SectionHeading } from './section-heading';
@@ -45,15 +46,7 @@ const GroupTable = ({ group }: { readonly group: SampleGroup }) => (
               <td className="py-2.5 pl-1 font-semibold tabular-nums">{index + 1}</td>
               <td className="py-2.5">
                 <span className="flex items-center gap-2.5 font-semibold">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'grid size-7 place-items-center rounded-md text-micro font-bold',
-                      isViewer ? 'bg-pitch text-chalk' : 'bg-soft text-ink',
-                    )}
-                  >
-                    {row.name[0]}
-                  </span>
+                  <Avatar avatar={row.avatar} className={cn('size-8', isViewer && 'ring-2 ring-pitch')} />
                   {row.name}
                 </span>
               </td>
@@ -82,26 +75,26 @@ const GroupChat = ({ group }: { readonly group: SampleGroup }) => (
       {group.chat.map((message) => {
         const isViewer = message.from === VIEWER;
         return (
-          <li
-            key={message.time}
-            className={cn('flex max-w-[85%] flex-col', isViewer && 'self-end items-end')}
-          >
-            {isViewer ? null : (
-              <span className="mb-0.5 px-1 text-micro font-semibold opacity-70">{message.from}</span>
-            )}
-            <p
-              className={cn(
-                'rounded-2xl px-3.5 py-2 text-small leading-snug',
-                isViewer ? 'rounded-br-sm bg-referee text-referee-ink' : 'rounded-bl-sm bg-contrast-ink/12',
+          <li key={message.time} className={cn('flex max-w-[88%] items-end gap-2', isViewer && 'self-end')}>
+            {isViewer ? null : <Avatar avatar={message.avatar} className="mb-5 size-7" />}
+            <div className={cn('flex min-w-0 flex-col', isViewer && 'items-end')}>
+              {isViewer ? null : (
+                <span className="mb-0.5 px-1 text-micro font-semibold opacity-70">{message.from}</span>
               )}
-            >
-              {message.text}
-            </p>
-            <time className="mt-0.5 px-1 text-[11px] opacity-50 tabular-nums">{message.time}</time>
+              <p
+                className={cn(
+                  'rounded-2xl px-3.5 py-2 text-small leading-snug',
+                  isViewer ? 'rounded-br-sm bg-referee text-referee-ink' : 'rounded-bl-sm bg-contrast-ink/12',
+                )}
+              >
+                {message.text}
+              </p>
+              <time className="mt-0.5 px-1 text-[11px] opacity-50 tabular-nums">{message.time}</time>
+            </div>
           </li>
         );
       })}
-      <li className="self-start">
+      <li className="self-start pl-9">
         <span className="sr-only">Sticker: </span>
         <span className="inline-block -rotate-3 rounded-xl bg-pitch px-4 py-2 font-hero text-heading font-extrabold text-chalk italic shadow-float">
           {group.sticker}

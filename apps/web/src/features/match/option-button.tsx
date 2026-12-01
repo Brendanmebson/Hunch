@@ -1,0 +1,52 @@
+'use client';
+
+import type { MarketOption } from '@hunch/markets';
+import type { Verdict } from '@hunch/types';
+import { Check, X } from 'lucide-react';
+import { memo } from 'react';
+import { cn } from '@/lib/cn';
+
+type OptionButtonProps = {
+  readonly option: MarketOption;
+  readonly isPicked: boolean;
+  readonly isLocked: boolean;
+  /** After full time: whether the picked option came in. */
+  readonly verdict: Verdict;
+  readonly onPick: (optionKey: string) => void;
+  readonly className?: string;
+};
+
+export const OptionButton = memo(
+  ({ option, isPicked, isLocked, verdict, onPick, className }: OptionButtonProps) => {
+    const settled = isPicked && verdict !== null;
+    return (
+      <button
+        type="button"
+        aria-pressed={isPicked}
+        aria-label={option.shortLabel ? option.label : undefined}
+        disabled={isLocked}
+        onClick={() => onPick(option.key)}
+        className={cn(
+          'inline-flex min-h-11 flex-auto items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-small font-medium transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] disabled:cursor-default disabled:active:scale-100',
+          isPicked
+            ? 'border-pick bg-pick text-pick-ink'
+            : 'border-line bg-canvas text-ink enabled:hover:border-pick',
+          settled && verdict && 'ring-3 ring-pick ring-offset-2 ring-offset-surface',
+          settled && !verdict && 'ring-3 ring-danger ring-offset-2 ring-offset-surface',
+          className,
+        )}
+      >
+        {settled ? (
+          verdict ? (
+            <Check aria-hidden="true" className="size-4" />
+          ) : (
+            <X aria-hidden="true" className="size-4" />
+          )
+        ) : null}
+        <span className="break-words">{option.shortLabel ?? option.label}</span>
+        {settled ? <span className="sr-only">{verdict ? ', right' : ', wrong'}</span> : null}
+      </button>
+    );
+  },
+);
+OptionButton.displayName = 'OptionButton';

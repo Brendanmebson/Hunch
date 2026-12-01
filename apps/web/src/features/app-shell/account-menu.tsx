@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { formatPhoneNumber } from '@/features/auth/phone';
+import { PlayerAvatar } from '@/features/looks/player-avatar';
 import { getAuthService } from '@/features/auth/get-auth-service';
 import { queryKeys } from '@/lib/data/queries';
 
@@ -44,9 +45,7 @@ export const AccountMenu = () => {
         aria-label="Account and settings"
         className="grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
-        <span className="grid size-9 place-items-center rounded-full bg-referee font-display text-title font-bold text-referee-ink">
-          {name.charAt(0).toUpperCase()}
-        </span>
+        <PlayerAvatar initial={name.charAt(0).toUpperCase()} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel className="text-small text-ink">

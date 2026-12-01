@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { StagePlaceholder } from '@/features/app-shell';
+import { ChatScreen } from '@/features/chat/chat-screen';
 
 export const metadata: Metadata = { title: 'Chat' };
 
-const ChatPage = () => <StagePlaceholder title="Chat" stage={5} />;
+const ChatPage = () => <ChatScreen />;
 
 export default ChatPage;

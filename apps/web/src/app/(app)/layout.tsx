@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { AppHeader, AppProviders, BOTTOM_TAB_BAR_CLEARANCE, BottomTabBar } from '@/features/app-shell';
+import { HunchSlip } from '@/features/slip';
 
 const AppLayout = ({ children }: { readonly children: ReactNode }) => (
   <AppProviders>
@@ -14,6 +15,7 @@ const AppLayout = ({ children }: { readonly children: ReactNode }) => (
       {children}
     </main>
     <BottomTabBar />
+    <HunchSlip />
   </AppProviders>
 );
 

@@ -25,6 +25,14 @@ export const LEAGUE_STRIP = {
     'Bundesliga',
     'Ligue 1',
     'Champions League',
+    'Europa League',
+    'Eredivisie',
+    'Primeira Liga',
+    'Süper Lig',
+    'Saudi Pro League',
+    'MLS',
+    'Brasileirão',
+    'Liga MX',
   ] satisfies readonly LeagueName[],
 } as const;
 
@@ -171,7 +179,7 @@ export const MARKETS_SECTION = {
 
 export const LEAGUES_SECTION = {
   title: 'For fans of every league',
-  body: 'Premier League to La Liga, Serie A to the Champions League. Follow the matches your group cares about.',
+  body: 'Premier League to MLS, La Liga to the Saudi Pro League. Follow the matches your group cares about.',
 } as const;
 
 export const GROUP_SECTION = {
@@ -197,6 +205,60 @@ const GROUP_NAMES: Readonly<Record<CountryCode, SixNames>> = {
   INTL: ['Alex', 'Sam', 'Jordan', 'Chris', 'Taylor', 'Max'],
 };
 
+/**
+ * Profile pictures, mixed like a real group's: a serious photo, a goofy selfie, club
+ * crests, emoji and cartoon faces. Portraits are randomuser.me ids in public/avatars/photos.
+ */
+export type Avatar =
+  | { readonly kind: 'photo'; readonly src: string; readonly focus?: string }
+  | { readonly kind: 'crest'; readonly club: string }
+  | { readonly kind: 'cartoon'; readonly src: string };
+
+const PORTRAITS: Readonly<Record<CountryCode, { readonly serious: number; readonly funny: number }>> = {
+  NG: { serious: 80, funny: 55 },
+  GH: { serious: 59, funny: 25 },
+  KE: { serious: 53, funny: 70 },
+  ZA: { serious: 91, funny: 3 },
+  GB: { serious: 14, funny: 41 },
+  US: { serious: 64, funny: 84 },
+  DE: { serious: 52, funny: 27 },
+  ES: { serious: 20, funny: 23 },
+  FR: { serious: 46, funny: 81 },
+  IT: { serious: 33, funny: 39 },
+  INTL: { serious: 97, funny: 12 },
+};
+
+/** Clubs two members use as their picture: a local favourite and a rival. */
+const CREST_PICTURES: Readonly<Record<CountryCode, readonly [string, string]>> = {
+  NG: ['Arsenal', 'Chelsea'],
+  GH: ['Chelsea', 'Man United'],
+  KE: ['Arsenal', 'Man United'],
+  ZA: ['Chelsea', 'Liverpool'],
+  GB: ['Liverpool', 'Tottenham'],
+  US: ['Man City', 'Arsenal'],
+  DE: ['Dortmund', 'Bayern'],
+  ES: ['Barcelona', 'Real Madrid'],
+  FR: ['PSG', 'Marseille'],
+  IT: ['Inter', 'AC Milan'],
+  INTL: ['Real Madrid', 'Liverpool'],
+};
+
+/** "Álvaro" → "alvaro", matching the cartoon file names. */
+const fileSlug = (name: string): string =>
+  name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+const portrait = (id: number): Avatar => ({ kind: 'photo', src: `/avatars/photos/person-${id}.jpg` });
+const cartoon = (style: 'fun-emoji' | 'big-smile', name: string): Avatar => ({
+  kind: 'cartoon',
+  src: `/avatars/cartoons/${style}-${fileSlug(name)}.svg`,
+});
+
+/** The viewer: the face-painted fan from the hero photos. */
+export const VIEWER_AVATAR: Avatar = { kind: 'photo', src: '/landing/fan-face-paint.jpg', focus: '50% 28%' };
+
 /** Nigeria keeps the prototype's Pidgin banter; everywhere else gets plain English. */
 const BANTER = {
   pidgin: {
@@ -220,23 +282,45 @@ const BANTER = {
 } as const;
 
 /** The sample group's table and chat for a country: the viewer sits second, the leader gets the last word. */
-export const sampleGroupFor = (code: CountryCode) => {
+type GroupRow = {
+  readonly name: string;
+  readonly right: number;
+  readonly points: number;
+  readonly avatar: Avatar;
+};
+type ChatMessage = {
+  readonly from: string;
+  readonly time: string;
+  readonly text: string;
+  readonly avatar: Avatar;
+};
+
+export const sampleGroupFor = (
+  code: CountryCode,
+): {
+  readonly table: readonly GroupRow[];
+  readonly chat: readonly ChatMessage[];
+  readonly sticker: string;
+} => {
   const [leader, second, third, fourth, fifth, sixth] = GROUP_NAMES[code];
   const banter = code === 'NG' ? BANTER.pidgin : BANTER.english;
   const [opener, challenge, viewerCall, reply] = banter.lines;
+  const photos = PORTRAITS[code];
+  const [favouriteClub, rivalClub] = CREST_PICTURES[code];
+  const leaderAvatar = portrait(photos.serious);
   return {
     table: [
-      { name: leader, right: 31, points: 52 },
-      { name: 'You', right: 29, points: 47 },
-      { name: second, right: 27, points: 44 },
-      { name: third, right: 24, points: 39 },
-      { name: fourth, right: 22, points: 35 },
+      { name: leader, right: 31, points: 52, avatar: leaderAvatar },
+      { name: 'You', right: 29, points: 47, avatar: VIEWER_AVATAR },
+      { name: second, right: 27, points: 44, avatar: { kind: 'crest', club: favouriteClub } },
+      { name: third, right: 24, points: 39, avatar: cartoon('fun-emoji', third) },
+      { name: fourth, right: 22, points: 35, avatar: portrait(photos.funny) },
     ],
     chat: [
-      { from: fifth, time: '08:40', text: opener },
-      { from: sixth, time: '09:05', text: challenge },
-      { from: 'You', time: '09:31', text: viewerCall },
-      { from: leader, time: '09:33', text: reply },
+      { from: fifth, time: '08:40', text: opener, avatar: cartoon('big-smile', fifth) },
+      { from: sixth, time: '09:05', text: challenge, avatar: { kind: 'crest', club: rivalClub } },
+      { from: 'You', time: '09:31', text: viewerCall, avatar: VIEWER_AVATAR },
+      { from: leader, time: '09:33', text: reply, avatar: leaderAvatar },
     ],
     sticker: banter.sticker,
   };
@@ -361,7 +445,7 @@ export const FAQ_SECTION = {
     {
       question: 'Which leagues are on Hunch?',
       answer:
-        'Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and the Champions League, with more to come.',
+        'The Premier League, La Liga, Serie A, Bundesliga and Ligue 1, the Champions League and Europa League, plus the Eredivisie, Primeira Liga, Süper Lig, Saudi Pro League, MLS, Brasileirão and Liga MX.',
     },
     {
       question: 'How are points scored?',

@@ -1,0 +1,1 @@
+export { HunchSlip } from './slip';

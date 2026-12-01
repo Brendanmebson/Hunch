@@ -11,7 +11,7 @@
 .marqueeTrack {
   display: flex;
   width: max-content;
-  animation: marquee 110s linear infinite;
+  animation: marquee 165s linear infinite;
 }
 
 .marquee:hover .marqueeTrack {

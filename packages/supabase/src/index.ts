@@ -7,13 +7,38 @@ export {
   type HunchConfig,
   type SupabaseConnection,
 } from './config';
-export type { HunchDataSource } from './data-source';
-export { createMemoryStorage, type KeyValueStorage } from './storage';
 export {
-  createSeedDataSource,
-  SEED_STATE_KEY,
-  type SeedDataSourceOptions,
-  type SeedPlayerState,
-} from './seed/seed-data-source';
+  InsufficientCoinsError,
+  MAX_GROUP_NAME_LENGTH,
+  MAX_INVITE_CODE_LENGTH,
+  MAX_SLIP_LINE_LENGTH,
+  MAX_SLIP_LINES,
+  MAX_MESSAGE_LENGTH,
+  NotOwnedError,
+  ShopRuleError,
+  type DemoPurchase,
+  type Rewards,
+  YOU,
+  type CreateGroupResult,
+  type JoinGroupResult,
+  type OwnMessageBody,
+  type SaveSeasonPicksResult,
+  type HunchDataSource,
+  type SavePicksResult,
+  type Slip,
+} from './data-source';
+export { createMemoryStorage, type KeyValueStorage } from './storage';
+export { createSeedDataSource, type SeedDataSourceOptions } from './seed/seed-data-source';
+export { SEED_STATE_KEY, type SeedPlayerState } from './seed/state';
+export {
+  EMPTY_SEASON_PICKS,
+  SEED_SEASON_LEAGUES,
+  seasonPicksProblem,
+  TOP_FOUR_SIZE,
+  type SeasonPicksProblem,
+} from './seed/season';
+export { makeInviteCode } from './seed/chat';
 export { lagosDate, SEED_OUTCOMES, SEED_TIME_ZONE, seedFixtures } from './seed/fixtures';
 export { GLOBAL_GROUP_ID, SEED_GROUPS, SEED_JOINABLE_GROUPS } from './seed/groups';
+export { seedDeepStats, seedFixtureStats } from './seed/stats';
+export { activePerks } from './seed/shop';

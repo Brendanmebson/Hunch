@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { StagePlaceholder } from '@/features/app-shell';
+import { GroupsScreen } from '@/features/groups/groups-screen';
 
 export const metadata: Metadata = { title: 'Groups' };
 
-const GroupsPage = () => <StagePlaceholder title="Groups" stage={5} />;
+const GroupsPage = () => <GroupsScreen />;
 
 export default GroupsPage;

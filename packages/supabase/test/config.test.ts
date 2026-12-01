@@ -7,14 +7,14 @@ describe('readConfig', () => {
   });
 
   it('turns feature flags on with true or 1', () => {
-    expect(readConfig({ HUNCH_PAYMENTS_ENABLED: 'true', HUNCH_FOOTBALL_API_ENABLED: '1' }).features).toEqual({
+    expect(readConfig({ NEXT_PUBLIC_HUNCH_PAYMENTS_ENABLED: 'true', HUNCH_FOOTBALL_API_ENABLED: '1' }).features).toEqual({
       payments: true,
       footballApi: true,
     });
   });
 
   it('ignores padding around flag values and an empty data source', () => {
-    expect(readConfig({ HUNCH_PAYMENTS_ENABLED: ' true ', NEXT_PUBLIC_HUNCH_DATA_SOURCE: '   ' })).toEqual({
+    expect(readConfig({ NEXT_PUBLIC_HUNCH_PAYMENTS_ENABLED: ' true ', NEXT_PUBLIC_HUNCH_DATA_SOURCE: '   ' })).toEqual({
       dataSource: 'seed',
       features: { payments: true, footballApi: false },
     });

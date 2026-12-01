@@ -1,9 +1,11 @@
-import { BatteryFull, Signal, Wifi } from 'lucide-react';
 import { brand } from '@hunch/ui-tokens';
 import { Crest } from '@/components/crest';
 import { HunchMark } from '@/components/hunch-mark';
 import { cn } from '@/lib/cn';
+import { Avatar } from './avatar';
+import { VIEWER_AVATAR } from './content';
 import styles from './hero.module.css';
+import { StatusBar } from './status-bar';
 
 const LEAGUE_CHIPS = ['All football', 'Premier League', 'La Liga', 'Serie A'] as const;
 
@@ -13,15 +15,7 @@ const LEAGUE_CHIPS = ['All football', 'Premier League', 'La Liga', 'Serie A'] as
  */
 export const PhoneScreen = () => (
   <div className={styles.screen}>
-    <div className="flex items-center justify-between px-[1.6em] pt-[0.9em] pb-[0.6em] text-[0.8em] font-semibold">
-      <span className="w-[3.5em]">9:41</span>
-      <span className={styles.island} />
-      <span className="flex w-[3.5em] items-center justify-end gap-[0.25em] [&_svg]:size-[1.05em]">
-        <Signal />
-        <Wifi />
-        <BatteryFull />
-      </span>
-    </div>
+    <StatusBar />
 
     <div className="flex items-center justify-between px-[1em] py-[0.5em]">
       <span className="flex items-center gap-[0.3em] font-hero text-[1.3em] font-extrabold italic">
@@ -36,9 +30,7 @@ export const PhoneScreen = () => (
           />
           350
         </span>
-        <span className="grid size-[2em] place-items-center rounded-[0.5em] bg-[#0d5c3a] text-[0.8em] font-bold text-white">
-          Y
-        </span>
+        <Avatar avatar={VIEWER_AVATAR} className="size-[1.6em]" />
       </span>
     </div>
 

@@ -57,3 +57,29 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* The Hunch Slip button bobs gently, so it reads as something you can pick up. */
+@keyframes slip-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -7px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-slip-bob {
+    animation: slip-bob 3.2s ease-in-out infinite;
+  }
+}
+
+/* Retro crests (a shop look): every club crest gets kit-colour stripes. Logo crests show them as a ring. */
+:root[data-crests='retro'] .hunch-crest {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--crest-colour) 0 5px,
+    color-mix(in srgb, var(--crest-colour) 62%, #ffffff) 5px 10px
+  );
+}

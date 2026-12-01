@@ -1,0 +1,178 @@
+import type { ChatMessage, ChatMessageBody, Group, LookSlot, PickSet, SeasonPicks } from '@hunch/types';
+
+/** The player's own seed state, stored as JSON under one key like the prototype's "hunch-v2". */
+export type SeedPlayerState = {
+  readonly joinedGroupIds: readonly string[];
+  readonly createdGroups: readonly Group[];
+  /** Coin ledger deltas. The balance is STARTING_COINS plus their sum. */
+  readonly coinLedger: readonly number[];
+  readonly myPicks: Readonly<Record<string, PickSet>>;
+  readonly seasonPicks: Readonly<Record<string, SeasonPicks>>;
+  /** Messages posted in this browser, per group. The morning's banter is generated, not stored. */
+  readonly messages: Readonly<Record<string, readonly ChatMessage[]>>;
+  readonly deepStatsFixtureIds: readonly string[];
+  readonly ownedItemIds: readonly string[];
+  readonly statsPacks: number;
+  readonly streakShields: number;
+  readonly isPro: boolean;
+  readonly groupProGroupId: string | null;
+  readonly equipped: Readonly<Partial<Record<LookSlot, string>>>;
+  readonly groupPerks: Readonly<Record<string, readonly string[]>>;
+  readonly streakDays: number;
+  /** Lagos date (YYYY-MM-DD) of the last check-in. */
+  readonly lastCheckInDate: string | null;
+  readonly claimedRewardIds: readonly string[];
+};
+
+export const SEED_STATE_KEY = 'hunch-seed-v1';
+
+/** The prototype starts the player with picks on the finished Chelsea match, so settlement has something to show. */
+const STARTER_PICKS: Readonly<Record<string, PickSet>> = {
+  'che-avl': { '1x2': 'H', 'ou1.5': 'O', btts: 'Y', any: 'H0' },
+};
+
+export const DEFAULT_STATE: SeedPlayerState = {
+  joinedGroupIds: [],
+  createdGroups: [],
+  coinLedger: [],
+  myPicks: STARTER_PICKS,
+  seasonPicks: {},
+  messages: {},
+  deepStatsFixtureIds: [],
+  ownedItemIds: [],
+  statsPacks: 0,
+  streakShields: 0,
+  isPro: false,
+  groupProGroupId: null,
+  equipped: {},
+  groupPerks: {},
+  // The prototype starts players on a two-day streak, so the streak bonus is one check-in away.
+  streakDays: 2,
+  lastCheckInDate: null,
+  claimedRewardIds: [],
+};
+
+type Guard<T> = (value: unknown) => value is T;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+const isString = (value: unknown): value is string => typeof value === 'string';
+const isNullableString = (value: unknown): value is string | null => value === null || isString(value);
+const arrayOf =
+  <T>(guard: Guard<T>): Guard<T[]> =>
+  (value): value is T[] =>
+    Array.isArray(value) && value.every(guard);
+const recordOf =
+  <T>(guard: Guard<T>): Guard<Record<string, T>> =>
+  (value): value is Record<string, T> =>
+    isRecord(value) && Object.values(value).every(guard);
+
+const isStringArray = arrayOf(isString);
+const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0;
+const LOOK_SLOTS: readonly string[] = ['frame', 'name', 'crest', 'theme'];
+const isEquipped = (value: unknown): value is Partial<Record<LookSlot, string>> =>
+  isRecord(value) && Object.entries(value).every(([slot, itemId]) => LOOK_SLOTS.includes(slot) && isString(itemId));
+const isNumberArray = arrayOf((value): value is number => typeof value === 'number');
+const isPickSet = recordOf(isString);
+
+const isGroup = (value: unknown): value is Group =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.name) &&
+  (value.kind === 'global' || value.kind === 'private') &&
+  isNullableString(value.inviteCode) &&
+  typeof value.hideUntilPick === 'boolean' &&
+  isStringArray(value.memberNames);
+
+const isSeasonPicks = (value: unknown): value is SeasonPicks =>
+  isRecord(value) &&
+  isNullableString(value.winner) &&
+  isNullableString(value.goldenBootClub) &&
+  isStringArray(value.topFour) &&
+  isStringArray(value.relegated);
+
+const isMessageBody = (value: unknown): value is ChatMessageBody => {
+  if (!isRecord(value)) return false;
+  switch (value.kind) {
+    case 'text':
+      return isString(value.text);
+    case 'sticker':
+      return isString(value.sticker);
+    case 'gift':
+      return isString(value.gift) && isString(value.recipient);
+    case 'slip':
+      return isStringArray(value.lines);
+    default:
+      return false;
+  }
+};
+
+const isMessage = (value: unknown): value is ChatMessage =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.groupId) &&
+  isString(value.author) &&
+  isString(value.sentAt) &&
+  isMessageBody(value.body);
+
+const field = <T>(
+  parsed: Record<string, unknown>,
+  key: keyof SeedPlayerState,
+  guard: Guard<T>,
+  fallback: T,
+): T => {
+  const value = parsed[key];
+  return guard(value) ? value : fallback;
+};
+
+/** Keeps each group's readable messages; one bad entry doesn't cost the rest of the history. */
+const parseMessages = (value: unknown): SeedPlayerState['messages'] => {
+  if (!isRecord(value)) return DEFAULT_STATE.messages;
+  return Object.fromEntries(
+    Object.entries(value).map(([groupId, list]) => [
+      groupId,
+      Array.isArray(list) ? list.filter(isMessage) : [],
+    ]),
+  );
+};
+
+/** Reads stored state, falling back to defaults field by field for anything missing or malformed. */
+export const parseSeedState = (raw: string | null): SeedPlayerState => {
+  if (!raw) return DEFAULT_STATE;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return DEFAULT_STATE;
+  }
+  if (!isRecord(parsed)) return DEFAULT_STATE;
+  return {
+    joinedGroupIds: field(parsed, 'joinedGroupIds', isStringArray, DEFAULT_STATE.joinedGroupIds),
+    createdGroups: field(parsed, 'createdGroups', arrayOf(isGroup), DEFAULT_STATE.createdGroups),
+    coinLedger: field(parsed, 'coinLedger', isNumberArray, DEFAULT_STATE.coinLedger),
+    myPicks: field(parsed, 'myPicks', recordOf(isPickSet), DEFAULT_STATE.myPicks),
+    seasonPicks: field(parsed, 'seasonPicks', recordOf(isSeasonPicks), DEFAULT_STATE.seasonPicks),
+    messages: parseMessages(parsed.messages),
+    deepStatsFixtureIds: field(
+      parsed,
+      'deepStatsFixtureIds',
+      isStringArray,
+      DEFAULT_STATE.deepStatsFixtureIds,
+    ),
+    ownedItemIds: field(parsed, 'ownedItemIds', isStringArray, DEFAULT_STATE.ownedItemIds),
+    statsPacks: field(
+      parsed,
+      'statsPacks',
+      (value): value is number => typeof value === 'number',
+      DEFAULT_STATE.statsPacks,
+    ),
+    streakShields: field(parsed, 'streakShields', isCount, DEFAULT_STATE.streakShields),
+    isPro: parsed.isPro === true,
+    groupProGroupId: field(parsed, 'groupProGroupId', isNullableString, DEFAULT_STATE.groupProGroupId),
+    equipped: field(parsed, 'equipped', isEquipped, DEFAULT_STATE.equipped),
+    groupPerks: field(parsed, 'groupPerks', recordOf(isStringArray), DEFAULT_STATE.groupPerks),
+    streakDays: field(parsed, 'streakDays', isCount, DEFAULT_STATE.streakDays),
+    lastCheckInDate: field(parsed, 'lastCheckInDate', isNullableString, DEFAULT_STATE.lastCheckInDate),
+    claimedRewardIds: field(parsed, 'claimedRewardIds', isStringArray, DEFAULT_STATE.claimedRewardIds),
+  };
+};

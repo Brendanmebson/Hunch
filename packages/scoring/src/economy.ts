@@ -1,0 +1,148 @@
+import { COIN_REWARDS, STREAK_BONUS_DAYS } from './rewards';
+
+/** Coin packs on the web, priced in naira. Paid through Paystack; coins only ever buy fun extras. */
+export const COIN_PACKS = [
+  { id: 'pack-250', coins: 250, priceNaira: 200 },
+  { id: 'pack-700', coins: 700, priceNaira: 500 },
+  { id: 'pack-1500', coins: 1500, priceNaira: 1000 },
+  { id: 'pack-4000', coins: 4000, priceNaira: 2500 },
+] as const;
+
+export type CoinPack = (typeof COIN_PACKS)[number];
+
+export const PLANS = {
+  pro: {
+    name: 'Hunch Pro',
+    priceNaira: 1500,
+    perks: ['600 coins every month', 'Deep stats on every match', 'Your call accuracy history', 'Unlimited private groups', 'No ads', 'PRO tag on your name'],
+  },
+  groupPro: {
+    name: 'Group Pro',
+    priceNaira: 4000,
+    perks: ['Pro for everyone in one private group', 'All four group perks for that group', '600 coins a month for you', 'Season-long group league with custom scoring'],
+  },
+} as const;
+
+export type BadgeInput = {
+  readonly matchesPicked: number;
+  readonly streakDays: number;
+  readonly itemsOwned: number;
+};
+
+export type Badge = {
+  readonly id: string;
+  readonly title: string;
+  readonly goal: string;
+  readonly progress: number;
+  readonly target: number;
+  readonly isEarned: boolean;
+};
+
+const BADGE_RULES = [
+  { id: 'first-slip', title: 'First slip', goal: 'Save picks on a match', target: 1, measure: (input: BadgeInput) => input.matchesPicked },
+  { id: 'regular', title: 'Regular', goal: 'Pick on 5 matches', target: 5, measure: (input: BadgeInput) => input.matchesPicked },
+  { id: 'on-a-run', title: 'On a run', goal: 'Reach a 3-day check-in streak', target: 3, measure: (input: BadgeInput) => input.streakDays },
+  { id: 'collector', title: 'Collector', goal: 'Own 5 shop items', target: 5, measure: (input: BadgeInput) => input.itemsOwned },
+] as const;
+
+export const badgesFor = (input: BadgeInput): Badge[] =>
+  BADGE_RULES.map((rule) => {
+    const measured = rule.measure(input);
+    return {
+      id: rule.id,
+      title: rule.title,
+      goal: rule.goal,
+      progress: Math.min(measured, rule.target),
+      target: rule.target,
+      isEarned: measured >= rule.target,
+    };
+  });
+
+export type RewardStatus = 'available' | 'claimed' | 'not_yet' | 'locked';
+
+export type RewardRow = {
+  /** Stable id the server pays against: "check-in", "right-che-avl", "streak-bonus", "invite", "season". */
+  readonly id: string;
+  readonly title: string;
+  readonly detail: string;
+  readonly coins: number;
+  readonly status: RewardStatus;
+  /** Shown instead of a button when the reward can't be claimed: "Back tomorrow". */
+  readonly note: string | null;
+};
+
+export type RewardInput = {
+  readonly checkedInToday: boolean;
+  readonly streakDays: number;
+  readonly claimedIds: readonly string[];
+  /** Finished matches the player picked on, with how many picks came in. */
+  readonly settledMatches: readonly { readonly fixtureId: string; readonly title: string; readonly rightPicks: number }[];
+};
+
+const statusOf = (id: string, canClaim: boolean, claimedIds: readonly string[]): RewardStatus =>
+  claimedIds.includes(id) ? 'claimed' : canClaim ? 'available' : 'not_yet';
+
+/**
+ * Ways to earn coins, in the prototype's order. Rewards are for taking part:
+ * they never depend on staking anything, and coins never turn back into money.
+ */
+export const rewardRows = ({ checkedInToday, streakDays, claimedIds, settledMatches }: RewardInput): RewardRow[] => [
+  {
+    id: 'check-in',
+    title: 'Daily check-in',
+    detail: `Streak: ${streakDays} ${streakDays === 1 ? 'day' : 'days'}`,
+    coins: COIN_REWARDS.dailyCheckIn,
+    status: checkedInToday ? 'not_yet' : 'available',
+    note: checkedInToday ? 'Back tomorrow' : null,
+  },
+  ...settledMatches.map(({ fixtureId, title, rightPicks }): RewardRow => {
+    const id = `right-${fixtureId}`;
+    return {
+      id,
+      title: `Right picks: ${title}`,
+      detail: `${rightPicks} right, ${COIN_REWARDS.perRightPick} coins each`,
+      coins: rightPicks * COIN_REWARDS.perRightPick,
+      status: statusOf(id, rightPicks > 0, claimedIds),
+      note: rightPicks > 0 ? null : 'No right picks',
+    };
+  }),
+  {
+    id: 'streak-bonus',
+    title: `${STREAK_BONUS_DAYS}-day streak bonus`,
+    detail: `${Math.min(streakDays, STREAK_BONUS_DAYS)} of ${STREAK_BONUS_DAYS} days`,
+    coins: COIN_REWARDS.streakBonus,
+    status: statusOf('streak-bonus', streakDays >= STREAK_BONUS_DAYS, claimedIds),
+    note: null,
+  },
+  {
+    id: 'invite',
+    title: 'Invite a friend',
+    detail: 'Paid when a friend joins with your code. In this demo, tap to simulate one joining',
+    coins: COIN_REWARDS.inviteFriend,
+    status: statusOf('invite', true, claimedIds),
+    note: null,
+  },
+  {
+    id: 'season',
+    title: 'Finish the season',
+    detail: 'Keep picking until the last matchday',
+    coins: COIN_REWARDS.finishSeason,
+    status: 'locked',
+    note: 'Locked until May',
+  },
+];
+
+/**
+ * The streak after a check-in. A missed day resets it to 1, unless a streak
+ * shield is spent to keep it going.
+ */
+export const nextStreak = (input: {
+  readonly streakDays: number;
+  readonly daysSinceLastCheckIn: number | null;
+  readonly shields: number;
+}): { readonly streakDays: number; readonly usedShield: boolean } => {
+  const { streakDays, daysSinceLastCheckIn, shields } = input;
+  if (daysSinceLastCheckIn === null || daysSinceLastCheckIn <= 1) return { streakDays: streakDays + 1, usedShield: false };
+  if (shields > 0) return { streakDays: streakDays + 1, usedShield: true };
+  return { streakDays: 1, usedShield: false };
+};

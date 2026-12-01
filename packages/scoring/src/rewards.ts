@@ -15,6 +15,8 @@ export const COIN_REWARDS = {
 export const STREAK_BONUS_DAYS = 3;
 export const FREE_PRIVATE_GROUP_LIMIT = 3;
 export const STARTING_COINS = 350;
+/** Coins to unlock deep stats on one match without Pro. */
+export const STATS_PACK_PRICE = 40;
 /** The starter pack's rate: 250 coins for ₦200. */
 const STARTER_COINS_PER_NAIRA = 1.25;
 

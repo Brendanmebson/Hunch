@@ -9,3 +9,12 @@ export type Group = {
   readonly hideUntilPick: boolean;
   readonly memberNames: readonly string[];
 };
+
+/** What an invite link shows someone who isn't in the group yet: no member names. */
+export type GroupInvite = {
+  readonly id: string;
+  readonly name: string;
+  readonly inviteCode: string;
+  readonly memberCount: number;
+  readonly hideUntilPick: boolean;
+};

@@ -25,3 +25,20 @@ export type CoinLedgerEntry = {
 
 export type ShopCategory = 'look' | 'chat' | 'group' | 'help';
 export type LookSlot = 'frame' | 'name' | 'crest' | 'theme';
+
+/** What the player has paid for that changes what they can see. Never what they can win. */
+export type Entitlements = {
+  readonly isPro: boolean;
+  /** The private group the player pays Group Pro for, if any. */
+  readonly groupProGroupId: string | null;
+  readonly statsPacks: number;
+  readonly streakShields: number;
+  /** Fixtures whose deep stats were unlocked with a stats pack or coins. */
+  readonly deepStatsFixtureIds: readonly string[];
+  /** Shop items the player owns: looks and sticker packs. */
+  readonly ownedItemIds: readonly string[];
+  /** The look item worn in each slot. */
+  readonly equipped: Readonly<Partial<Record<LookSlot, string>>>;
+  /** Group perks bought with coins, per group. Group Pro adds all of them on top. */
+  readonly groupPerks: Readonly<Record<string, readonly string[]>>;
+};

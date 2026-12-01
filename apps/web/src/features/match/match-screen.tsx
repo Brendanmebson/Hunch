@@ -1,0 +1,154 @@
+'use client';
+
+import { isPickWindowOpen } from '@hunch/scoring';
+import type { Fixture } from '@hunch/types';
+import { ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+import { Crest } from '@/components/crest';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useGroupCall } from '@/features/calls/use-group-calls';
+import { canSeeGroupCall } from '@/features/calls/visibility';
+import { useDataSource } from '@/lib/data/data-source-context';
+import { useFixtureQuery, useMyPicksQuery, useOutcomeQuery } from '@/lib/data/queries';
+import { formatKickoff, formatMatchday } from '@/lib/format';
+import { useNow } from '@/lib/use-now';
+import { todayHref } from '@/features/today/today-query';
+import { useActiveGroup } from '@/stores/active-group-store';
+import { GroupCallPanel } from './group-call-panel';
+import { MarketBoard } from './market-board';
+import { StatsPanel } from './stats-panel';
+import { YourPicksStatus } from './your-picks-status';
+
+const ScoreCentre = ({ fixture }: { readonly fixture: Fixture }) => {
+  const { status } = fixture;
+  if (status.kind === 'scheduled') {
+    return (
+      <>
+        {formatKickoff(fixture.kickoffAt)}
+        <small className="block font-sans text-caption font-medium opacity-80">Kick-off WAT</small>
+      </>
+    );
+  }
+  return (
+    <>
+      {status.score[0]} – {status.score[1]}
+      <small className="block font-sans text-caption font-medium opacity-80">
+        {status.kind === 'finished' ? 'Full time' : `${status.minute}′ live`}
+      </small>
+    </>
+  );
+};
+
+const MatchHeader = ({ fixture }: { readonly fixture: Fixture }) => (
+  <section className="bg-pitch px-4 pt-5 pb-20 text-chalk sm:px-6 sm:pt-8">
+    <div className="mx-auto max-w-[1180px]">
+      <Link
+        href={todayHref()}
+        className="mb-5 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/40 px-4 text-small font-medium hover:bg-white/10"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        Back to today
+      </Link>
+      <h1 className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+        <span className="flex min-w-0 flex-col items-start gap-2 font-display text-[clamp(1rem,2.4vw,1.375rem)] font-bold sm:flex-row sm:items-center">
+          <Crest
+            teamName={fixture.home.name}
+            colour={fixture.home.colour}
+            className="size-12 text-caption sm:size-15"
+          />
+          <span className="break-words">{fixture.home.name}</span>
+        </span>
+        <span className="text-center font-display text-[clamp(1.875rem,6vw,2.875rem)] leading-none font-bold whitespace-nowrap tabular-nums">
+          <span className="sr-only">versus, </span>
+          <ScoreCentre fixture={fixture} />
+        </span>
+        <span className="flex min-w-0 flex-col items-end gap-2 text-right font-display text-[clamp(1rem,2.4vw,1.375rem)] font-bold sm:flex-row-reverse sm:items-center">
+          <Crest
+            teamName={fixture.away.name}
+            colour={fixture.away.colour}
+            className="size-12 text-caption sm:size-15"
+          />
+          <span className="break-words">{fixture.away.name}</span>
+        </span>
+      </h1>
+      <p className="mt-3 text-center text-small opacity-85">
+        {fixture.league} · {formatMatchday(fixture.kickoffAt)}
+      </p>
+    </div>
+  </section>
+);
+
+export const MatchScreen = ({ fixtureId }: { readonly fixtureId: string }) => {
+  const dataSource = useDataSource();
+  const group = useActiveGroup();
+  const { data: fixture, isLoading } = useFixtureQuery(fixtureId);
+  const { data: savedPicks } = useMyPicksQuery();
+  const { data: outcome } = useOutcomeQuery(fixtureId, fixture?.status.kind === 'finished');
+  const call = useGroupCall(group?.id, fixture);
+  const now = useNow(dataSource.now);
+
+  if (isLoading || !group || !savedPicks) {
+    return <div className="h-72 animate-pulse bg-pitch" aria-busy="true" />;
+  }
+  if (!fixture) {
+    return (
+      <section className="mx-auto max-w-[1180px] px-4 py-10 sm:px-6">
+        <h1 className="font-hero text-page leading-none font-extrabold italic">Match not found</h1>
+        <p className="mt-3 text-mute">
+          This match isn’t on today’s list. It may have been moved or the link is wrong.
+        </p>
+        <Link
+          href="/today"
+          className="mt-4 inline-flex min-h-11 items-center font-semibold text-pick underline"
+        >
+          See today’s matches
+        </Link>
+      </section>
+    );
+  }
+
+  const isLocked = !isPickWindowOpen(fixture, now);
+  const canSeeCall = canSeeGroupCall(group, fixture, savedPicks[fixture.id]);
+
+  return (
+    <>
+      <MatchHeader fixture={fixture} />
+      <div className="mx-auto max-w-[1180px] px-4 pb-24 sm:px-6">
+        <div className="relative -mt-14 rounded-xl border border-line bg-surface p-4 shadow-card sm:p-5">
+          <Tabs defaultValue="call">
+            <TabsList aria-label="Match views">
+              <TabsTrigger value="call">The group’s call</TabsTrigger>
+              <TabsTrigger value="stats">Stats</TabsTrigger>
+            </TabsList>
+            <TabsContent value="call">
+              {call ? (
+                <GroupCallPanel fixture={fixture} group={group} call={call} canSee={canSeeCall} />
+              ) : (
+                <div className="h-40 animate-pulse rounded-lg bg-soft" aria-busy="true" />
+              )}
+            </TabsContent>
+            <TabsContent value="stats">
+              <StatsPanel fixture={fixture} group={group} />
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        <h2 className="mt-8 mb-3 font-display text-heading font-bold">Your picks</h2>
+        <YourPicksStatus
+          fixture={fixture}
+          isLocked={isLocked}
+          outcome={outcome ?? null}
+          saved={savedPicks[fixture.id]}
+        />
+        <MarketBoard
+          fixture={fixture}
+          savedPicks={savedPicks}
+          isLocked={isLocked}
+          outcome={outcome ?? null}
+          call={call}
+          canSeeCall={canSeeCall}
+        />
+      </div>
+    </>
+  );
+};

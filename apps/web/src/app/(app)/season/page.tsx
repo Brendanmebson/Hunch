@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { StagePlaceholder } from '@/features/app-shell';
+import { SeasonScreen } from '@/features/season/season-screen';
 
 export const metadata: Metadata = { title: 'Season' };
 
-const SeasonPage = () => <StagePlaceholder title="Season picks" stage={5} />;
+const SeasonPage = () => <SeasonScreen />;
 
 export default SeasonPage;

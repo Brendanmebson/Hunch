@@ -40,7 +40,7 @@ const required = (env: ConfigEnv, key: string): string => {
  */
 export const readConfig = (env: ConfigEnv): HunchConfig => {
   const features: FeatureFlags = {
-    payments: isEnabled(env.HUNCH_PAYMENTS_ENABLED),
+    payments: isEnabled(env.NEXT_PUBLIC_HUNCH_PAYMENTS_ENABLED),
     footballApi: isEnabled(env.HUNCH_FOOTBALL_API_ENABLED),
   };
   const source = env.NEXT_PUBLIC_HUNCH_DATA_SOURCE?.trim() || 'seed';

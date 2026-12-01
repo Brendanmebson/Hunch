@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { StagePlaceholder } from '@/features/app-shell';
+import { TableScreen } from '@/features/table/table-screen';
 
 export const metadata: Metadata = { title: 'Table' };
 
-const TablePage = () => <StagePlaceholder title="Table" stage={5} />;
+const TablePage = () => <TableScreen />;
 
 export default TablePage;
