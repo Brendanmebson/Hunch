@@ -6,9 +6,9 @@ const source = (stored: Record<string, string> = {}) =>
   createSeedDataSource({ storage: createMemoryStorage(stored), now: () => MATCHDAY });
 
 describe('seed data source', () => {
-  it("serves the prototype's 16 fixtures on today's date in Lagos time", async () => {
+  it("serves the prototype's 14 fixtures on today's date in Lagos time", async () => {
     const fixtures = await source().listFixtures();
-    expect(fixtures).toHaveLength(16);
+    expect(fixtures).toHaveLength(14);
     expect(fixtures[0]).toMatchObject({ id: 'che-avl', kickoffAt: '2026-11-29T13:00:00+01:00' });
     expect(fixtures.find((fixture) => fixture.id === 'pil-kwa')?.isCup).toBe(true);
   });

@@ -10,3 +10,13 @@ css/
 !.env.example
 .DS_Store
 coverage
+
+# API-Football answers cached on disk in development
+.football-cache/
+
+# Built by pnpm functions:bundle
+supabase/functions/_shared/hunch.bundle.js
+supabase/.branches
+supabase/.temp
+supabase/.env
+supabase/functions/.env

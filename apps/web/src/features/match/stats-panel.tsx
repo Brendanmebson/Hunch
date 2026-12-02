@@ -292,8 +292,18 @@ const DeepStatsSection = ({ fixture, group }: { readonly fixture: Fixture; reado
 };
 
 export const StatsPanel = ({ fixture, group }: { readonly fixture: Fixture; readonly group: Group }) => {
-  const { data: stats } = useFixtureStatsQuery(fixture.id, true);
-  if (!stats) return <div className="h-64 animate-pulse rounded-lg bg-soft" aria-busy="true" />;
+  const { data: stats, isPending } = useFixtureStatsQuery(fixture.id, true);
+  if (isPending) return <div className="h-64 animate-pulse rounded-lg bg-soft" aria-busy="true" />;
+  if (!stats) {
+    return (
+      <>
+        <p className="rounded-lg bg-soft px-3.5 py-3 text-small text-mute">
+          Form, head to head and the table aren’t available for this match yet.
+        </p>
+        <DeepStatsSection fixture={fixture} group={group} />
+      </>
+    );
+  }
   return (
     <>
       <div className="grid gap-3.5 md:grid-cols-2">

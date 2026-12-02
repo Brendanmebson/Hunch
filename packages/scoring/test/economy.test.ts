@@ -14,7 +14,15 @@ describe('rewardRows', () => {
   });
 
   it('lists rewards in the prototype order', () => {
-    expect(rows.map((row) => row.id)).toEqual(['check-in', 'right-che-avl', 'right-get-sev', 'right-xyz', 'streak-bonus', 'invite', 'season']);
+    expect(rows.map((row) => row.id)).toEqual([
+      'check-in',
+      'right-che-avl',
+      'right-get-sev',
+      'right-xyz',
+      'streak-bonus',
+      'invite',
+      'season',
+    ]);
   });
 
   it('pays 10 coins a right pick and only once', () => {
@@ -29,7 +37,9 @@ describe('rewardRows', () => {
   });
 
   it('says "Back tomorrow" after checking in', () => {
-    expect(rewardRows({ checkedInToday: true, streakDays: 3, claimedIds: [], settledMatches: [] })[0]).toMatchObject({
+    expect(
+      rewardRows({ checkedInToday: true, streakDays: 3, claimedIds: [], settledMatches: [] })[0],
+    ).toMatchObject({
       status: 'not_yet',
       note: 'Back tomorrow',
     });
@@ -38,13 +48,25 @@ describe('rewardRows', () => {
 
 describe('nextStreak', () => {
   it('grows on consecutive days and on the first check-in', () => {
-    expect(nextStreak({ streakDays: 2, daysSinceLastCheckIn: 1, shields: 0 })).toEqual({ streakDays: 3, usedShield: false });
-    expect(nextStreak({ streakDays: 2, daysSinceLastCheckIn: null, shields: 0 })).toEqual({ streakDays: 3, usedShield: false });
+    expect(nextStreak({ streakDays: 2, daysSinceLastCheckIn: 1, shields: 0 })).toEqual({
+      streakDays: 3,
+      usedShield: false,
+    });
+    expect(nextStreak({ streakDays: 2, daysSinceLastCheckIn: null, shields: 0 })).toEqual({
+      streakDays: 3,
+      usedShield: false,
+    });
   });
 
   it('spends a shield to survive a missed day, otherwise resets', () => {
-    expect(nextStreak({ streakDays: 5, daysSinceLastCheckIn: 3, shields: 1 })).toEqual({ streakDays: 6, usedShield: true });
-    expect(nextStreak({ streakDays: 5, daysSinceLastCheckIn: 3, shields: 0 })).toEqual({ streakDays: 1, usedShield: false });
+    expect(nextStreak({ streakDays: 5, daysSinceLastCheckIn: 3, shields: 1 })).toEqual({
+      streakDays: 6,
+      usedShield: true,
+    });
+    expect(nextStreak({ streakDays: 5, daysSinceLastCheckIn: 3, shields: 0 })).toEqual({
+      streakDays: 1,
+      usedShield: false,
+    });
   });
 });
 
@@ -62,6 +84,8 @@ describe('badgesFor', () => {
 
 describe('coin packs', () => {
   it('show the same bonus labels as the prototype', () => {
-    expect(COIN_PACKS.map((pack) => coinPackBonusPercent(pack.coins, pack.priceNaira))).toEqual([0, 12, 20, 28]);
+    expect(COIN_PACKS.map((pack) => coinPackBonusPercent(pack.coins, pack.priceNaira))).toEqual([
+      0, 12, 20, 28,
+    ]);
   });
 });

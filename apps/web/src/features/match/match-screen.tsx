@@ -53,8 +53,9 @@ const MatchHeader = ({ fixture }: { readonly fixture: Fixture }) => (
         <span className="flex min-w-0 flex-col items-start gap-2 font-display text-[clamp(1rem,2.4vw,1.375rem)] font-bold sm:flex-row sm:items-center">
           <Crest
             teamName={fixture.home.name}
+            logoUrl={fixture.home.logoUrl}
             colour={fixture.home.colour}
-            className="size-12 text-caption sm:size-15"
+            className="size-12 text-caption sm:size-15 lg:size-20 lg:text-body"
           />
           <span className="break-words">{fixture.home.name}</span>
         </span>
@@ -65,8 +66,9 @@ const MatchHeader = ({ fixture }: { readonly fixture: Fixture }) => (
         <span className="flex min-w-0 flex-col items-end gap-2 text-right font-display text-[clamp(1rem,2.4vw,1.375rem)] font-bold sm:flex-row-reverse sm:items-center">
           <Crest
             teamName={fixture.away.name}
+            logoUrl={fixture.away.logoUrl}
             colour={fixture.away.colour}
-            className="size-12 text-caption sm:size-15"
+            className="size-12 text-caption sm:size-15 lg:size-20 lg:text-body"
           />
           <span className="break-words">{fixture.away.name}</span>
         </span>

@@ -5,13 +5,16 @@ import { useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AUTH_FAILURE_MESSAGES, GOOGLE_FAILED_MESSAGE } from './auth-copy';
-import { AuthError } from './auth-service';
+import { AuthError, type HunchSession } from './auth-service';
+import { isCompleteCode, OTP_LENGTH, parseEmail, parseUsername, USERNAME_MAX } from './credentials';
 import { getAuthService } from './get-auth-service';
 import { GoogleMark } from './google-mark';
-import { formatPhoneNumber, isCompleteCode, OTP_LENGTH, parsePhoneNumber } from './phone';
 import { formatCountdown, useResendCountdown } from './use-resend-countdown';
 
-type Step = { readonly kind: 'phone' } | { readonly kind: 'code'; readonly phone: string };
+type Step =
+  | { readonly kind: 'email' }
+  | { readonly kind: 'code'; readonly email: string }
+  | { readonly kind: 'username' };
 
 type Attempt<T> = { readonly ok: true; readonly value: T } | { readonly ok: false };
 
@@ -19,15 +22,17 @@ type LoginFlowProps = {
   readonly next: string;
   readonly isDemo: boolean;
   readonly googleFailed: boolean;
+  /** Signed in already (back from Google, or left before picking one) but without a username. */
+  readonly startAtUsername: boolean;
 };
 
 const messageFor = (error: unknown): string =>
   error instanceof AuthError ? AUTH_FAILURE_MESSAGES[error.failure] : AUTH_FAILURE_MESSAGES.unknown;
 
-export const LoginFlow = ({ next, isDemo, googleFailed }: LoginFlowProps) => {
+export const LoginFlow = ({ next, isDemo, googleFailed, startAtUsername }: LoginFlowProps) => {
   const router = useRouter();
-  const [step, setStep] = useState<Step>({ kind: 'phone' });
-  const [lastPhone, setLastPhone] = useState('');
+  const [step, setStep] = useState<Step>(startAtUsername ? { kind: 'username' } : { kind: 'email' });
+  const [lastEmail, setLastEmail] = useState('');
   const [error, setError] = useState<string | null>(googleFailed ? GOOGLE_FAILED_MESSAGE : null);
   const [isBusy, setIsBusy] = useState(false);
 
@@ -53,56 +58,80 @@ export const LoginFlow = ({ next, isDemo, googleFailed }: LoginFlowProps) => {
     router.refresh();
   };
 
-  const sendCode = async (phone: string) => {
-    const sent = await attempt(() => getAuthService().sendPhoneCode(phone));
-    if (!sent.ok) return;
-    setLastPhone(formatPhoneNumber(phone));
-    setStep({ kind: 'code', phone });
+  /** New players pick a username before they're let in; returning ones go straight through. */
+  const continueAs = (session: HunchSession) => {
+    if (session.username) {
+      enterApp();
+      return;
+    }
+    setStep({ kind: 'username' });
     setIsBusy(false);
   };
 
-  const verifyCode = (phone: string) => async (code: string) => {
-    const verified = await attempt(() => getAuthService().verifyPhoneCode(phone, code));
-    if (verified.ok) enterApp();
+  const sendCode = async (email: string) => {
+    const sent = await attempt(() => getAuthService().sendEmailCode(email));
+    if (!sent.ok) return;
+    setLastEmail(email);
+    setStep({ kind: 'code', email });
+    setIsBusy(false);
+  };
+
+  const verifyCode = (email: string) => async (code: string) => {
+    const verified = await attempt(() => getAuthService().verifyEmailCode(email, code));
+    if (verified.ok) continueAs(verified.value);
     return verified.ok;
   };
 
-  const resendCode = (phone: string) => async () => {
-    const sent = await attempt(() => getAuthService().sendPhoneCode(phone));
+  const resendCode = (email: string) => async () => {
+    const sent = await attempt(() => getAuthService().sendEmailCode(email));
     if (sent.ok) setIsBusy(false);
     return sent.ok;
   };
 
   const continueWithGoogle = async () => {
     const started = await attempt(() => getAuthService().signInWithGoogle(next));
-    if (started.ok && started.value !== 'redirecting') enterApp();
+    if (started.ok && started.value !== 'redirecting') continueAs(started.value);
+  };
+
+  const saveUsername = async (username: string) => {
+    const saved = await attempt(() => getAuthService().setUsername(username));
+    if (saved.ok) enterApp();
   };
 
   return (
     <div className="rounded-xxl bg-surface p-6 shadow-card sm:p-8">
-      {step.kind === 'phone' ? (
-        <PhoneStep
-          defaultPhone={lastPhone}
+      {step.kind === 'email' ? (
+        <EmailStep
+          defaultEmail={lastEmail}
           isBusy={isBusy}
           error={error}
-          onSubmit={(phone) => void sendCode(phone)}
+          onSubmit={(email) => void sendCode(email)}
           onInvalid={setError}
         />
-      ) : (
+      ) : null}
+      {step.kind === 'code' ? (
         <CodeStep
-          phone={step.phone}
+          email={step.email}
           isBusy={isBusy}
           error={error}
-          onVerify={verifyCode(step.phone)}
-          onResend={resendCode(step.phone)}
-          onChangeNumber={() => {
+          onVerify={verifyCode(step.email)}
+          onResend={resendCode(step.email)}
+          onChangeEmail={() => {
             setError(null);
-            setStep({ kind: 'phone' });
+            setStep({ kind: 'email' });
           }}
         />
-      )}
+      ) : null}
+      {step.kind === 'username' ? (
+        <UsernameStep
+          isBusy={isBusy}
+          error={error}
+          onSubmit={(username) => void saveUsername(username)}
+          onInvalid={setError}
+        />
+      ) : null}
 
-      {step.kind === 'phone' ? (
+      {step.kind === 'email' ? (
         <>
           <div className="my-5 flex items-center gap-3 text-caption text-mute" aria-hidden="true">
             <span className="h-px flex-1 bg-line" />
@@ -122,9 +151,9 @@ export const LoginFlow = ({ next, isDemo, googleFailed }: LoginFlowProps) => {
         </>
       ) : null}
 
-      {isDemo ? (
+      {isDemo && step.kind !== 'username' ? (
         <p className="mt-5 rounded-lg bg-soft px-3.5 py-2.5 text-caption text-ink">
-          <strong className="font-semibold">Demo mode.</strong> No texts are sent. Any 6-digit code signs you
+          <strong className="font-semibold">Demo mode.</strong> No emails are sent. Any 6-digit code signs you
           in.
         </p>
       ) : null}
@@ -132,25 +161,25 @@ export const LoginFlow = ({ next, isDemo, googleFailed }: LoginFlowProps) => {
   );
 };
 
-type PhoneStepProps = {
-  readonly defaultPhone: string;
+type EmailStepProps = {
+  readonly defaultEmail: string;
   readonly isBusy: boolean;
   readonly error: string | null;
-  readonly onSubmit: (phone: string) => void;
+  readonly onSubmit: (email: string) => void;
   readonly onInvalid: (message: string) => void;
 };
 
-const PhoneStep = ({ defaultPhone, isBusy, error, onSubmit, onInvalid }: PhoneStepProps) => {
+const EmailStep = ({ defaultEmail, isBusy, error, onSubmit, onInvalid }: EmailStepProps) => {
   const inputId = useId();
   const errorId = useId();
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isBusy) return;
-    const value = new FormData(event.currentTarget).get('phone');
-    const parsed = parsePhoneNumber(typeof value === 'string' ? value : '');
+    const value = new FormData(event.currentTarget).get('email');
+    const parsed = parseEmail(typeof value === 'string' ? value : '');
     if (parsed.kind === 'invalid') onInvalid(parsed.message);
-    else onSubmit(parsed.e164);
+    else onSubmit(parsed.value);
   };
 
   return (
@@ -159,42 +188,44 @@ const PhoneStep = ({ defaultPhone, isBusy, error, onSubmit, onInvalid }: PhoneSt
         Sign in
       </h1>
       <p className="mt-2 text-small text-mute">
-        We’ll text you a code. New to Hunch? This creates your account.
+        We’ll email you a code. New to Hunch? This creates your account.
       </p>
       <label htmlFor={inputId} className="mt-6 mb-1.5 block text-small font-semibold">
-        Phone number
+        Email
       </label>
       <Input
         id={inputId}
-        name="phone"
-        type="tel"
-        inputMode="tel"
-        autoComplete="tel"
-        placeholder="0803 123 4567"
-        defaultValue={defaultPhone}
+        name="email"
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        autoCapitalize="none"
+        spellCheck={false}
+        placeholder="you@example.com"
+        defaultValue={defaultEmail}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         disabled={isBusy}
       />
       <FormError id={errorId} message={error} />
       <Button type="submit" size="lg" className="mt-4 w-full" disabled={isBusy}>
-        {isBusy ? 'Sending…' : 'Text me a code'}
+        {isBusy ? 'Sending…' : 'Email me a code'}
       </Button>
     </form>
   );
 };
 
 type CodeStepProps = {
-  readonly phone: string;
+  readonly email: string;
   readonly isBusy: boolean;
   readonly error: string | null;
   /** Resolves false when the code was wrong, so the box can be cleared for another try. */
   readonly onVerify: (code: string) => Promise<boolean>;
   readonly onResend: () => Promise<boolean>;
-  readonly onChangeNumber: () => void;
+  readonly onChangeEmail: () => void;
 };
 
-const CodeStep = ({ phone, isBusy, error, onVerify, onResend, onChangeNumber }: CodeStepProps) => {
+const CodeStep = ({ email, isBusy, error, onVerify, onResend, onChangeEmail }: CodeStepProps) => {
   const inputId = useId();
   const errorId = useId();
   const [code, setCode] = useState('');
@@ -218,7 +249,7 @@ const CodeStep = ({ phone, isBusy, error, onVerify, onResend, onChangeNumber }: 
     const sent = await onResend();
     if (!sent) return;
     restart();
-    setNotice(`New code sent to ${formatPhoneNumber(phone)}.`);
+    setNotice(`New code sent to ${email}.`);
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -229,18 +260,18 @@ const CodeStep = ({ phone, isBusy, error, onVerify, onResend, onChangeNumber }: 
   return (
     <form onSubmit={submit} noValidate>
       <h1 className="font-hero text-section leading-none font-extrabold tracking-[-0.015em] italic">
-        Enter the code
+        Check your email
       </h1>
       <p className="mt-2 text-small text-mute">
-        We texted a {OTP_LENGTH}-digit code to{' '}
-        <span className="font-semibold text-ink">{formatPhoneNumber(phone)}</span>.{' '}
+        We sent a {OTP_LENGTH}-digit code to <span className="font-semibold break-all text-ink">{email}</span>
+        .{' '}
         <button
           type="button"
-          onClick={onChangeNumber}
+          onClick={onChangeEmail}
           disabled={isBusy}
           className="inline-flex min-h-11 items-center font-semibold text-pick underline-offset-4 hover:underline"
         >
-          Change number
+          Change email
         </button>
       </p>
       <label htmlFor={inputId} className="mt-4 mb-1.5 block text-small font-semibold">
@@ -268,7 +299,7 @@ const CodeStep = ({ phone, isBusy, error, onVerify, onResend, onChangeNumber }: 
       <div className="mt-3 text-center text-caption text-mute" aria-live="polite">
         {notice ? <p className="font-medium text-pick">{notice}</p> : null}
         {secondsLeft > 0 ? (
-          <p>Didn’t get it? You can send a new code in {formatCountdown(secondsLeft)}.</p>
+          <p>Didn’t get it? Check spam, or send a new code in {formatCountdown(secondsLeft)}.</p>
         ) : (
           <button
             type="button"
@@ -280,6 +311,70 @@ const CodeStep = ({ phone, isBusy, error, onVerify, onResend, onChangeNumber }: 
           </button>
         )}
       </div>
+    </form>
+  );
+};
+
+type UsernameStepProps = {
+  readonly isBusy: boolean;
+  readonly error: string | null;
+  readonly onSubmit: (username: string) => void;
+  readonly onInvalid: (message: string) => void;
+};
+
+const UsernameStep = ({ isBusy, error, onSubmit, onInvalid }: UsernameStepProps) => {
+  const inputId = useId();
+  const hintId = useId();
+  const errorId = useId();
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isBusy) return;
+    const value = new FormData(event.currentTarget).get('username');
+    const parsed = parseUsername(typeof value === 'string' ? value : '');
+    if (parsed.kind === 'invalid') onInvalid(parsed.message);
+    else onSubmit(parsed.value);
+  };
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <h1 className="font-hero text-section leading-none font-extrabold tracking-[-0.015em] italic">
+        Pick a username
+      </h1>
+      <p className="mt-2 text-small text-mute">It’s how friends see you in groups, chat and on the table.</p>
+      <label htmlFor={inputId} className="mt-6 mb-1.5 block text-small font-semibold">
+        Username
+      </label>
+      <div className="relative">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-body text-mute"
+        >
+          @
+        </span>
+        <Input
+          id={inputId}
+          name="username"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          maxLength={USERNAME_MAX + 1}
+          placeholder="naija_caller"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+          disabled={isBusy}
+          className="pl-8"
+          autoFocus
+        />
+      </div>
+      <p id={hintId} className="mt-1.5 text-caption text-mute">
+        3 to 20 letters, numbers or underscores.
+      </p>
+      <FormError id={errorId} message={error} />
+      <Button type="submit" size="lg" className="mt-4 w-full" disabled={isBusy}>
+        {isBusy ? 'Saving…' : 'Continue'}
+      </Button>
     </form>
   );
 };

@@ -18,6 +18,8 @@ type CrestProps = {
   readonly teamName: string;
   /** Kit colour for the fallback badge when there's no crest file for the club. */
   readonly colour: string;
+  /** Crest from the football data feed. Wins over the files in public/crests. */
+  readonly logoUrl?: string | undefined;
   readonly className?: string;
 };
 
@@ -26,8 +28,8 @@ type CrestProps = {
  * on coloured bands. The logo sits in an inset box: percentage padding would be measured
  * against the parent's width. Clubs without a file get a kit-colour badge with initials.
  */
-export const Crest = ({ teamName, colour, className }: CrestProps) => {
-  const logo = clubLogoFor(teamName);
+export const Crest = ({ teamName, colour, logoUrl, className }: CrestProps) => {
+  const logo = logoUrl ?? clubLogoFor(teamName);
   if (logo !== undefined) {
     const plateStyle: CrestStyle = { '--crest-colour': colour };
     return (
@@ -37,7 +39,15 @@ export const Crest = ({ teamName, colour, className }: CrestProps) => {
         className={cn('hunch-crest relative block shrink-0 rounded-full bg-white', className)}
       >
         <span className="absolute inset-[14%]">
-          <Image src={logo} alt="" fill sizes="64px" className="object-contain" />
+          {/* The optimizer refuses SVGs, and football-data.org serves many crests as SVG. */}
+          <Image
+            src={logo}
+            alt=""
+            fill
+            sizes="64px"
+            unoptimized={logo.endsWith('.svg')}
+            className="object-contain"
+          />
         </span>
       </span>
     );

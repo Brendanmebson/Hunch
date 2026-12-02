@@ -1,5 +1,7 @@
 export {
   ConfigError,
+  HUNCH_DB_SCHEMA,
+  type HunchSupabaseClient,
   readConfig,
   type ConfigEnv,
   type DataSourceKind,
@@ -17,9 +19,13 @@ export {
   NotOwnedError,
   ShopRuleError,
   type DemoPurchase,
+  type DivisionStanding,
+  type PlayerProgress,
+  type PlayerRun,
   type Rewards,
   YOU,
   type CreateGroupResult,
+  type FixtureFeed,
   type JoinGroupResult,
   type OwnMessageBody,
   type SaveSeasonPicksResult,
@@ -42,3 +48,5 @@ export { lagosDate, SEED_OUTCOMES, SEED_TIME_ZONE, seedFixtures } from './seed/f
 export { GLOBAL_GROUP_ID, SEED_GROUPS, SEED_JOINABLE_GROUPS } from './seed/groups';
 export { seedDeepStats, seedFixtureStats } from './seed/stats';
 export { activePerks } from './seed/shop';
+export { createSupabaseDataSource } from './remote/supabase-data-source';
+export { votersFromTallies, type TallyRow } from './remote/tallies';

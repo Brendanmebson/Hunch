@@ -1,12 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { YOU } from '@hunch/supabase';
+import { RUN_SHOUT_OUT } from '@hunch/scoring';
+import { YOU, type PlayerRun } from '@hunch/supabase';
 import type { ChatMessageBody } from '@hunch/types';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { useMessagesQuery } from '@/lib/data/queries';
+import { StreakIcon } from '@/components/progress-icons';
+import { PlayerName } from '@/features/looks/player-name';
+import { useGroupRunsQuery, useMessagesQuery } from '@/lib/data/queries';
 import { useActiveGroup } from '@/stores/active-group-store';
 import { ChatComposer } from './chat-composer';
 import { ChatMessageItem } from './chat-message';
@@ -42,10 +45,39 @@ const assertNever = (value: never): never => {
   throw new Error(`Unhandled message: ${JSON.stringify(value)}`);
 };
 
+/** How many runs the chat calls out at the top of the day. */
+const RUNS_CALLED_OUT = 3;
+
+/** "tayo is 6 right in a row": the group's hottest callers, worked out live rather than posted. */
+const RunCallouts = ({ runs }: { readonly runs: readonly PlayerRun[] }) => {
+  const hot = runs.filter((entry) => entry.run >= RUN_SHOUT_OUT).slice(0, RUNS_CALLED_OUT);
+  if (!hot.length) return null;
+  return (
+    <ul aria-label="On a run" className="mb-3 grid gap-1.5">
+      {hot.map((entry) => (
+        <li
+          key={entry.playerName}
+          className="mx-auto flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-caption text-mute shadow-[0_0_0_1px_var(--hunch-line)]"
+        >
+          <StreakIcon className="size-4" />
+          <span>
+            <b className="font-semibold text-ink">
+              {entry.playerName === YOU ? 'You’re' : <PlayerName name={entry.playerName} />}
+            </b>
+            {entry.playerName === YOU ? '' : ' is'} {entry.run} right in a row
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
 export const ChatScreen = () => {
   const group = useActiveGroup();
   const isPrivate = group?.kind === 'private';
   const { data: messages } = useMessagesQuery(isPrivate ? group.id : null);
+  const { data: runs } = useGroupRunsQuery(isPrivate ? group.id : '');
+  const runOf = useMemo(() => new Map((runs ?? []).map((entry) => [entry.playerName, entry.run])), [runs]);
   const endRef = useRef<HTMLDivElement>(null);
   const hasScrolled = useRef(false);
   const count = messages?.length ?? 0;
@@ -70,7 +102,7 @@ export const ChatScreen = () => {
       <section className="mx-auto max-w-[1180px] px-4 pt-8 pb-24 sm:px-6">
         <PageHeader title="Chat">
           Chat lives in private groups, so the banter stays between friends. Switch to one of your private
-          groups at the top, or create one in Groups.
+          groups at the top, or start one from Home.
         </PageHeader>
         <Button asChild>
           <Link href="/groups">Go to groups</Link>
@@ -87,10 +119,11 @@ export const ChatScreen = () => {
         </PageHeader>
         <div className="mx-auto max-w-[760px]">
           <p className="mb-2 text-center text-caption text-mute">Today</p>
+          {runs ? <RunCallouts runs={runs} /> : null}
           {messages ? (
             <ol aria-label={`${group.name} messages`} className="grid gap-2.5">
               {messages.map((message) => (
-                <ChatMessageItem key={message.id} message={message} />
+                <ChatMessageItem key={message.id} message={message} run={runOf.get(message.author) ?? 0} />
               ))}
             </ol>
           ) : (

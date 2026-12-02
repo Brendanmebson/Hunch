@@ -8,6 +8,7 @@ import { PlayerName } from '@/features/looks/player-name';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { useActiveGroup } from '@/stores/active-group-store';
+import { ProgressPanel } from '@/features/progress/progress-panel';
 import { useGroupTable, type FinishedMatch } from './use-table';
 
 /** The first calls shown on a result card; the rest are behind "+N more". */
@@ -21,7 +22,12 @@ const ResultCard = ({ match }: { readonly match: FinishedMatch }) => {
     <article className="grid gap-2.5 rounded-lg border border-line bg-surface p-3.5">
       <h3 className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 font-semibold">
         <span className="flex min-w-0 items-center gap-2">
-          <Crest teamName={fixture.home.name} colour={fixture.home.colour} className="size-9 text-caption" />
+          <Crest
+            teamName={fixture.home.name}
+            logoUrl={fixture.home.logoUrl}
+            colour={fixture.home.colour}
+            className="size-9 text-caption lg:size-12"
+          />
           <span className="break-words">{fixture.home.name}</span>
         </span>
         <span className="text-center font-display text-heading font-bold whitespace-nowrap tabular-nums">
@@ -31,7 +37,12 @@ const ResultCard = ({ match }: { readonly match: FinishedMatch }) => {
           </small>
         </span>
         <span className="flex min-w-0 flex-row-reverse items-center gap-2 text-right">
-          <Crest teamName={fixture.away.name} colour={fixture.away.colour} className="size-9 text-caption" />
+          <Crest
+            teamName={fixture.away.name}
+            logoUrl={fixture.away.logoUrl}
+            colour={fixture.away.colour}
+            className="size-9 text-caption lg:size-12"
+          />
           <span className="break-words">{fixture.away.name}</span>
         </span>
       </h3>
@@ -76,6 +87,8 @@ export const TableScreen = () => {
         HT/FT, exact goals, first or last scorer and hat-tricks. Void picks (like draw no bet on a draw) don’t
         count.
       </PageHeader>
+      <ProgressPanel />
+      <h2 className="mb-3 font-display text-heading font-bold">{group ? `${group.name} today` : 'Today'}</h2>
       {table ? (
         <>
           <div className="overflow-x-auto rounded-xl border border-line bg-surface">

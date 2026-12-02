@@ -103,6 +103,21 @@ describe('demo purchases', () => {
     expect((await data.getEntitlements()).isPro).toBe(false);
   });
 
+  it('pays Pro’s 600 coins once a month, however often the plan is restarted', async () => {
+    const data = source();
+    await data.applyDemoPurchase({ kind: 'pro' });
+    await data.applyDemoPurchase({ kind: 'cancel_pro' });
+    await data.applyDemoPurchase({ kind: 'pro' });
+    await data.applyDemoPurchase({ kind: 'group_pro', groupId: 'bab' });
+    expect(await data.getCoinBalance()).toBe(950);
+  });
+
+  it('refuses a second Group Pro while one is on', async () => {
+    const data = source();
+    await data.applyDemoPurchase({ kind: 'group_pro', groupId: 'bab' });
+    await expect(data.applyDemoPurchase({ kind: 'group_pro', groupId: 'off' })).rejects.toThrow('already on');
+  });
+
   it('gives Group Pro to one private group, with every perk', async () => {
     const data = source();
     await data.applyDemoPurchase({ kind: 'group_pro', groupId: 'off' });

@@ -21,9 +21,14 @@ const LoginPage = async ({ searchParams }: LoginPageProps) => {
         <HunchWordmark />
       </Link>
       <div className="my-auto pt-8">
-        <LoginFlow next={safeNextPath(next)} isDemo={isDemoMode} googleFailed={error === 'google'} />
+        <LoginFlow
+          next={safeNextPath(next)}
+          isDemo={isDemoMode}
+          googleFailed={error === 'google'}
+          startAtUsername={false}
+        />
         <p className="mt-5 px-2 text-center text-caption text-mute">
-          No odds, no stakes. Other players never see your number.
+          No odds, no stakes. Other players never see your email.
         </p>
       </div>
     </main>

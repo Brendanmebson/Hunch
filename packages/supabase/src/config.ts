@@ -1,3 +1,18 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+/**
+ * The Postgres schema Hunch's tables live in. Hunch can share a Supabase project with
+ * other apps, so it keeps out of `public`. Pass as `db: { schema }` to every client.
+ */
+export const HUNCH_DB_SCHEMA = 'hunch';
+
+/**
+ * A Supabase client set up for Hunch's schema. The database is untyped (no generated
+ * types yet), which is what plain `SupabaseClient` means too.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type HunchSupabaseClient = SupabaseClient<any, typeof HUNCH_DB_SCHEMA>;
+
 export type SupabaseConnection = { readonly url: string; readonly publishableKey: string };
 
 export type HunchConfig =
@@ -41,7 +56,7 @@ const required = (env: ConfigEnv, key: string): string => {
 export const readConfig = (env: ConfigEnv): HunchConfig => {
   const features: FeatureFlags = {
     payments: isEnabled(env.NEXT_PUBLIC_HUNCH_PAYMENTS_ENABLED),
-    footballApi: isEnabled(env.HUNCH_FOOTBALL_API_ENABLED),
+    footballApi: isEnabled(env.NEXT_PUBLIC_HUNCH_FOOTBALL_API_ENABLED),
   };
   const source = env.NEXT_PUBLIC_HUNCH_DATA_SOURCE?.trim() || 'seed';
   if (source === 'seed') return { dataSource: 'seed', features };

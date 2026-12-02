@@ -5,30 +5,47 @@ export class CheckoutError extends Error {
   override readonly name = 'CheckoutError';
 }
 
+const PAYSTACK_CHECKOUT_ORIGIN = 'https://checkout.paystack.com';
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-/** Real checkout: the server starts a Paystack transaction and the browser follows its link. */
-const payWithPaystack = async (purchase: DemoPurchase): Promise<'redirecting'> => {
-  if (purchase.kind === 'cancel_pro' || purchase.kind === 'cancel_group_pro') {
-    throw new CheckoutError('Manage or cancel your plan from the Paystack email receipt.');
-  }
-  const response = await fetch('/api/payments/checkout', {
+const postJson = async (path: string, payload: unknown): Promise<Record<string, unknown>> => {
+  const response = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(purchase),
+    body: JSON.stringify(payload),
   });
   const body: unknown = await response.json().catch(() => null);
-  if (!response.ok || !isRecord(body) || typeof body.authorizationUrl !== 'string') {
+  if (!response.ok || !isRecord(body)) {
     throw new CheckoutError(
-      isRecord(body) && typeof body.message === 'string' ? body.message : 'Checkout didn’t start.',
+      isRecord(body) && typeof body.message === 'string'
+        ? body.message
+        : 'That didn’t go through. Try again.',
     );
   }
-  window.location.assign(body.authorizationUrl);
+  return body;
+};
+
+/** Real checkout: the server starts a Paystack transaction and the browser follows its link, if it's Paystack's. */
+const payWithPaystack = async (purchase: DemoPurchase): Promise<'redirecting' | 'granted'> => {
+  if (purchase.kind === 'cancel_pro' || purchase.kind === 'cancel_group_pro') {
+    await postJson('/api/payments/cancel', { plan: purchase.kind === 'cancel_pro' ? 'pro' : 'group_pro' });
+    return 'granted';
+  }
+  const body = await postJson('/api/payments/checkout', purchase);
+  const url = body.authorizationUrl;
+  if (typeof url !== 'string' || new URL(url, window.location.href).origin !== PAYSTACK_CHECKOUT_ORIGIN) {
+    throw new CheckoutError('Checkout didn’t start. Try again.');
+  }
+  window.location.assign(url);
   return 'redirecting';
 };
 
-/** Demo checkout while payments are switched off: no money moves. */
+/**
+ * Pays for coins or a plan, or cancels one. Demo checkout while payments are
+ * switched off: no money moves and the purchase is granted on the spot.
+ */
 export const startPurchase = async (
   dataSource: HunchDataSource,
   purchase: DemoPurchase,

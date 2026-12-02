@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@hunch/football-api": "workspace:*",
     "@hunch/markets": "workspace:*",
     "@hunch/scoring": "workspace:*",
     "@hunch/supabase": "workspace:*",

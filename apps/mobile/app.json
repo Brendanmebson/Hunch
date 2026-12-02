@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "Hunch",
+    "slug": "hunch",
+    "scheme": "hunch",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": { "backgroundColor": "#0d5c3a", "resizeMode": "contain" },
+    "ios": {
+      "bundleIdentifier": "app.hunch.mobile",
+      "supportsTablet": false,
+      "associatedDomains": ["applinks:hunch.app"]
+    },
+    "android": {
+      "package": "app.hunch.mobile",
+      "edgeToEdgeEnabled": true,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "hunch.app", "pathPrefix": "/match" },
+            { "scheme": "https", "host": "hunch.app", "pathPrefix": "/group" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "plugins": ["expo-router", "expo-secure-store", ["expo-splash-screen", { "backgroundColor": "#0d5c3a" }]],
+    "experiments": { "typedRoutes": true }
+  }
+}

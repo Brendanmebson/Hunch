@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./tokens.css": "./css/tokens.css"
+    "./tokens.css": "./css/tokens.css",
+    "./native.css": "./css/native.css",
+    "./tailwind-native": "./css/tailwind-native.cjs"
   },
   "scripts": {
     "build": "tsx scripts/build-css.ts",

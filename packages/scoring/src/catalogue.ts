@@ -12,7 +12,13 @@ type ShopItemBase = {
 };
 
 export type ShopItem =
-  | (ShopItemBase & { readonly category: 'look'; readonly slot: LookSlot; readonly value: string })
+  | (ShopItemBase & {
+      readonly category: 'look';
+      readonly slot: LookSlot;
+      readonly value: string;
+      /** Name colours only: a lighter shade that keeps text readable on dark backgrounds. */
+      readonly onDark?: string;
+    })
   | (ShopItemBase & { readonly category: 'chat'; readonly stickers: readonly string[] })
   | (ShopItemBase & { readonly category: 'group' })
   | (ShopItemBase & { readonly category: 'help'; readonly consumable: true });
@@ -43,7 +49,8 @@ export const SHOP_ITEMS = [
     name: 'Floodlight name',
     description: 'Your name in gold in chat and tables',
     price: 120,
-    value: '#b38900',
+    value: '#806200',
+    onDark: '#ffd23f',
   },
   {
     id: 'nc-red',
@@ -52,7 +59,8 @@ export const SHOP_ITEMS = [
     name: 'Derby red name',
     description: 'Your name in red in chat and tables',
     price: 120,
-    value: '#d93d3d',
+    value: '#b8282b',
+    onDark: '#ffc2c2',
   },
   {
     id: 'cr-retro',

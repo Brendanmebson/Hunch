@@ -1,4 +1,13 @@
-import type { Fixture, Goal, MarketCategory, Outcome, ResultCode, Verdict } from '@hunch/types';
+import type {
+  Fixture,
+  Goal,
+  MarketCategory,
+  Outcome,
+  ResultCode,
+  Side,
+  SquadPlayer,
+  Verdict,
+} from '@hunch/types';
 import {
   awayGoals,
   bothTeamsScored,
@@ -20,6 +29,8 @@ export type MarketOption = {
   readonly label: string;
   /** Shorter label for option buttons, used by player markets ("No. 9 · ST"). */
   readonly shortLabel?: string;
+  /** Player markets with real squads: the player's photo. */
+  readonly photoUrl?: string;
 };
 
 export type SettleRule = (outcome: Outcome, optionKey: string) => Verdict;
@@ -45,7 +56,7 @@ export type Market = {
   readonly note?: string;
 };
 
-export type MarketFixture = Pick<Fixture, 'id' | 'home' | 'away' | 'isCup'>;
+export type MarketFixture = Pick<Fixture, 'id' | 'home' | 'away' | 'isCup' | 'squads'>;
 
 export const MARKET_CATEGORIES = [
   'Result',
@@ -71,7 +82,7 @@ const RESULT_CODES = ['H', 'D', 'A'] as const;
 const DEFAULT_POPULARITY = 0.1;
 const HALF_TIME_MINUTE = 45;
 
-type OptionTuple = readonly [key: string, label: string, shortLabel?: string];
+type OptionTuple = readonly [key: string, label: string, shortLabel?: string, photoUrl?: string];
 type MarketExtras = {
   readonly popularity?: number;
   readonly isHard?: boolean;
@@ -83,8 +94,12 @@ type MarketExtras = {
 type OverUnderExtras = MarketExtras & { readonly popularityByLine?: Readonly<Record<number, number>> };
 type GoalPredicate = (goals: readonly Goal[], optionKey: string) => boolean;
 
-const toOption = ([key, label, shortLabel]: OptionTuple): MarketOption =>
-  shortLabel === undefined ? { key, label } : { key, label, shortLabel };
+const toOption = ([key, label, shortLabel, photoUrl]: OptionTuple): MarketOption => ({
+  key,
+  label,
+  ...(shortLabel === undefined ? {} : { shortLabel }),
+  ...(photoUrl === undefined ? {} : { photoUrl }),
+});
 
 const isInDoubleChance = (doubleChanceKey: string, result: ResultCode): boolean =>
   (DOUBLE_CHANCE[doubleChanceKey] ?? []).includes(result);
@@ -159,6 +174,22 @@ const scoreGrid = (size: 3 | 5): OptionTuple[] => {
   return cells;
 };
 
+/** One side's six player options: real names and photos when the fixture has squads, else shirt numbers. */
+const playerOptions = (
+  side: Side,
+  teamName: string,
+  squad: readonly SquadPlayer[] | undefined,
+): OptionTuple[] =>
+  SQUAD_SLOTS.map((slot, index): OptionTuple => {
+    const player = squad?.[index];
+    if (!player)
+      return [`${side}${index}`, `${teamName} No. ${slot.shirt}`, `No. ${slot.shirt} · ${slot.position}`];
+    const shortLabel = player.shirt ? `${player.shirt} · ${player.name}` : player.name;
+    return player.photoUrl
+      ? [`${side}${index}`, `${teamName}: ${player.name}`, shortLabel, player.photoUrl]
+      : [`${side}${index}`, `${teamName}: ${player.name}`, shortLabel];
+  });
+
 const buildCatalogue = (fixture: MarketFixture): Market[] => {
   const home = fixture.home.name;
   const away = fixture.away.name;
@@ -177,16 +208,8 @@ const buildCatalogue = (fixture: MarketFixture): Market[] => {
     ['N', 'No'],
   ];
   const players: OptionTuple[] = [
-    ...SQUAD_SLOTS.map((slot, index): OptionTuple => [
-      `H${index}`,
-      `${home} No. ${slot.shirt}`,
-      `No. ${slot.shirt} · ${slot.position}`,
-    ]),
-    ...SQUAD_SLOTS.map((slot, index): OptionTuple => [
-      `A${index}`,
-      `${away} No. ${slot.shirt}`,
-      `No. ${slot.shirt} · ${slot.position}`,
-    ]),
+    ...playerOptions('H', home, fixture.squads?.home),
+    ...playerOptions('A', away, fixture.squads?.away),
   ];
   const playersOrNone: OptionTuple[] = [...players, ['none', 'No goalscorer']];
 
@@ -653,7 +676,7 @@ const buildCatalogue = (fixture: MarketFixture): Market[] => {
       ['A', away],
       ['N', 'No corners'],
     ],
-    (o, k) => (o.corners ? o.corners.first === k : null),
+    (o, k) => (o.corners?.first === undefined ? null : o.corners.first === k),
   );
   card = 'Race to 5 corners';
   add(
@@ -664,7 +687,7 @@ const buildCatalogue = (fixture: MarketFixture): Market[] => {
       ['A', away],
       ['N', 'Neither gets 5'],
     ],
-    (o, k) => (o.corners ? o.corners.raceToFive === k : null),
+    (o, k) => (o.corners?.raceToFive === undefined ? null : o.corners.raceToFive === k),
   );
 
   category = 'Cards';
@@ -727,7 +750,13 @@ const catalogueCache = new Map<string, CatalogueEntry>();
 
 /** Everything the catalogue depends on, so a fixture whose teams change gets fresh markets. */
 const cacheKeyOf = (fixture: MarketFixture): string =>
-  [fixture.id, fixture.isCup, fixture.home.name, fixture.away.name].join('|');
+  [
+    fixture.id,
+    fixture.isCup,
+    fixture.home.name,
+    fixture.away.name,
+    ...(fixture.squads ? [...fixture.squads.home, ...fixture.squads.away].map((player) => player.id) : []),
+  ].join('|');
 
 const catalogueEntryFor = (fixture: MarketFixture): CatalogueEntry => {
   const key = cacheKeyOf(fixture);

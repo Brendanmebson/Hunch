@@ -6,7 +6,10 @@ import { useEntitlementsQuery } from '@/lib/data/queries';
 
 export type Looks = {
   readonly hasPro: boolean;
+  /** CSS colour for the player's name: light-dark() so it reads in both themes. */
   readonly nameColour: string | null;
+  /** The name colour on always-dark backgrounds such as the pitch-green bands. */
+  readonly nameColourOnDark: string | null;
   readonly frameColour: string | null;
   /** The chalk frame is a dashed white ring on a pitch-green avatar. */
   readonly isChalkFrame: boolean;
@@ -17,6 +20,7 @@ export type Looks = {
 const NO_LOOKS: Looks = {
   hasPro: false,
   nameColour: null,
+  nameColourOnDark: null,
   frameColour: null,
   isChalkFrame: false,
   retroCrests: false,
@@ -31,9 +35,12 @@ export const useLooks = (): Looks => {
     const item = shopItemById(entitlements.equipped[slot] ?? '');
     return item?.category === 'look' ? item.value : null;
   };
+  const nameItem = shopItemById(entitlements.equipped.name ?? '');
+  const nameLook = nameItem?.category === 'look' ? nameItem : null;
   return {
     hasPro: entitlements.isPro || entitlements.groupProGroupId !== null,
-    nameColour: valueIn('name'),
+    nameColour: nameLook ? `light-dark(${nameLook.value}, ${nameLook.onDark ?? nameLook.value})` : null,
+    nameColourOnDark: nameLook ? (nameLook.onDark ?? nameLook.value) : null,
     frameColour: valueIn('frame'),
     isChalkFrame: entitlements.equipped.frame === 'fr-chalk',
     retroCrests: valueIn('crest') === 'retro',

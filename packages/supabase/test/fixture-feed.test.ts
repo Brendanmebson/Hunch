@@ -1,0 +1,73 @@
+import type { Fixture } from '@hunch/types';
+import { describe, expect, it } from 'vitest';
+import { createMemoryStorage, createSeedDataSource, type FixtureFeed } from '../src';
+
+const NOW = new Date('2026-12-02T15:00:00Z');
+
+const fixture = (id: string, kickoffAt: string): Fixture => ({
+  id,
+  league: 'Premier League',
+  kickoffAt,
+  home: { name: 'Arsenal', colour: '#ef0107', logoUrl: 'https://media.api-sports.io/football/teams/42.png' },
+  away: { name: 'Newcastle', colour: '#241f20' },
+  homeRate: 1.8,
+  awayRate: 0.9,
+  isCup: false,
+  status: { kind: 'scheduled' },
+});
+
+const LATER = fixture('af-1', '2026-12-02T20:00:00Z');
+const STARTED = fixture('af-2', '2026-12-02T14:00:00Z');
+
+const feed: FixtureFeed = {
+  listFixtures: async () => [STARTED, LATER],
+  getFixture: async (id) => [STARTED, LATER].find((candidate) => candidate.id === id) ?? null,
+  getOutcome: async (id) => (id === 'af-2' ? { h1: 1, a1: 0, h2: 0, a2: 0 } : null),
+  getFixtureStats: async () => ({ homeForm: [], awayForm: [], headToHead: [], table: null }),
+};
+
+const source = () =>
+  createSeedDataSource({
+    storage: createMemoryStorage({}),
+    now: () => NOW,
+    fixtureFeed: feed,
+    replyDelayMs: null,
+  });
+
+describe('seed data source with a fixture feed', () => {
+  it('serves the feed’s fixtures, results and stats instead of the sample matchday', async () => {
+    const data = source();
+    expect((await data.listFixtures()).map((candidate) => candidate.id)).toEqual(['af-2', 'af-1']);
+    expect(await data.getFixture('che-avl')).toBeNull();
+    expect(await data.getOutcome('af-2')).toEqual({ h1: 1, a1: 0, h2: 0, a2: 0 });
+    expect(await data.getFixtureStats('af-1')).toMatchObject({ table: null });
+  });
+
+  it('locks picks on the real clock', async () => {
+    const data = source();
+    await data.listFixtures();
+    expect(data.now()).toEqual(NOW);
+    const results = await data.savePicks({ 'af-1': { res: 'H' }, 'af-2': { res: 'H' } });
+    expect(results).toEqual([
+      { status: 'saved', fixtureId: 'af-1' },
+      { status: 'locked', fixtureId: 'af-2' },
+    ]);
+  });
+
+  it('closes every match in a matchweek at its deadline, even before its own kick-off', async () => {
+    const data = createSeedDataSource({
+      storage: createMemoryStorage({}),
+      now: () => NOW,
+      fixtureFeed: { ...feed, listFixtures: async () => [{ ...LATER, lockAt: '2026-12-02T14:00:00Z' }] },
+      replyDelayMs: null,
+    });
+    await data.listFixtures();
+    expect(await data.savePicks({ 'af-1': { res: 'H' } })).toEqual([{ status: 'locked', fixtureId: 'af-1' }]);
+  });
+
+  it('can save picks on a fixture opened directly, before the list has loaded', async () => {
+    const data = source();
+    await data.getFixture('af-1');
+    expect(await data.savePicks({ 'af-1': { res: 'A' } })).toEqual([{ status: 'saved', fixtureId: 'af-1' }]);
+  });
+});

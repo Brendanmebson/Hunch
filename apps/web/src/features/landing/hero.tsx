@@ -84,8 +84,27 @@ export const Hero = () => (
         </div>
       ))}
       <div style={enterAfter(0.35)} className={cn(styles.enter, styles.phone)} aria-hidden="true">
+        {/* Left: action button, volume up, volume down. Right: power. */}
+        <SideButton side="left" top="6.2em" height="1.9em" />
+        <SideButton side="left" top="9.4em" height="3.4em" />
+        <SideButton side="left" top="13.4em" height="3.4em" />
+        <SideButton side="right" top="10.4em" height="5.4em" />
         <PhoneScreen />
       </div>
     </div>
   </section>
+);
+
+type SideButtonProps = {
+  readonly side: 'left' | 'right';
+  readonly top: string;
+  readonly height: string;
+};
+
+/** A hardware button on the phone's edge, sized in the phone's em units. */
+const SideButton = ({ side, top, height }: SideButtonProps) => (
+  <span
+    className={cn(styles.sideButton, side === 'left' ? styles.sideButtonLeft : styles.sideButtonRight)}
+    style={{ top, height }}
+  />
 );

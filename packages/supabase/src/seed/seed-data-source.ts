@@ -1,5 +1,23 @@
-import { hashString, picksContradict, seededRandom, simulatePicks, type PlayerPicks } from '@hunch/markets';
 import {
+  hashString,
+  picksContradict,
+  seededRandom,
+  settlePicks,
+  simulatePicks,
+  type PlayerPicks,
+} from '@hunch/markets';
+import {
+  calledItStreak,
+  currentRuns,
+  divisionName,
+  pairOpponents,
+  weeklyShuffle,
+  DIVISION_SIZE,
+  divisionWeek,
+  rankDivision,
+  scoreWeek,
+  type DivisionTier,
+  type WeekScore,
   FREE_PRIVATE_GROUP_LIMIT,
   GIFTS,
   isPickWindowOpen,
@@ -10,10 +28,10 @@ import {
 import type {
   ChatMessage,
   ChatMessageBody,
-  Entitlements,
   Fixture,
   Group,
   GroupInvite,
+  Outcome,
   PickSet,
 } from '@hunch/types';
 import {
@@ -24,6 +42,7 @@ import {
   MAX_SLIP_LINES,
   NotOwnedError,
   YOU,
+  type FixtureFeed,
   type HunchDataSource,
   type OwnMessageBody,
   type SavePicksResult,
@@ -32,7 +51,7 @@ import {
 import type { KeyValueStorage } from '../storage';
 import { BANTER_REPLIES, GIFT_THANKS, makeInviteCode, seedGroupBanter } from './chat';
 import { lagosDate, SEED_OUTCOMES, seedFixtures, SEED_TIME_ZONE } from './fixtures';
-import { SEED_GROUPS, SEED_JOINABLE_GROUPS } from './groups';
+import { GLOBAL_GROUP_ID, SEED_GROUPS, SEED_JOINABLE_GROUPS } from './groups';
 import { SEED_SEASON_LEAGUES, seasonPicksProblem } from './season';
 import { createSeedShop } from './shop';
 import { parseSeedState, SEED_STATE_KEY, type SeedPlayerState } from './state';
@@ -53,6 +72,9 @@ const matchdayNoon = (matchday: Date): Date => {
   const date = new Intl.DateTimeFormat('en-CA', { timeZone: SEED_TIME_ZONE }).format(matchday);
   return new Date(`${date}T12:00:00+01:00`);
 };
+
+/** The demo places the player mid-ladder, so both promotion and relegation are in play. */
+const SEED_DIVISION_TIER: DivisionTier = 2;
 
 /** Stored chat history per group, so local storage can't fill up. */
 const MAX_STORED_MESSAGES = 200;
@@ -78,21 +100,36 @@ export type SeedDataSourceOptions = {
   readonly now?: () => Date;
   /** Demo friends reply to chat after this long. Null turns replies off (tests). */
   readonly replyDelayMs?: number | null;
+  /**
+   * Real fixtures, results and stats. Without it the sample matchday is used.
+   * With it, kick-off locks follow the real clock instead of the demo's noon.
+   */
+  readonly fixtureFeed?: FixtureFeed;
 };
 
 export const createSeedDataSource = ({
   storage,
   now = () => new Date(),
   replyDelayMs = REPLY_DELAY_MS,
+  fixtureFeed,
 }: SeedDataSourceOptions): HunchDataSource => {
   const readState = () => parseSeedState(storage.read(SEED_STATE_KEY));
   const writeState = (change: (state: SeedPlayerState) => SeedPlayerState) =>
     storage.write(SEED_STATE_KEY, JSON.stringify(change(readState())));
 
-  // Fixtures and picks
-  const fixtures = () => seedFixtures(now());
+  // Fixtures and picks. With a feed, the last answers are kept so the synchronous parts (saving picks,
+  // rewards, chat banter) see the same fixtures the screens do.
+  let feedFixtures: readonly Fixture[] = [];
+  const feedOutcomes = new Map<string, Outcome>();
+  const rememberFixture = (fixture: Fixture | null): Fixture | null => {
+    if (fixture) feedFixtures = [...feedFixtures.filter((known) => known.id !== fixture.id), fixture];
+    return fixture;
+  };
+  const fixtures = (): readonly Fixture[] => (fixtureFeed ? feedFixtures : seedFixtures(now()));
   const findFixture = (fixtureId: string) => fixtures().find((fixture) => fixture.id === fixtureId) ?? null;
-  const lockClock = () => matchdayNoon(now());
+  const outcomeOf = (fixtureId: string): Outcome | null =>
+    (fixtureFeed ? feedOutcomes.get(fixtureId) : SEED_OUTCOMES[fixtureId]) ?? null;
+  const lockClock = () => (fixtureFeed ? now() : matchdayNoon(now()));
 
   // Coins
   const balance = () => readState().coinLedger.reduce((sum, delta) => sum + delta, STARTING_COINS);
@@ -110,10 +147,9 @@ export const createSeedDataSource = ({
   const shop = createSeedShop({
     readState,
     writeState,
-    balance,
     today: () => lagosDate(now()),
     fixtures,
-    outcomeOf: (fixtureId) => SEED_OUTCOMES[fixtureId] ?? null,
+    outcomeOf,
     memberGroups,
   });
   const { entitlements } = shop;
@@ -145,7 +181,6 @@ export const createSeedDataSource = ({
     });
     return { status: 'saved', fixtureId };
   };
-
 
   // Chat: an in-memory stand-in for Supabase Realtime.
   const listeners = new Map<string, Set<(message: ChatMessage) => void>>();
@@ -213,9 +248,22 @@ export const createSeedDataSource = ({
 
   return {
     now: lockClock,
-    listFixtures: async () => fixtures(),
-    getFixture: async (fixtureId) => findFixture(fixtureId),
-    getOutcome: async (fixtureId) => SEED_OUTCOMES[fixtureId] ?? null,
+    listFixtures: async () => {
+      if (!fixtureFeed) return fixtures();
+      const listed = await fixtureFeed.listFixtures();
+      // Keep fixtures opened on their own (squads included) that today's list doesn't cover.
+      const listedIds = new Set(listed.map((fixture) => fixture.id));
+      feedFixtures = [...feedFixtures.filter((known) => !listedIds.has(known.id)), ...listed];
+      return listed;
+    },
+    getFixture: async (fixtureId) =>
+      fixtureFeed ? rememberFixture(await fixtureFeed.getFixture(fixtureId)) : findFixture(fixtureId),
+    getOutcome: async (fixtureId) => {
+      if (!fixtureFeed) return outcomeOf(fixtureId);
+      const outcome = await fixtureFeed.getOutcome(fixtureId);
+      if (outcome) feedOutcomes.set(fixtureId, outcome);
+      return outcome;
+    },
     listGroups: async () => memberGroups(),
     getCoinBalance: async () => balance(),
     listGroupPicks: async (groupId, fixtureId) => {
@@ -230,13 +278,15 @@ export const createSeedDataSource = ({
     savePicks: async (slip: Slip) =>
       Object.entries(slip).map(([fixtureId, picks]) => saveOne(fixtureId, picks)),
     getFixtureStats: async (fixtureId) => {
+      if (fixtureFeed) return fixtureFeed.getFixtureStats(fixtureId);
       const fixture = findFixture(fixtureId);
       return fixture ? seedFixtureStats(fixture, fixtures()) : null;
     },
     getDeepStats: async (fixtureId, groupId) => {
       const fixture = findFixture(fixtureId);
       const { isPro, groupProGroupId, deepStatsFixtureIds } = entitlements();
-      if (!fixture || !(isPro || groupProGroupId !== null || deepStatsFixtureIds.includes(fixtureId))) return null;
+      if (!fixture || !(isPro || groupProGroupId !== null || deepStatsFixtureIds.includes(fixtureId)))
+        return null;
       return seedDeepStats(fixture, groupId);
     },
     getEntitlements: async () => entitlements(),
@@ -337,6 +387,106 @@ export const createSeedDataSource = ({
       return message;
     },
     getRewards: shop.getRewards,
+    getGroupRuns: async (groupId) => {
+      const group = memberGroups().find((candidate) => candidate.id === groupId);
+      if (!group) return [];
+      const mine = readState().myPicks;
+      const verdicts = new Map<string, (boolean | null)[]>();
+      const finished = fixtures()
+        .filter((fixture) => fixture.status.kind === 'finished')
+        .toSorted((a, b) => a.kickoffAt.localeCompare(b.kickoffAt));
+      for (const fixture of finished) {
+        const outcome = outcomeOf(fixture.id);
+        if (!outcome) continue;
+        const players = [
+          ...simulatedMembers(group, fixture),
+          { playerName: YOU, picks: mine[fixture.id] ?? {} },
+        ];
+        for (const { playerName, picks } of players) {
+          const settled = settlePicks(fixture, outcome, picks).picks.map((pick) => pick.verdict);
+          verdicts.set(playerName, [...(verdicts.get(playerName) ?? []), ...settled]);
+        }
+      }
+      return [...currentRuns(verdicts)]
+        .map(([playerName, run]) => ({ playerName, run }))
+        .filter((entry) => entry.run > 0)
+        .toSorted((a, b) => b.run - a.run || a.playerName.localeCompare(b.playerName));
+    },
+    getProgress: async () => {
+      const finished = (
+        await Promise.all(
+          fixtures()
+            .filter((fixture) => fixture.status.kind === 'finished')
+            .toSorted((a, b) => a.kickoffAt.localeCompare(b.kickoffAt))
+            .map(async (fixture) => {
+              const outcome = fixtureFeed ? await fixtureFeed.getOutcome(fixture.id) : outcomeOf(fixture.id);
+              return outcome ? [{ fixture, outcome }] : [];
+            }),
+        )
+      ).flat();
+      const global = memberGroups().find((group) => group.id === GLOBAL_GROUP_ID);
+      const mine = readState().myPicks;
+      const everyone = (fixtureId: string): readonly PlayerPicks[] => {
+        const fixture = findFixture(fixtureId);
+        if (!global || !fixture) return [];
+        const picks = mine[fixtureId];
+        const others = simulatedMembers(global, fixture);
+        return picks && Object.keys(picks).length ? [...others, { playerName: YOU, picks }] : others;
+      };
+
+      const week = divisionWeek(now(), SEED_TIME_ZONE);
+      const scores = scoreWeek(finished, everyone);
+      const you: WeekScore = scores.find((score) => score.playerName === YOU) ?? {
+        playerName: YOU,
+        points: 0,
+        right: 0,
+        calledIt: [],
+      };
+      // The division: the player and 19 Global players, the same 19 all week.
+      const rivals = weeklyShuffle(global?.memberNames ?? [], week.start)
+        .slice(0, DIVISION_SIZE - 1)
+        .map(
+          (playerName) =>
+            scores.find((score) => score.playerName === playerName) ?? {
+              playerName,
+              points: 0,
+              right: 0,
+              calledIt: [],
+            },
+        );
+      const verdicts = finished.flatMap(({ fixture, outcome }) =>
+        settlePicks(fixture, outcome, mine[fixture.id] ?? {}).picks.map((pick) => pick.verdict),
+      );
+
+      const rows = rankDivision([you, ...rivals], SEED_DIVISION_TIER);
+      const opponent = pairOpponents(
+        rows.map((row) => row.playerName),
+        week.start,
+      ).get(YOU);
+      const totalOf = (playerName: string | null | undefined) =>
+        rows.find((row) => row.playerName === playerName)?.total ?? 0;
+
+      return {
+        headToHead: { opponent: opponent ?? null, yourTotal: totalOf(YOU), theirTotal: totalOf(opponent) },
+        division: {
+          tier: SEED_DIVISION_TIER,
+          name: divisionName(SEED_DIVISION_TIER),
+          weekStart: week.start,
+          endsAt: week.endsAt,
+          rows: rows.map((row) => ({
+            playerName: row.playerName,
+            rank: row.rank,
+            points: row.points,
+            right: row.right,
+            calledIt: row.calledIt.length,
+            total: row.total,
+            zone: row.zone,
+          })),
+        },
+        streak: calledItStreak(verdicts),
+        calledIt: you.calledIt,
+      };
+    },
     claimReward: shop.claimReward,
     buyItem: shop.buyItem,
     toggleLook: shop.toggleLook,

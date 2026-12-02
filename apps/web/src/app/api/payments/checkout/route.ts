@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { parseCheckoutRequest, priceInKobo } from '@/lib/payments/checkout-request';
 import { initializeTransaction, PaystackError } from '@/lib/payments/paystack-server';
+import { activeSubscription, isPrivateGroupMember, planOf } from '@/lib/payments/server-guards';
 import { appConfig } from '@/lib/config';
 import { createServerSupabase } from '@/lib/supabase/server';
 
@@ -24,24 +25,35 @@ export const POST = async (request: Request) => {
   const supabase = await createServerSupabase(appConfig.supabase);
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return error(401, 'signed_out', 'Sign in to buy.');
+  // Paystack sends receipts and subscription links by email, so a real address is needed.
+  if (!auth.user.email)
+    return error(409, 'email_required', 'Add an email address to your account before paying.');
 
   const checkout = parseCheckoutRequest(await request.json().catch(() => null));
   if (!checkout) return error(400, 'unknown_product', 'That isn’t something Hunch sells.');
 
+  if (
+    checkout.kind === 'group_pro' &&
+    !(await isPrivateGroupMember(supabase, auth.user.id, checkout.groupId))
+  ) {
+    return error(403, 'not_a_member', 'Group Pro is for private groups you’re in.');
+  }
+  const plan = planOf(checkout);
+  if (plan && (await activeSubscription(supabase, auth.user.id, plan))) {
+    return error(409, 'already_subscribed', 'That plan is already on.');
+  }
   const planCode =
-    checkout.kind === 'pro'
+    plan === 'pro'
       ? process.env.PAYSTACK_PLAN_PRO
-      : checkout.kind === 'group_pro'
+      : plan === 'group_pro'
         ? process.env.PAYSTACK_PLAN_GROUP_PRO
         : undefined;
-  if (checkout.kind !== 'coin_pack' && !planCode)
-    return error(503, 'payments_not_configured', 'Paystack plan codes are missing.');
+  if (plan && !planCode) return error(503, 'payments_not_configured', 'Paystack plan codes are missing.');
 
   try {
     const transaction = await initializeTransaction({
       secretKey,
-      // Paystack needs an email. Phone-only players get a stable placeholder tied to their account.
-      email: auth.user.email ?? `${auth.user.id}@players.hunch.invalid`,
+      email: auth.user.email,
       amountKobo: priceInKobo(checkout),
       callbackUrl,
       ...(planCode ? { planCode } : {}),

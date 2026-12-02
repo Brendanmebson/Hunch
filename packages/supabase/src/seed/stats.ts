@@ -19,11 +19,10 @@ const LEAGUE_SIZES: Readonly<Record<string, number>> = {
   'Serie A': 20,
   Bundesliga: 18,
   'Ligue 1': 18,
-  NPFL: 20,
 };
 const FORM_DATES = ['22 Nov', '8 Nov', '1 Nov', '25 Oct', '18 Oct'];
 const MEETING_DATES = ['Apr 2026', 'Dec 2025', 'Mar 2025', 'Oct 2024', 'Feb 2024'];
-const NPFL_FILLERS = ['Plateau Utd', 'Akwa Utd', 'Heartland', 'Lobi Stars', 'Bayelsa Utd'];
+const CUP_FILLERS = ['Plateau Utd', 'Akwa Utd', 'Heartland', 'Lobi Stars', 'Bayelsa Utd'];
 const MATCHES_PLAYED = 13;
 const AWAY_STRENGTH_BOOST = 1.25;
 
@@ -55,13 +54,9 @@ const resultOf = (goalsFor: number, goalsAgainst: number): FormMatch['result'] =
 
 const lastFive = (fixture: Fixture, club: string, fixtures: readonly Fixture[]): FormMatch[] => {
   const random = seededRandom(hashString(`form${club}`));
-  const pool = clubsInLeague(
-    fixture.isCup ? 'NPFL' : fixture.league,
-    [fixture.home.name, fixture.away.name],
-    fixtures,
-  );
+  const pool = clubsInLeague(fixture.league, [fixture.home.name, fixture.away.name], fixtures);
   return FORM_DATES.map((date, index) => {
-    const opponent = pool.length ? (pool[index % pool.length] ?? '') : (NPFL_FILLERS[index] ?? '');
+    const opponent = pool.length ? (pool[index % pool.length] ?? '') : (CUP_FILLERS[index] ?? '');
     const isHome = random() < 0.5;
     const goalsFor = poisson(strengthOf(club, fixtures) * (isHome ? 1.1 : 0.9), random);
     const goalsAgainst = poisson(strengthOf(opponent, fixtures) * (isHome ? 0.8 : 1), random);

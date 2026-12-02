@@ -120,28 +120,6 @@ export const SEED_SEASON_LEAGUES: readonly SeasonLeague[] = [
     'Strasbourg',
     'Toulouse',
   ]),
-  league('NPFL', 4, [
-    'Abia Warriors',
-    'Barau FC',
-    'Bayelsa United',
-    'Bendel Insurance',
-    'El-Kanemi Warriors',
-    'Enyimba',
-    'Ikorodu City',
-    'Kano Pillars',
-    'Katsina United',
-    'Kun Khalifa',
-    'Kwara United',
-    'Nasarawa United',
-    'Niger Tornadoes',
-    'Plateau United',
-    'Rangers Int.',
-    'Remo Stars',
-    'Rivers United',
-    'Shooting Stars',
-    'Warri Wolves',
-    'Wikki Tourists',
-  ]),
 ];
 
 export const EMPTY_SEASON_PICKS: SeasonPicks = {

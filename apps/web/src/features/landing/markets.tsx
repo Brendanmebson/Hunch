@@ -1,7 +1,49 @@
+import { FlagTriangleRight, Goal, Star } from 'lucide-react';
 import Image from 'next/image';
-import { MARKETS_SECTION } from './content';
+import { Crest } from '@/components/crest';
+import { MARKETS_SECTION, type PickPart } from './content';
 import { Reveal } from './reveal';
 import { SectionHeading } from './section-heading';
+
+type PickIconName = Extract<PickPart, { kind: 'icon' }>['icon'];
+
+const PickIcon = ({ icon }: { readonly icon: PickIconName }) => {
+  switch (icon) {
+    case 'goal':
+      return <Goal className="size-7 sm:size-9" strokeWidth={2.5} />;
+    case 'corner':
+      return <FlagTriangleRight className="size-7 sm:size-9" strokeWidth={2.5} />;
+    case 'header':
+      return <Star className="size-7 sm:size-9" strokeWidth={2.5} />;
+    case 'red-card':
+      return (
+        <span className="block h-7 w-5 rotate-6 sm:h-9 sm:w-6 rounded-[3px] bg-[#d7263d] shadow-[0_1px_0_rgb(0_0_0/0.25)]" />
+      );
+  }
+};
+
+const PickPiece = ({ part }: { readonly part: PickPart }) => {
+  switch (part.kind) {
+    case 'club':
+      return <Crest teamName={part.name} colour={part.colour} className="size-7 sm:size-9" />;
+    case 'face':
+      return (
+        <span className="relative block size-7 shrink-0 sm:size-9 overflow-hidden rounded-full bg-chalk">
+          <Image src={part.src} alt="" fill sizes="36px" className="object-cover object-top" />
+        </span>
+      );
+    case 'icon':
+      return <PickIcon icon={part.icon} />;
+    case 'big':
+      return (
+        <span className="font-hero text-2xl leading-none sm:text-4xl font-black tracking-tight tabular-nums italic">
+          {part.text}
+        </span>
+      );
+    case 'word':
+      return <span className="text-sm leading-none font-extrabold uppercase sm:text-base">{part.text}</span>;
+  }
+};
 
 /** The market categories from the markets engine, each with a sample pick, beside a match photo. */
 export const Markets = () => (
@@ -34,8 +76,14 @@ export const Markets = () => (
             className="flex h-full flex-col justify-between gap-6 rounded-lg bg-chalk/[0.08] p-3 ring-1 ring-chalk/12 sm:p-4"
           >
             <span className="font-hero text-title font-extrabold uppercase italic">{category.name}</span>
-            <span className="w-fit max-w-full truncate rounded-md bg-referee px-2.5 py-1 text-caption font-semibold text-referee-ink">
-              {category.example}
+            <span
+              role="img"
+              aria-label={category.example}
+              className="flex w-full items-center gap-1.5 rounded-md bg-referee px-2 py-2 sm:gap-2.5 sm:px-3 sm:py-3 text-referee-ink"
+            >
+              {category.pick.map((part, partIndex) => (
+                <PickPiece key={partIndex} part={part} />
+              ))}
             </span>
           </Reveal>
         </li>

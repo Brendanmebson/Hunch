@@ -1,5 +1,5 @@
 import type { PlayerPicks } from '@hunch/markets';
-import type { RewardRow } from '@hunch/scoring';
+import type { CalledIt, CalledItStreak, DivisionTier, DivisionZone, RewardRow } from '@hunch/scoring';
 import type {
   ChatMessage,
   ChatMessageBody,
@@ -112,6 +112,10 @@ export type HunchDataSource = {
 
   /** Ways to earn coins and where each stands. The server works out every amount. */
   readonly getRewards: () => Promise<Rewards>;
+  /** This week's division, called-it streak and called-it picks. */
+  readonly getProgress: () => Promise<PlayerProgress>;
+  /** Current runs of right picks for a group's members, longest first. */
+  readonly getGroupRuns: (groupId: string) => Promise<readonly PlayerRun[]>;
   /** Pays a reward that is available. Returns the coins paid. */
   readonly claimReward: (rewardId: string) => Promise<number>;
   /** Buys a shop item with coins. Group perks need the private group they're for. */
@@ -120,6 +124,18 @@ export type HunchDataSource = {
   readonly toggleLook: (itemId: string) => Promise<void>;
   /** Completes a purchase straight away. Demo mode only: real payments are confirmed by the Paystack webhook. */
   readonly applyDemoPurchase: (purchase: DemoPurchase) => Promise<void>;
+};
+
+/**
+ * Where fixtures, results and match stats come from when they're real: the
+ * football data API, through the web app's server routes. Picks, groups and
+ * coins keep coming from the data source itself.
+ */
+export type FixtureFeed = {
+  readonly listFixtures: () => Promise<readonly Fixture[]>;
+  readonly getFixture: (fixtureId: string) => Promise<Fixture | null>;
+  readonly getOutcome: (fixtureId: string) => Promise<Outcome | null>;
+  readonly getFixtureStats: (fixtureId: string) => Promise<FixtureStats | null>;
 };
 
 export const YOU = 'You';
@@ -133,6 +149,43 @@ export type DemoPurchase =
   | { readonly kind: 'cancel_group_pro' };
 
 export type Rewards = { readonly rows: readonly RewardRow[]; readonly streakDays: number };
+
+/** One player's line in a division. Counts only: nobody sees anyone else's picks. */
+export type DivisionStanding = {
+  readonly playerName: string;
+  readonly rank: number;
+  readonly points: number;
+  readonly right: number;
+  readonly calledIt: number;
+  /** Points plus the called-it bonus: what the division is ranked on. */
+  readonly total: number;
+  readonly zone: DivisionZone;
+};
+
+/** The player's week: their division, their run of right picks, and the picks they called. */
+export type PlayerProgress = {
+  readonly division: {
+    readonly tier: DivisionTier;
+    readonly name: string;
+    /** Monday the week started, YYYY-MM-DD. */
+    readonly weekStart: string;
+    /** When promotion and relegation happen, ISO. */
+    readonly endsAt: string;
+    readonly rows: readonly DivisionStanding[];
+  };
+  readonly streak: CalledItStreak;
+  readonly calledIt: readonly CalledIt[];
+  /** This week's head-to-head: one opponent from the division, decided on weekly totals. */
+  readonly headToHead: {
+    /** Null when the division has an odd number of players and you drew the bye. */
+    readonly opponent: string | null;
+    readonly yourTotal: number;
+    readonly theirTotal: number;
+  };
+};
+
+/** A group member's current run of right picks. Counts only, like the division. */
+export type PlayerRun = { readonly playerName: string; readonly run: number };
 
 /** Raised when a shop action isn't allowed: already owned, wrong group, reward not ready. */
 export class ShopRuleError extends Error {

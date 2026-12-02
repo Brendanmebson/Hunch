@@ -16,15 +16,19 @@ export const ProTag = ({ className }: { readonly className?: string }) => (
 );
 
 /** A player's name. The signed-in player's shows their name colour and PRO tag. */
-export const PlayerName = ({ name }: { readonly name: string }) => {
+type PlayerNameProps = {
+  readonly name: string;
+  /** On an always-dark band (the pitch-green headers), use the light shade of the name colour. */
+  readonly onDark?: boolean;
+};
+
+export const PlayerName = ({ name, onDark = false }: PlayerNameProps) => {
   const looks = useLooks();
   if (name !== YOU) return <>{name}</>;
+  const colour = onDark ? looks.nameColourOnDark : looks.nameColour;
   return (
     <>
-      <span
-        className={looks.nameColour ? 'font-bold' : undefined}
-        style={looks.nameColour ? { color: looks.nameColour } : undefined}
-      >
+      <span className={colour ? 'font-bold' : undefined} style={colour ? { color: colour } : undefined}>
         {name}
       </span>
       {looks.hasPro ? <ProTag /> : null}

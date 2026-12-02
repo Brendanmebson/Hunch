@@ -1,29 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { safeNextPath } from './next-path';
-import { formatPhoneNumber, isCompleteCode, parsePhoneNumber } from './phone';
+import { isCompleteCode, parseEmail, parseUsername } from './credentials';
 
-describe('parsePhoneNumber', () => {
+describe('parseEmail', () => {
   it.each([
-    ['0803 123 4567', '+2348031234567'],
-    ['08031234567', '+2348031234567'],
-    ['+234 803 123 4567', '+2348031234567'],
-    ['2348031234567', '+2348031234567'],
-    ['00234-803-123-4567', '+2348031234567'],
-    ['(0803) 123-4567', '+2348031234567'],
-    ['+44 7700 900123', '+447700900123'],
-  ])('reads %s as %s', (input, e164) => {
-    expect(parsePhoneNumber(input)).toEqual({ kind: 'valid', e164 });
+    ['ada@example.com', 'ada@example.com'],
+    ['  Ada.Obi@Example.COM ', 'ada.obi@example.com'],
+    ['tunde+hunch@mail.co.uk', 'tunde+hunch@mail.co.uk'],
+  ])('reads %j as %s', (input, value) => {
+    expect(parseEmail(input)).toEqual({ kind: 'valid', value });
   });
 
-  it.each(['', '   ', '0803', 'call me', '+0 123 456 789', '0803123456789012'])('rejects %j', (input) => {
-    expect(parsePhoneNumber(input).kind).toBe('invalid');
-  });
+  it.each(['', '   ', 'ada', 'ada@', '@example.com', 'ada@example', 'ada obi@example.com'])(
+    'rejects %j',
+    (input) => {
+      expect(parseEmail(input).kind).toBe('invalid');
+    },
+  );
 });
 
-describe('formatPhoneNumber', () => {
-  it('groups Nigerian numbers and leaves others alone', () => {
-    expect(formatPhoneNumber('+2348031234567')).toBe('+234 803 123 4567');
-    expect(formatPhoneNumber('+447700900123')).toBe('+447700900123');
+describe('parseUsername', () => {
+  it.each([
+    ['naija_caller', 'naija_caller'],
+    ['@Brendan', 'brendan'],
+    ['  ada99 ', 'ada99'],
+  ])('reads %j as %s', (input, value) => {
+    expect(parseUsername(input)).toEqual({ kind: 'valid', value });
+  });
+
+  it.each(['', '@', 'ab', 'a'.repeat(21), 'ada obi', 'ada-obi', 'adé'])('rejects %j', (input) => {
+    expect(parseUsername(input).kind).toBe('invalid');
   });
 });
 
@@ -38,7 +44,7 @@ describe('isCompleteCode', () => {
 describe('safeNextPath', () => {
   it.each([
     ['/match/che-avl', '/match/che-avl'],
-    ['/today?league=NPFL', '/today?league=NPFL'],
+    ['/today?league=Serie%20A', '/today?league=Serie%20A'],
     [null, '/today'],
     ['', '/today'],
     ['https://evil.example', '/today'],

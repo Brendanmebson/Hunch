@@ -3,6 +3,7 @@
 import type { Badge, RewardRow, ShopItem } from '@hunch/scoring';
 import { useId, type ReactNode } from 'react';
 import { CoinIcon } from '@/components/coin-icon';
+import { BadgeMedal, ItemArt } from '@/components/shop-art';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 
@@ -34,10 +35,21 @@ export const PriceLabel = ({ price }: { readonly price: number }) => (
   </>
 );
 
-/** A small picture of what a look does, drawn with the look itself. */
-const LookPreview = ({ item }: { readonly item: ShopItem }) => {
-  if (item.category !== 'look') return null;
-  const base = 'grid h-10 place-items-center rounded-lg text-small font-bold';
+/** A tile for an item's picture: the same height whether it's a drawing or a look preview. */
+export const ArtTile = ({ children }: { readonly children: ReactNode }) => (
+  <div className="grid h-16 place-items-center rounded-lg bg-soft">{children}</div>
+);
+
+/** A small picture of what a look does, drawn with the look itself; everything else has its own drawing. */
+const ItemPicture = ({ item }: { readonly item: ShopItem }) => {
+  if (item.category !== 'look') {
+    return (
+      <ArtTile>
+        <ItemArt id={item.id} />
+      </ArtTile>
+    );
+  }
+  const base = 'grid h-16 place-items-center rounded-lg text-small font-bold';
   switch (item.slot) {
     case 'frame':
       return (
@@ -57,7 +69,10 @@ const LookPreview = ({ item }: { readonly item: ShopItem }) => {
       );
     case 'name':
       return (
-        <div className={cn(base, 'bg-soft text-title')} style={{ color: item.value }}>
+        <div
+          className={cn(base, 'bg-soft text-title')}
+          style={{ color: `light-dark(${item.value}, ${item.onDark ?? item.value})` }}
+        >
           You
         </div>
       );
@@ -71,7 +86,7 @@ const LookPreview = ({ item }: { readonly item: ShopItem }) => {
       return (
         <div className={cn(base, 'bg-soft')}>
           <span
-            className="grid size-8.5 place-items-center rounded-full font-display text-micro text-white"
+            className="grid size-8.5 place-items-center rounded-full font-display text-micro text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.7)]"
             style={{ background: 'repeating-linear-gradient(90deg,#c8102e 0 5px,#e58594 5px 10px)' }}
           >
             LIV
@@ -91,7 +106,7 @@ type ItemCardProps = {
 
 export const ItemCard = ({ item, detail, action }: ItemCardProps) => (
   <article className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3.5">
-    <LookPreview item={item} />
+    <ItemPicture item={item} />
     <h3 className="font-display text-title font-bold">{item.name}</h3>
     <p className="text-small text-mute">{item.description}</p>
     {detail ? <p className="text-small text-mute">{detail}</p> : null}
@@ -151,13 +166,16 @@ export const BadgeList = ({ badges }: { readonly badges: readonly Badge[] }) => 
       <li
         key={badge.id}
         className={cn(
-          'rounded-lg border px-3 py-2 text-small',
+          'flex items-center gap-2.5 rounded-lg border py-2 pr-3.5 pl-2 text-small',
           badge.isEarned ? 'border-referee bg-referee/20 font-bold' : 'border-line bg-surface',
         )}
       >
-        {badge.title}
-        <span className="block text-caption font-normal text-mute">
-          {badge.isEarned ? 'Earned' : `${badge.goal} · ${badge.progress}/${badge.target}`}
+        <BadgeMedal badgeId={badge.id} isEarned={badge.isEarned} className="size-10" />
+        <span>
+          {badge.title}
+          <span className="block text-caption font-normal text-mute">
+            {badge.isEarned ? 'Earned' : `${badge.goal} · ${badge.progress}/${badge.target}`}
+          </span>
         </span>
       </li>
     ))}

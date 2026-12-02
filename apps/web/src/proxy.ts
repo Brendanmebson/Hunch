@@ -66,7 +66,10 @@ export const proxy = async (request: NextRequest) => {
 export const config = {
   matcher: [
     '/login',
+    '/welcome',
     '/today/:path*',
+    '/home/:path*',
+    '/leagues/:path*',
     '/match/:path*',
     '/season/:path*',
     '/chat/:path*',

@@ -11,7 +11,21 @@ export type Team = {
   readonly name: string;
   /** Kit colour as #rrggbb, used for crests and the result split bar. */
   readonly colour: string;
+  /** Crest image from the football data feed. Seed teams use the files in public/crests. */
+  readonly logoUrl?: string;
 };
+
+/** A real player filling one of the six squad slots in player markets. */
+export type SquadPlayer = {
+  readonly id: string;
+  readonly name: string;
+  /** Shirt number, when the feed knows it. */
+  readonly shirt: string | null;
+  readonly photoUrl: string | null;
+};
+
+/** Six players per side, in squad-slot order (0–5). Missing on seed fixtures, which show shirt numbers. */
+export type Squads = { readonly home: readonly SquadPlayer[]; readonly away: readonly SquadPlayer[] };
 
 export type FixtureStatus =
   | { readonly kind: 'scheduled' }
@@ -29,20 +43,29 @@ export type Fixture = {
   readonly awayRate: number;
   readonly isCup: boolean;
   readonly status: FixtureStatus;
+  /**
+   * When picks close, if not at this match's own kick-off. Live-feed matches all
+   * close at their matchweek's first kick-off, so the whole block has one deadline.
+   */
+  readonly lockAt?: string;
+  /** Who the player-market slots are. Only set by the live feed, on a single fixture. */
+  readonly squads?: Squads;
 };
 
 export type Goal = {
   readonly side: Side;
   readonly minute: number;
-  readonly scorer: PlayerKey;
+  /** Null when the scorer isn't one of the six players offered (or it was an own goal). */
+  readonly scorer: PlayerKey | null;
   readonly assist: PlayerKey | null;
 };
 
 export type CornerRecord = {
   readonly home: number;
   readonly away: number;
-  readonly first: Side | 'N';
-  readonly raceToFive: Side | 'N';
+  /** Missing when the feed only knows totals; markets that need it can't settle. */
+  readonly first?: Side | 'N';
+  readonly raceToFive?: Side | 'N';
 };
 
 export type CardRecord = { readonly yellow: number; readonly red: number };
@@ -119,4 +142,41 @@ export type DeepStats = {
   readonly yourHitRate: number;
   /** Matches over 2.5 goals in each club's last 10. */
   readonly over25InLast10: readonly [number, number];
+};
+
+/** One club's line in a real league's table. Form is oldest first, newest last. */
+export type LeagueTableRow = {
+  readonly position: number;
+  readonly club: string;
+  readonly crestUrl: string | null;
+  readonly played: number;
+  readonly won: number;
+  readonly drawn: number;
+  readonly lost: number;
+  readonly goalsFor: number;
+  readonly goalsAgainst: number;
+  readonly goalDifference: number;
+  readonly points: number;
+  readonly form: readonly FormResult[];
+};
+
+/** How the league's finished matches have gone this season. Shares are 0–1. */
+export type LeagueNumbers = {
+  readonly matches: number;
+  readonly goalsPerMatch: number;
+  readonly homeWinShare: number;
+  readonly drawShare: number;
+  readonly awayWinShare: number;
+  readonly bothScoredShare: number;
+  readonly over25Share: number;
+};
+
+export type LeagueTable = {
+  readonly leagueId: number;
+  readonly league: string;
+  /** The year the season started. */
+  readonly season: number;
+  readonly rows: readonly LeagueTableRow[];
+  /** Null until the season has finished matches. */
+  readonly numbers: LeagueNumbers | null;
 };

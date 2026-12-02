@@ -1,13 +1,22 @@
-export type SignInMethod = 'phone' | 'google';
+export type SignInMethod = 'email' | 'google';
 
 export type HunchSession = {
   readonly userId: string;
   readonly displayName: string;
   readonly method: SignInMethod;
-  readonly phone: string | null;
+  readonly email: string | null;
+  /** Null until the player picks one, straight after their first sign-in. */
+  readonly username: string | null;
 };
 
-export type AuthFailure = 'invalid_code' | 'expired_code' | 'rate_limited' | 'network' | 'unknown';
+export type AuthFailure =
+  | 'invalid_code'
+  | 'expired_code'
+  | 'rate_limited'
+  | 'username_taken'
+  | 'invalid_username'
+  | 'network'
+  | 'unknown';
 
 /** A sign-in failure with a reason the screen can explain. */
 export class AuthError extends Error {
@@ -22,11 +31,13 @@ export class AuthError extends Error {
 
 export type AuthService = {
   readonly getSession: () => Promise<HunchSession | null>;
-  /** Texts a one-time code to an E.164 number. */
-  readonly sendPhoneCode: (phone: string) => Promise<void>;
-  readonly verifyPhoneCode: (phone: string, code: string) => Promise<HunchSession>;
+  /** Emails a one-time code. New addresses get an account. */
+  readonly sendEmailCode: (email: string) => Promise<void>;
+  readonly verifyEmailCode: (email: string, code: string) => Promise<HunchSession>;
   /** Starts Google sign-in. With Supabase the browser leaves the page and comes back to `next`. */
   readonly signInWithGoogle: (next: string) => Promise<HunchSession | 'redirecting'>;
+  /** Saves the signed-in player's username. Throws username_taken or invalid_username. */
+  readonly setUsername: (username: string) => Promise<HunchSession>;
   readonly signOut: () => Promise<void>;
 };
 

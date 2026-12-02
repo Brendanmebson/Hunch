@@ -12,7 +12,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { formatPhoneNumber } from '@/features/auth/phone';
 import { PlayerAvatar } from '@/features/looks/player-avatar';
 import { getAuthService } from '@/features/auth/get-auth-service';
 import { queryKeys } from '@/lib/data/queries';
@@ -49,11 +48,9 @@ export const AccountMenu = () => {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel className="text-small text-ink">
-          {name}
-          {session?.phone ? (
-            <span className="block text-caption font-normal text-mute">
-              {formatPhoneNumber(session.phone)}
-            </span>
+          {session?.username ? `@${session.username}` : name}
+          {session?.email ? (
+            <span className="block text-caption font-normal break-all text-mute">{session.email}</span>
           ) : null}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

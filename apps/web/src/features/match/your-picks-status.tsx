@@ -4,7 +4,7 @@ import { picksContradict, settlePicks } from '@hunch/markets';
 import type { Fixture, Outcome, PickSet } from '@hunch/types';
 import { useSlipStore } from '@/features/slip/slip-store';
 import { cn } from '@/lib/cn';
-import { plural } from '@/lib/format';
+import { formatKickoff, plural } from '@/lib/format';
 
 type YourPicksStatusProps = {
   readonly fixture: Fixture;
@@ -30,7 +30,9 @@ export const YourPicksStatus = ({ fixture, isLocked, outcome, saved }: YourPicks
   if (isLocked)
     return (
       <p className="mb-3 inline-block rounded-md bg-soft px-2.5 py-1.5 text-small text-mute">
-        Picks closed at kick-off.
+        {fixture.lockAt && fixture.lockAt !== fixture.kickoffAt
+          ? `Picks for this matchweek closed at ${formatKickoff(fixture.lockAt)}, the first kick-off.`
+          : 'Picks closed at kick-off.'}
       </p>
     );
 

@@ -1,0 +1,18 @@
+// Everything the Edge Functions use from the shared packages. Bundled for Deno by
+// scripts/bundle-functions.mjs into hunch.bundle.js, so settlement on the server
+// runs exactly the same markets engine and rules as the app.
+export { buildGroupCall, marketsFor, picksContradict, settlePicks } from '@hunch/markets';
+export { COIN_PACKS, isPickWindowOpen, isUpset, PLANS } from '@hunch/scoring';
+export {
+  cacheKeyPrefix,
+  createApiFootballClient,
+  createFootballDataClient,
+  createFootballFeed,
+  createFootballSaver,
+  createTtlCache,
+  currentSeason,
+  HUNCH_LEAGUES,
+  prefixedStore,
+  toHunchTeamId,
+  withRecording,
+} from '@hunch/football-api';

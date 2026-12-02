@@ -50,7 +50,7 @@ describe('season picks', () => {
       now: () => new Date('2027-02-01T00:00:00Z'),
       replyDelayMs: null,
     });
-    expect(await late.saveSeasonPicks('NPFL', EMPTY_SEASON_PICKS)).toEqual({ status: 'closed' });
+    expect(await late.saveSeasonPicks('Ligue 1', EMPTY_SEASON_PICKS)).toEqual({ status: 'closed' });
   });
 });
 

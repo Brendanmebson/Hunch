@@ -160,20 +160,56 @@ export const SAMPLE_FIXTURES: readonly SampleFixture[] = [
   },
 ];
 
+/**
+ * A sample pick drawn the way the app shows it: club crests, player photos and icons
+ * in place of names, with the line or score set big.
+ */
+export type PickPart =
+  | { readonly kind: 'club'; readonly name: string; readonly colour: string }
+  | { readonly kind: 'face'; readonly name: string; readonly src: string }
+  | { readonly kind: 'icon'; readonly icon: 'goal' | 'corner' | 'red-card' | 'header' }
+  | { readonly kind: 'big'; readonly text: string }
+  | { readonly kind: 'word'; readonly text: string };
+
+const CLUB_COLOURS = { Liverpool: '#c8102e', 'Man City': '#6cabdd' } as const;
+/** Player photos from API-Football, the same feed the app's player markets use. */
+const PLAYER_PHOTOS = {
+  Salah: 'https://media.api-sports.io/football/players/306.png',
+  Haaland: 'https://media.api-sports.io/football/players/1100.png',
+} as const;
+
+const club = (name: keyof typeof CLUB_COLOURS): PickPart => ({
+  kind: 'club',
+  name,
+  colour: CLUB_COLOURS[name],
+});
+const face = (name: keyof typeof PLAYER_PHOTOS): PickPart => ({
+  kind: 'face',
+  name,
+  src: PLAYER_PHOTOS[name],
+});
+const icon = (name: Extract<PickPart, { kind: 'icon' }>['icon']): PickPart => ({ kind: 'icon', icon: name });
+const big = (text: string): PickPart => ({ kind: 'big', text });
+const word = (text: string): PickPart => ({ kind: 'word', text });
+
 export const MARKETS_SECTION = {
   title: 'Every market, not just the result',
   body: 'Hundreds of calls on a single match. Pick one or pick twenty. Hunch blocks picks that contradict each other, so a 2–1 can never sit next to "no goal".',
   categories: [
-    { name: 'Result', example: 'Liverpool win' },
-    { name: 'Goals', example: 'Over 2.5' },
-    { name: 'Score', example: '2–1' },
-    { name: 'Handicap', example: 'Man City +1' },
-    { name: 'Combos', example: 'Liverpool & GG' },
-    { name: 'Goalscorer', example: 'Salah anytime' },
-    { name: 'Players', example: 'Haaland 2+ shots' },
-    { name: 'Corners', example: 'Over 9.5' },
-    { name: 'Cards', example: 'Red card shown' },
-    { name: 'Specials', example: 'Header goal' },
+    { name: 'Result', example: 'Liverpool win', pick: [club('Liverpool'), word('Win')] },
+    { name: 'Goals', example: 'Over 2.5 goals', pick: [icon('goal'), word('Over'), big('2.5')] },
+    {
+      name: 'Score',
+      example: 'Liverpool 2–1 Man City',
+      pick: [club('Liverpool'), big('2–1'), club('Man City')],
+    },
+    { name: 'Handicap', example: 'Man City +1', pick: [club('Man City'), big('+1')] },
+    { name: 'Combos', example: 'Liverpool & GG', pick: [club('Liverpool'), word('&'), big('GG')] },
+    { name: 'Goalscorer', example: 'Salah anytime', pick: [face('Salah'), word('Anytime')] },
+    { name: 'Players', example: 'Haaland 2+ shots', pick: [face('Haaland'), big('2+'), word('Shots')] },
+    { name: 'Corners', example: 'Over 9.5 corners', pick: [icon('corner'), word('Over'), big('9.5')] },
+    { name: 'Cards', example: 'Red card shown', pick: [icon('red-card'), word('Red')] },
+    { name: 'Specials', example: 'Header goal', pick: [icon('header'), word('Header goal')] },
   ],
 } as const;
 

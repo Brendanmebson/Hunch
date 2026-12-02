@@ -4,8 +4,10 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import { useGroupCalls } from '@/features/calls/use-group-calls';
 import { cn } from '@/lib/cn';
+import { useDataSource } from '@/lib/data/data-source-context';
 import { useFixturesQuery, useMyPicksQuery } from '@/lib/data/queries';
-import { formatMatchday, plural } from '@/lib/format';
+import { formatKickoff, formatMatchdays, plural, watDate } from '@/lib/format';
+import { useNow } from '@/lib/use-now';
 import { useActiveGroup } from '@/stores/active-group-store';
 import { FeaturedCall } from './featured-call';
 import { FixtureCard } from './fixture-card';
@@ -55,6 +57,11 @@ export const TodayScreen = () => {
   useEffect(() => rememberTodayQuery(query), [query]);
 
   const firstKickoff = fixtures?.[0]?.kickoffAt;
+  const lastKickoff = fixtures?.at(-1)?.kickoffAt;
+  // Live-feed matchweeks share one deadline; seed matches have none and lock one by one.
+  const deadline = fixtures?.find((fixture) => fixture.lockAt)?.lockAt;
+  const now = useNow(useDataSource().now);
+  const isMatchweek = Boolean(firstKickoff && lastKickoff && watDate(firstKickoff) !== watDate(lastKickoff));
 
   return (
     <>
@@ -62,17 +69,24 @@ export const TodayScreen = () => {
         <div className="mx-auto grid max-w-[1180px] items-center gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
           <div>
             <h1 className="font-hero text-page leading-none font-extrabold tracking-[-0.015em] italic">
-              Today’s calls
+              {isMatchweek ? 'This week’s calls' : 'Today’s calls'}
             </h1>
             <p className="mt-3 opacity-85">
               {[
-                firstKickoff ? formatMatchday(firstKickoff) : null,
+                firstKickoff && lastKickoff ? formatMatchdays(firstKickoff, lastKickoff) : null,
                 group?.name,
                 today ? plural(today.matchCount, 'match', 'matches') : null,
               ]
                 .filter(Boolean)
                 .join(' · ')}
             </p>
+            {deadline ? (
+              <p className="mt-3 inline-block rounded-md bg-white/10 px-2.5 py-1.5 font-semibold">
+                {now.getTime() < Date.parse(deadline)
+                  ? `Picks close ${formatKickoff(deadline)}`
+                  : 'Picks are closed for this matchweek'}
+              </p>
+            ) : null}
             <p className="mt-2 max-w-[46ch] opacity-85">
               Pick as many markets as you like on any match. No odds, no stakes: just what your people think
               will happen.

@@ -7,9 +7,12 @@ describe('isTabActive', () => {
   it.each([
     ['/today', 'Today'],
     ['/match/che-avl', 'Today'],
-    ['/group/CHU-3MD', 'Groups'],
-    ['/groups', 'Groups'],
-    ['/table', 'Table'],
+    ['/home', 'Home'],
+    ['/group/CHU-3MD', 'Home'],
+    ['/groups', 'Home'],
+    ['/table', 'Home'],
+    ['/leagues', 'Leagues'],
+    ['/season', 'Season'],
     ['/shop', null],
     ['/todayish', null],
   ])('%s → %s', (pathname, label) => {

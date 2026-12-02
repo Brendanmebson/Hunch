@@ -13,7 +13,8 @@
   },
   "dependencies": {
     "@hunch/markets": "workspace:*",
+    "@hunch/scoring": "workspace:*",
     "@hunch/types": "workspace:*",
-    "@hunch/scoring": "workspace:*"
+    "@supabase/supabase-js": "^2.120.0"
   }
 }

@@ -1,12 +1,12 @@
 import { createServerClient } from '@supabase/ssr';
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
-import type { SupabaseConnection } from '@hunch/supabase';
+import { HUNCH_DB_SCHEMA, type HunchSupabaseClient, type SupabaseConnection } from '@hunch/supabase';
 
 /** A Supabase client for route handlers and server components, reading the session cookies. */
-export const createServerSupabase = async (connection: SupabaseConnection): Promise<SupabaseClient> => {
+export const createServerSupabase = async (connection: SupabaseConnection): Promise<HunchSupabaseClient> => {
   const cookieStore = await cookies();
   return createServerClient(connection.url, connection.publishableKey, {
+    db: { schema: HUNCH_DB_SCHEMA },
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (cookiesToSet) => {

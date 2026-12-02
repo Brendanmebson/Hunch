@@ -14,12 +14,24 @@ export const PLANS = {
   pro: {
     name: 'Hunch Pro',
     priceNaira: 1500,
-    perks: ['600 coins every month', 'Deep stats on every match', 'Your call accuracy history', 'Unlimited private groups', 'No ads', 'PRO tag on your name'],
+    perks: [
+      '600 coins every month',
+      'Deep stats on every match',
+      'Your call accuracy history',
+      'Unlimited private groups',
+      'No ads',
+      'PRO tag on your name',
+    ],
   },
   groupPro: {
     name: 'Group Pro',
     priceNaira: 4000,
-    perks: ['Pro for everyone in one private group', 'All four group perks for that group', '600 coins a month for you', 'Season-long group league with custom scoring'],
+    perks: [
+      'Pro for everyone in one private group',
+      'All four group perks for that group',
+      '600 coins a month for you',
+      'Season-long group league with custom scoring',
+    ],
   },
 } as const;
 
@@ -39,10 +51,34 @@ export type Badge = {
 };
 
 const BADGE_RULES = [
-  { id: 'first-slip', title: 'First slip', goal: 'Save picks on a match', target: 1, measure: (input: BadgeInput) => input.matchesPicked },
-  { id: 'regular', title: 'Regular', goal: 'Pick on 5 matches', target: 5, measure: (input: BadgeInput) => input.matchesPicked },
-  { id: 'on-a-run', title: 'On a run', goal: 'Reach a 3-day check-in streak', target: 3, measure: (input: BadgeInput) => input.streakDays },
-  { id: 'collector', title: 'Collector', goal: 'Own 5 shop items', target: 5, measure: (input: BadgeInput) => input.itemsOwned },
+  {
+    id: 'first-slip',
+    title: 'First slip',
+    goal: 'Save picks on a match',
+    target: 1,
+    measure: (input: BadgeInput) => input.matchesPicked,
+  },
+  {
+    id: 'regular',
+    title: 'Regular',
+    goal: 'Pick on 5 matches',
+    target: 5,
+    measure: (input: BadgeInput) => input.matchesPicked,
+  },
+  {
+    id: 'on-a-run',
+    title: 'On a run',
+    goal: 'Reach a 3-day check-in streak',
+    target: 3,
+    measure: (input: BadgeInput) => input.streakDays,
+  },
+  {
+    id: 'collector',
+    title: 'Collector',
+    goal: 'Own 5 shop items',
+    target: 5,
+    measure: (input: BadgeInput) => input.itemsOwned,
+  },
 ] as const;
 
 export const badgesFor = (input: BadgeInput): Badge[] =>
@@ -76,7 +112,11 @@ export type RewardInput = {
   readonly streakDays: number;
   readonly claimedIds: readonly string[];
   /** Finished matches the player picked on, with how many picks came in. */
-  readonly settledMatches: readonly { readonly fixtureId: string; readonly title: string; readonly rightPicks: number }[];
+  readonly settledMatches: readonly {
+    readonly fixtureId: string;
+    readonly title: string;
+    readonly rightPicks: number;
+  }[];
 };
 
 const statusOf = (id: string, canClaim: boolean, claimedIds: readonly string[]): RewardStatus =>
@@ -86,7 +126,12 @@ const statusOf = (id: string, canClaim: boolean, claimedIds: readonly string[]):
  * Ways to earn coins, in the prototype's order. Rewards are for taking part:
  * they never depend on staking anything, and coins never turn back into money.
  */
-export const rewardRows = ({ checkedInToday, streakDays, claimedIds, settledMatches }: RewardInput): RewardRow[] => [
+export const rewardRows = ({
+  checkedInToday,
+  streakDays,
+  claimedIds,
+  settledMatches,
+}: RewardInput): RewardRow[] => [
   {
     id: 'check-in',
     title: 'Daily check-in',
@@ -142,7 +187,8 @@ export const nextStreak = (input: {
   readonly shields: number;
 }): { readonly streakDays: number; readonly usedShield: boolean } => {
   const { streakDays, daysSinceLastCheckIn, shields } = input;
-  if (daysSinceLastCheckIn === null || daysSinceLastCheckIn <= 1) return { streakDays: streakDays + 1, usedShield: false };
+  if (daysSinceLastCheckIn === null || daysSinceLastCheckIn <= 1)
+    return { streakDays: streakDays + 1, usedShield: false };
   if (shields > 0) return { streakDays: streakDays + 1, usedShield: true };
   return { streakDays: 1, usedShield: false };
 };

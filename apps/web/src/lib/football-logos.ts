@@ -60,7 +60,6 @@ export const LEAGUE_LOGOS = {
   MLS: '/leagues/mls.png',
   Brasileirão: '/leagues/brasileirao.png',
   'Liga MX': '/leagues/liga-mx.png',
-  NPFL: '/leagues/npfl.png',
   'Federation Cup': '/leagues/federation-cup.png',
 } as const;
 

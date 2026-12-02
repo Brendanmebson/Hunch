@@ -1,7 +1,9 @@
-import { isCompleteCode } from './phone';
+import { isCompleteCode, parseUsername } from './credentials';
 import { AuthError, DEMO_SESSION_COOKIE, type AuthService, type HunchSession } from './auth-service';
 
 const SESSION_KEY = 'hunch-demo-session';
+/** Kept after signing out, so signing in again is like a returning player. */
+const USERNAME_KEY = 'hunch-demo-username';
 const THIRTY_DAYS_IN_SECONDS = 60 * 60 * 24 * 30;
 
 const isSession = (value: unknown): value is HunchSession =>
@@ -10,7 +12,9 @@ const isSession = (value: unknown): value is HunchSession =>
   'userId' in value &&
   typeof value.userId === 'string' &&
   'displayName' in value &&
-  typeof value.displayName === 'string';
+  typeof value.displayName === 'string' &&
+  'username' in value &&
+  (value.username === null || typeof value.username === 'string');
 
 const readSession = (): HunchSession | null => {
   const raw = window.localStorage.getItem(SESSION_KEY);
@@ -29,19 +33,31 @@ const startSession = (session: HunchSession): HunchSession => {
   return session;
 };
 
+const demoSession = (method: HunchSession['method'], email: string | null): HunchSession => {
+  const username = window.localStorage.getItem(USERNAME_KEY);
+  return { userId: 'demo-you', displayName: username ?? 'You', method, email, username };
+};
+
 /**
- * Demo sign-in for seed mode: no texts are sent, any 6-digit code works, and
- * Google signs straight in. The player is always "You", as in the prototype.
+ * Demo sign-in for seed mode: no emails are sent, any 6-digit code works, and
+ * Google signs straight in. Usernames are kept in this browser only.
  */
 export const createDemoAuthService = (): AuthService => ({
   getSession: async () => readSession(),
-  sendPhoneCode: async () => undefined,
-  verifyPhoneCode: async (phone, code) => {
+  sendEmailCode: async () => undefined,
+  verifyEmailCode: async (email, code) => {
     if (!isCompleteCode(code)) throw new AuthError('invalid_code');
-    return startSession({ userId: 'demo-you', displayName: 'You', method: 'phone', phone });
+    return startSession(demoSession('email', email));
   },
-  signInWithGoogle: async () =>
-    startSession({ userId: 'demo-you', displayName: 'You', method: 'google', phone: null }),
+  signInWithGoogle: async () => startSession(demoSession('google', null)),
+  setUsername: async (input) => {
+    const session = readSession();
+    const parsed = parseUsername(input);
+    if (!session) throw new AuthError('unknown');
+    if (parsed.kind === 'invalid') throw new AuthError('invalid_username');
+    window.localStorage.setItem(USERNAME_KEY, parsed.value);
+    return startSession({ ...session, username: parsed.value, displayName: parsed.value });
+  },
   signOut: async () => {
     window.localStorage.removeItem(SESSION_KEY);
     document.cookie = `${DEMO_SESSION_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;

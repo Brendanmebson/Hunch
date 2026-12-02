@@ -3,11 +3,12 @@
 import { InsufficientCoinsError, MAX_MESSAGE_LENGTH } from '@hunch/supabase';
 import { GIFTS, stickersFrom } from '@hunch/scoring';
 import type { Group } from '@hunch/types';
-import { Gift, SendHorizontal } from 'lucide-react';
+import { SendHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { CoinIcon } from '@/components/coin-icon';
+import { GiftBoxIcon, ItemArt } from '@/components/shop-art';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/cn';
@@ -92,7 +93,7 @@ export const ChatComposer = ({ group }: { readonly group: Group }) => {
               onClick={() => setGiftOpen((open) => !open)}
               className={cn(chipClasses, giftOpen && 'border-pick bg-pick text-pick-ink')}
             >
-              <Gift aria-hidden="true" className="size-4" />
+              <GiftBoxIcon />
               Gift
             </button>
           ) : null}
@@ -126,6 +127,7 @@ export const ChatComposer = ({ group }: { readonly group: Group }) => {
                 disabled={sendGift.isPending || (balance ?? 0) < gift.price}
                 onClick={() => giveGift(gift.id, gift.name)}
               >
+                <ItemArt id={gift.id} className="size-6" />
                 {gift.name} · <CoinIcon className="size-4" />
                 {gift.price}
               </Button>

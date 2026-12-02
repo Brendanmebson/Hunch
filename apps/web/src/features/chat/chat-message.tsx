@@ -1,8 +1,14 @@
+import { GIFTS, RUN_SHOUT_OUT } from '@hunch/scoring';
 import { YOU } from '@hunch/supabase';
 import type { ChatMessage } from '@hunch/types';
 import { memo } from 'react';
 import { PlayerName } from '@/features/looks/player-name';
 import { cn } from '@/lib/cn';
+import { StreakIcon } from '@/components/progress-icons';
+import { ItemArt } from '@/components/shop-art';
+
+/** Gift messages carry the gift's name; the picture is looked up from it. */
+const giftIdFor = (name: string): string => GIFTS.find((gift) => gift.name === name)?.id ?? '';
 
 const timeFormat = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit',
@@ -30,9 +36,12 @@ const MessageBody = ({ message, isMine }: { readonly message: ChatMessage; reado
       return <p className="py-1 font-display text-score font-bold text-pick">{body.sticker}</p>;
     case 'gift':
       return (
-        <div className="rounded-lg border-2 border-dashed border-referee bg-surface px-3.5 py-2.5 text-small">
-          <b className="block font-display text-title">{body.gift}</b>
-          {isMine ? `Sent to ${body.recipient}` : `For ${body.recipient === YOU ? 'you' : body.recipient}`}
+        <div className="flex items-center gap-3 rounded-lg border-2 border-dashed border-referee bg-surface px-3 py-2.5 text-small">
+          <ItemArt id={giftIdFor(body.gift)} className="size-11" />
+          <span>
+            <b className="block font-display text-title">{body.gift}</b>
+            {isMine ? `Sent to ${body.recipient}` : `For ${body.recipient === YOU ? 'you' : body.recipient}`}
+          </span>
         </div>
       );
     case 'slip':
@@ -57,13 +66,34 @@ const assertNever = (value: never): never => {
   throw new Error(`Unhandled message: ${JSON.stringify(value)}`);
 };
 
-export const ChatMessageItem = memo(({ message }: { readonly message: ChatMessage }) => {
+/** The ball and a number beside someone on a run of right picks. */
+export const RunBadge = ({ run }: { readonly run: number }) => (
+  <span className="inline-flex items-center gap-0.5 rounded-full bg-pick/10 py-px pr-1.5 pl-1 align-middle font-display text-caption font-bold text-ink">
+    <StreakIcon className="size-3.5" />
+    {run}
+    <span className="sr-only"> right in a row</span>
+  </span>
+);
+
+type ChatMessageItemProps = {
+  readonly message: ChatMessage;
+  /** The author's current run of right picks; the badge shows from RUN_SHOUT_OUT up. */
+  readonly run?: number;
+};
+
+export const ChatMessageItem = memo(({ message, run = 0 }: ChatMessageItemProps) => {
   const isMine = message.author === YOU;
   return (
     <li className={cn('max-w-[90%] sm:max-w-[78%]', isMine ? 'justify-self-end' : 'justify-self-start')}>
       <p className={cn('mx-1.5 mb-0.5 text-caption text-mute', isMine && 'text-right')}>
-        <PlayerName name={message.author} /> ·{' '}
-        <time dateTime={message.sentAt}>{timeFormat.format(new Date(message.sentAt))}</time>
+        <PlayerName name={message.author} />
+        {run >= RUN_SHOUT_OUT ? (
+          <>
+            {' '}
+            <RunBadge run={run} />
+          </>
+        ) : null}{' '}
+        · <time dateTime={message.sentAt}>{timeFormat.format(new Date(message.sentAt))}</time>
       </p>
       <MessageBody message={message} isMine={isMine} />
     </li>

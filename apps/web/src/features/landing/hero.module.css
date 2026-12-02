@@ -64,6 +64,23 @@
   box-shadow: 0 1.5em 3em rgb(11 31 21 / 0.22);
 }
 
+/* Hardware buttons sitting just outside the bezel. */
+.sideButton {
+  position: absolute;
+  width: 0.3em;
+  background: #0c0f0d;
+}
+
+.sideButtonLeft {
+  left: -0.18em;
+  border-radius: 0.2em 0 0 0.2em;
+}
+
+.sideButtonRight {
+  right: -0.18em;
+  border-radius: 0 0.2em 0.2em 0;
+}
+
 .screen {
   border-radius: 2.4em;
   background: #ffffff;

@@ -12,8 +12,12 @@ import {
 } from '@hunch/scoring';
 import { activePerks, type DemoPurchase } from '@hunch/supabase';
 import type { Entitlements, Group } from '@hunch/types';
+import { Check } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
+import { ConfirmButton } from '@/components/ui/confirm-button';
 import { CoinIcon } from '@/components/coin-icon';
+import { CoinStackArt, ItemArt } from '@/components/shop-art';
 import { Button } from '@/components/ui/button';
 import { PlayerAvatar } from '@/features/looks/player-avatar';
 import { PlayerName } from '@/features/looks/player-name';
@@ -31,7 +35,7 @@ import {
 import { paymentsAreDemo } from '@/lib/payments/start-purchase';
 import { useActiveGroup } from '@/stores/active-group-store';
 import { coinCount, formatNaira, shopErrorMessage } from './shop-copy';
-import { BadgeList, EarnList, ItemCard, ItemGrid, PriceLabel, ShopSection } from './shop-parts';
+import { ArtTile, BadgeList, EarnList, ItemCard, ItemGrid, PriceLabel, ShopSection } from './shop-parts';
 
 const onError = (error: unknown) => toast.error(shopErrorMessage(error));
 
@@ -40,10 +44,11 @@ type PlanCardProps = {
   readonly priceNaira: number;
   readonly perks: readonly string[];
   readonly isHighlighted?: boolean;
-  readonly action: React.ReactNode;
+  readonly note?: string;
+  readonly action: ReactNode;
 };
 
-const PlanCard = ({ title, priceNaira, perks, isHighlighted = false, action }: PlanCardProps) => (
+const PlanCard = ({ title, priceNaira, perks, isHighlighted = false, note, action }: PlanCardProps) => (
   <article
     className={cn(
       'flex flex-col gap-2.5 rounded-xl border-2 bg-surface p-4.5',
@@ -66,6 +71,7 @@ const PlanCard = ({ title, priceNaira, perks, isHighlighted = false, action }: P
         <li key={perk}>{perk}</li>
       ))}
     </ul>
+    {note ? <p className="text-caption text-mute">{note}</p> : null}
     <div className="mt-auto pt-2 [&>button]:w-full">{action}</div>
   </article>
 );
@@ -77,25 +83,39 @@ type ItemActionProps = {
   readonly group: Group | null;
 };
 
-/** The button under a shop item: buy, equip, or why it can't be bought here. */
+const StatusText = ({ children }: { readonly children: ReactNode }) => (
+  <p className="flex min-h-11 items-center text-small font-semibold text-mute">{children}</p>
+);
+
+/** What can be done with a shop item here: buy it, wear it, or why it isn't on offer. */
 const ItemAction = ({ item, entitlements, balance, group }: ItemActionProps) => {
   const buy = useBuyItemMutation();
   const toggleLook = useToggleLookMutation();
+  const shortfallId = useId();
   const owned = entitlements.ownedItemIds.includes(item.id);
-  const cannotAfford = balance < item.price;
+  const shortfall = item.price - balance;
 
   const purchase = (groupId: string | null, success: string) =>
     buy.mutate({ itemId: item.id, groupId }, { onSuccess: () => toast.success(success), onError });
 
   const buyButton = (groupId: string | null, success: string, suffix = '') => (
-    <Button
-      onClick={() => purchase(groupId, success)}
-      disabled={cannotAfford || buy.isPending}
-      aria-label={`Buy ${item.name} for ${item.price} coins${suffix}`}
-    >
-      <PriceLabel price={item.price} />
-      {suffix}
-    </Button>
+    <>
+      <Button
+        onClick={() => purchase(groupId, success)}
+        disabled={shortfall > 0 || buy.isPending}
+        aria-label={`Buy ${item.name} for ${item.price} coins${suffix}`}
+        aria-describedby={shortfall > 0 ? shortfallId : undefined}
+        className="h-auto py-2 whitespace-normal"
+      >
+        <PriceLabel price={item.price} />
+        {suffix}
+      </Button>
+      {shortfall > 0 ? (
+        <p id={shortfallId} className="mt-1.5 text-caption text-mute">
+          You need {shortfall} more coins.
+        </p>
+      ) : null}
+    </>
   );
 
   switch (item.category) {
@@ -109,33 +129,18 @@ const ItemAction = ({ item, entitlements, balance, group }: ItemActionProps) => 
           onClick={() => toggleLook.mutate(item.id, { onError })}
           disabled={toggleLook.isPending}
         >
-          {isWorn ? 'Equipped' : 'Equip'}
+          {isWorn ? <Check aria-hidden="true" /> : null}
+          Equip<span className="sr-only"> {item.name}</span>
         </Button>
       );
     }
     case 'chat':
-      return owned ? (
-        <Button variant="ghost" disabled>
-          Owned, use it in chat
-        </Button>
-      ) : (
-        buyButton(null, `Bought ${item.name}`)
-      );
+      return owned ? <StatusText>Owned. Use it in chat.</StatusText> : buyButton(null, `Bought ${item.name}`);
     case 'group': {
-      if (group?.kind !== 'private') {
-        return (
-          <Button variant="ghost" disabled>
-            Switch to a private group
-          </Button>
-        );
-      }
-      if (activePerks(entitlements, group.id).includes(item.id)) {
-        return (
-          <Button variant="ghost" disabled>
-            Active in {group.name}
-          </Button>
-        );
-      }
+      if (group?.kind !== 'private')
+        return <StatusText>For private groups only. Switch to one at the top.</StatusText>;
+      if (activePerks(entitlements, group.id).includes(item.id))
+        return <StatusText>Active in {group.name}</StatusText>;
       return buyButton(group.id, `${item.name} is on for ${group.name}`, ` for ${group.name}`);
     }
     case 'help':
@@ -153,6 +158,9 @@ export const ShopScreen = () => {
   const { data: myPicks } = useMyPicksQuery();
   const purchase = usePurchaseMutation();
   const claim = useClaimRewardMutation();
+  /** Set once the browser is heading to Paystack, so a second tap can't start a second checkout. */
+  const [isLeaving, setIsLeaving] = useState(false);
+  const planBusy = purchase.isPending || isLeaving;
 
   if (!entitlements || balance === undefined || !rewards || !myPicks) {
     return <div className="h-64 animate-pulse bg-pitch" aria-busy="true" />;
@@ -174,7 +182,8 @@ export const ShopScreen = () => {
   const buyPlan = (request: DemoPurchase, success: string) =>
     purchase.mutate(request, {
       onSuccess: (result) => {
-        if (result === 'granted') toast.success(success);
+        if (result === 'redirecting') setIsLeaving(true);
+        else toast.success(success);
       },
       onError,
     });
@@ -217,7 +226,7 @@ export const ShopScreen = () => {
               <PlayerAvatar initial="Y" size="large" />
               <div>
                 <p className="text-title font-bold">
-                  <PlayerName name="You" />
+                  <PlayerName name="You" onDark />
                 </p>
                 <p className="text-small opacity-85">
                   {entitlements.ownedItemIds.length} items · {earnedBadges} badges
@@ -225,7 +234,10 @@ export const ShopScreen = () => {
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-xl border-2 border-referee bg-pitch-night px-5 py-3.5">
+          <div
+            className="flex items-center gap-3 rounded-xl border-2 border-referee bg-pitch-night px-5 py-3.5"
+            aria-live="polite"
+          >
             <CoinIcon className="size-10" />
             <div>
               <p className="font-display text-[2.75rem] leading-none font-bold tabular-nums">
@@ -246,13 +258,15 @@ export const ShopScreen = () => {
             isHighlighted
             action={
               entitlements.isPro ? (
-                <Button
-                  variant="ghost"
-                  onClick={() => buyPlan({ kind: 'cancel_pro' }, 'Hunch Pro cancelled')}
-                  disabled={purchase.isPending}
+                <ConfirmButton
+                  title="Cancel Hunch Pro?"
+                  description="You keep everything you've bought. Deep stats lock again and the monthly coins stop."
+                  confirmLabel="Cancel Pro"
+                  disabled={planBusy}
+                  onConfirm={() => buyPlan({ kind: 'cancel_pro' }, 'Hunch Pro cancelled')}
                 >
                   Your plan · Cancel
-                </Button>
+                </ConfirmButton>
               ) : (
                 <Button
                   onClick={() =>
@@ -261,7 +275,7 @@ export const ShopScreen = () => {
                       `Hunch Pro is on. 600 coins added${paymentsAreDemo ? ' (demo)' : ''}`,
                     )
                   }
-                  disabled={purchase.isPending}
+                  disabled={planBusy}
                 >
                   Start Hunch Pro
                 </Button>
@@ -272,15 +286,19 @@ export const ShopScreen = () => {
             title={PLANS.groupPro.name}
             priceNaira={PLANS.groupPro.priceNaira}
             perks={PLANS.groupPro.perks}
+            note="Includes every group perk, so perks already bought for that group with coins aren't refunded."
             action={
               proGroupName ? (
-                <Button
-                  variant="ghost"
-                  onClick={() => buyPlan({ kind: 'cancel_group_pro' }, 'Group Pro cancelled')}
-                  disabled={purchase.isPending}
+                <ConfirmButton
+                  title="Cancel Group Pro?"
+                  description={`${proGroupName} loses Pro and the four group perks. Perks bought with coins before Group Pro don't come back.`}
+                  confirmLabel="Cancel Group Pro"
+                  disabled={planBusy}
+                  className="h-auto py-2 whitespace-normal"
+                  onConfirm={() => buyPlan({ kind: 'cancel_group_pro' }, 'Group Pro cancelled')}
                 >
                   Active for {proGroupName} · Cancel
-                </Button>
+                </ConfirmButton>
               ) : isPrivate ? (
                 <Button
                   onClick={() =>
@@ -289,14 +307,13 @@ export const ShopScreen = () => {
                       `Group Pro is on for ${group.name}${paymentsAreDemo ? ' (demo)' : ''}`,
                     )
                   }
-                  disabled={purchase.isPending}
+                  disabled={planBusy}
+                  className="h-auto py-2 whitespace-normal"
                 >
                   Start for {group.name}
                 </Button>
               ) : (
-                <Button variant="ghost" disabled>
-                  Switch to a private group first
-                </Button>
+                <StatusText>Switch to a private group at the top to start Group Pro.</StatusText>
               )
             }
           />
@@ -311,6 +328,9 @@ export const ShopScreen = () => {
                   key={pack.id}
                   className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3.5"
                 >
+                  <ArtTile>
+                    <CoinStackArt packId={pack.id} />
+                  </ArtTile>
                   <h3 className="flex items-center gap-1.5 font-display text-title font-bold">
                     <CoinIcon className="size-5" />
                     {coinCount.format(pack.coins)} coins
@@ -326,7 +346,7 @@ export const ShopScreen = () => {
                         `Added ${coinCount.format(pack.coins)} coins${paymentsAreDemo ? ' (demo)' : ''}`,
                       )
                     }
-                    disabled={purchase.isPending}
+                    disabled={planBusy}
                     aria-label={`Buy ${coinCount.format(pack.coins)} coins for ${formatNaira(pack.priceNaira)}`}
                   >
                     {formatNaira(pack.priceNaira)}
@@ -353,11 +373,24 @@ export const ShopScreen = () => {
         {section('look', 'Looks', 'Equip one of each: frame, name colour, crest style and slip theme.')}
         {section('chat', 'Chat packs', 'Stickers show up above the message box in private group chats.')}
 
-        <ShopSection title="Gifts">
-          <p className="text-small text-mute">
-            Send from a private group chat with the Gift button.{' '}
-            {GIFTS.map((gift) => `${gift.name}: ${gift.price} coins`).join(' · ')}.
-          </p>
+        <ShopSection title="Gifts" note="Send one from a private group chat with the Gift button.">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15.5rem),1fr))] gap-3">
+            {GIFTS.map((gift) => (
+              <li
+                key={gift.id}
+                className="flex items-center gap-3 rounded-lg border border-line bg-surface p-3"
+              >
+                <ItemArt id={gift.id} className="size-11" />
+                <span className="min-w-0">
+                  <b className="block font-display text-title">{gift.name}</b>
+                  <span className="flex items-center gap-1 text-small text-mute">
+                    <CoinIcon className="size-4" />
+                    {gift.price}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </ShopSection>
 
         {section(

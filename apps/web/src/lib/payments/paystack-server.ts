@@ -15,6 +15,17 @@ export type InitializeTransactionInput = {
 
 export type InitializedTransaction = { readonly authorizationUrl: string; readonly reference: string };
 
+/** Paystack's hosted checkout. The browser is only ever sent here. */
+export const PAYSTACK_CHECKOUT_ORIGIN = 'https://checkout.paystack.com';
+
+export const isPaystackCheckoutUrl = (url: string): boolean => {
+  try {
+    return new URL(url).origin === PAYSTACK_CHECKOUT_ORIGIN;
+  } catch {
+    return false;
+  }
+};
+
 export class PaystackError extends Error {
   override readonly name = 'PaystackError';
 }
@@ -49,5 +60,26 @@ export const initializeTransaction = async (
       isRecord(body) && typeof body.message === 'string' ? body.message : `HTTP ${response.status}`;
     throw new PaystackError(`Paystack couldn't start the checkout: ${message}`);
   }
+  if (!isPaystackCheckoutUrl(data.authorization_url))
+    throw new PaystackError('Paystack returned an unexpected checkout link');
   return { authorizationUrl: data.authorization_url, reference: data.reference };
+};
+
+/** Stops a subscription renewing. https://paystack.com/docs/api/subscription/#disable */
+export const disableSubscription = async (input: {
+  readonly secretKey: string;
+  readonly subscriptionCode: string;
+  readonly emailToken: string;
+}): Promise<void> => {
+  const response = await fetch(`${PAYSTACK_API}/subscription/disable`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${input.secretKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: input.subscriptionCode, token: input.emailToken }),
+  });
+  const body: unknown = await response.json().catch(() => null);
+  if (!response.ok || !isRecord(body) || body.status !== true) {
+    const message =
+      isRecord(body) && typeof body.message === 'string' ? body.message : `HTTP ${response.status}`;
+    throw new PaystackError(`Paystack couldn't cancel the plan: ${message}`);
+  }
 };

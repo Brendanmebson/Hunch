@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DemoPurchase, OwnMessageBody, Slip } from '@hunch/supabase';
+import { fetchLeagueTable } from '@/lib/football/http-feed';
 import { startPurchase } from '@/lib/payments/start-purchase';
 import type { ChatMessage, SeasonPicks } from '@hunch/types';
 import { useEffect } from 'react';
@@ -25,7 +26,34 @@ export const queryKeys = {
   groupByCode: (code: string) => ['group-by-code', code] as const,
   messages: (groupId: string) => ['messages', groupId] as const,
   rewards: ['rewards'] as const,
+  progress: ['progress'] as const,
+  groupRuns: (groupId: string) => ['group-runs', groupId] as const,
+  leagueTable: (leagueId: number) => ['league-table', leagueId] as const,
 };
+
+/** The week's division, called-it streak and called-it picks. Settles at full time, so a minute's staleness is fine. */
+export const useProgressQuery = () => {
+  const dataSource = useDataSource();
+  return useQuery({ queryKey: queryKeys.progress, queryFn: dataSource.getProgress, staleTime: 60_000 });
+};
+
+/** Group members' runs of right picks, for the badges in chat. */
+export const useGroupRunsQuery = (groupId: string) => {
+  const dataSource = useDataSource();
+  return useQuery({
+    queryKey: queryKeys.groupRuns(groupId),
+    queryFn: () => dataSource.getGroupRuns(groupId),
+    staleTime: 60_000,
+  });
+};
+
+/** A real league's table. The server refreshes it every few hours, so the browser keeps it for ten minutes. */
+export const useLeagueTableQuery = (leagueId: number) =>
+  useQuery({
+    queryKey: queryKeys.leagueTable(leagueId),
+    queryFn: () => fetchLeagueTable(leagueId),
+    staleTime: 10 * 60_000,
+  });
 
 export const useGroupsQuery = () => {
   const dataSource = useDataSource();

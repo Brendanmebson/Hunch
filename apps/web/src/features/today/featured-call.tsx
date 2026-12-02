@@ -26,8 +26,9 @@ export const FeaturedCall = ({ fixture, call, groupName }: FeaturedCallProps) =>
         <span className="flex min-w-0 items-center gap-2.5">
           <Crest
             teamName={fixture.home.name}
+            logoUrl={fixture.home.logoUrl}
             colour={fixture.home.colour}
-            className="size-12 text-caption sm:size-14"
+            className="size-12 text-caption sm:size-14 lg:size-[4.5rem] lg:text-small"
           />
           <span className="min-w-0 break-words">{fixture.home.name}</span>
         </span>
@@ -35,8 +36,9 @@ export const FeaturedCall = ({ fixture, call, groupName }: FeaturedCallProps) =>
         <span className="flex min-w-0 flex-row-reverse items-center gap-2.5 text-right">
           <Crest
             teamName={fixture.away.name}
+            logoUrl={fixture.away.logoUrl}
             colour={fixture.away.colour}
-            className="size-12 text-caption sm:size-14"
+            className="size-12 text-caption sm:size-14 lg:size-[4.5rem] lg:text-small"
           />
           <span className="min-w-0 break-words">{fixture.away.name}</span>
         </span>

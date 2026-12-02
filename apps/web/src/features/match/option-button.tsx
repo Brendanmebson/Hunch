@@ -3,6 +3,7 @@
 import type { MarketOption } from '@hunch/markets';
 import type { Verdict } from '@hunch/types';
 import { Check, X } from 'lucide-react';
+import Image from 'next/image';
 import { memo } from 'react';
 import { cn } from '@/lib/cn';
 
@@ -42,6 +43,14 @@ export const OptionButton = memo(
           ) : (
             <X aria-hidden="true" className="size-4" />
           )
+        ) : option.photoUrl ? (
+          <Image
+            src={option.photoUrl}
+            alt=""
+            width={24}
+            height={24}
+            className="size-6 shrink-0 rounded-full bg-surface object-cover outline-1 -outline-offset-1 outline-black/10"
+          />
         ) : null}
         <span className="break-words">{option.shortLabel ?? option.label}</span>
         {settled ? <span className="sr-only">{verdict ? ', right' : ', wrong'}</span> : null}

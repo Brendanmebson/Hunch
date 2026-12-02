@@ -51,16 +51,18 @@ export const FixtureCard = memo(
             <span className="flex items-center gap-2.5">
               <Crest
                 teamName={fixture.home.name}
+                logoUrl={fixture.home.logoUrl}
                 colour={fixture.home.colour}
-                className="size-7.5 text-micro"
+                className="size-7.5 text-micro lg:size-10 lg:text-caption"
               />
               <span className="min-w-0 break-words">{fixture.home.name}</span>
             </span>
             <span className="mt-2 flex items-center gap-2.5">
               <Crest
                 teamName={fixture.away.name}
+                logoUrl={fixture.away.logoUrl}
                 colour={fixture.away.colour}
-                className="size-7.5 text-micro"
+                className="size-7.5 text-micro lg:size-10 lg:text-caption"
               />
               <span className="min-w-0 break-words">{fixture.away.name}</span>
             </span>

@@ -22,6 +22,8 @@ export type SeedPlayerState = {
   /** Lagos date (YYYY-MM-DD) of the last check-in. */
   readonly lastCheckInDate: string | null;
   readonly claimedRewardIds: readonly string[];
+  /** The month (YYYY-MM) Pro's monthly coins were last paid. */
+  readonly proGrantMonth: string | null;
 };
 
 export const SEED_STATE_KEY = 'hunch-seed-v1';
@@ -50,6 +52,7 @@ export const DEFAULT_STATE: SeedPlayerState = {
   streakDays: 2,
   lastCheckInDate: null,
   claimedRewardIds: [],
+  proGrantMonth: null,
 };
 
 type Guard<T> = (value: unknown) => value is T;
@@ -68,10 +71,12 @@ const recordOf =
     isRecord(value) && Object.values(value).every(guard);
 
 const isStringArray = arrayOf(isString);
-const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0;
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0;
 const LOOK_SLOTS: readonly string[] = ['frame', 'name', 'crest', 'theme'];
 const isEquipped = (value: unknown): value is Partial<Record<LookSlot, string>> =>
-  isRecord(value) && Object.entries(value).every(([slot, itemId]) => LOOK_SLOTS.includes(slot) && isString(itemId));
+  isRecord(value) &&
+  Object.entries(value).every(([slot, itemId]) => LOOK_SLOTS.includes(slot) && isString(itemId));
 const isNumberArray = arrayOf((value): value is number => typeof value === 'number');
 const isPickSet = recordOf(isString);
 
@@ -160,12 +165,7 @@ export const parseSeedState = (raw: string | null): SeedPlayerState => {
       DEFAULT_STATE.deepStatsFixtureIds,
     ),
     ownedItemIds: field(parsed, 'ownedItemIds', isStringArray, DEFAULT_STATE.ownedItemIds),
-    statsPacks: field(
-      parsed,
-      'statsPacks',
-      (value): value is number => typeof value === 'number',
-      DEFAULT_STATE.statsPacks,
-    ),
+    statsPacks: field(parsed, 'statsPacks', isCount, DEFAULT_STATE.statsPacks),
     streakShields: field(parsed, 'streakShields', isCount, DEFAULT_STATE.streakShields),
     isPro: parsed.isPro === true,
     groupProGroupId: field(parsed, 'groupProGroupId', isNullableString, DEFAULT_STATE.groupProGroupId),
@@ -174,5 +174,6 @@ export const parseSeedState = (raw: string | null): SeedPlayerState => {
     streakDays: field(parsed, 'streakDays', isCount, DEFAULT_STATE.streakDays),
     lastCheckInDate: field(parsed, 'lastCheckInDate', isNullableString, DEFAULT_STATE.lastCheckInDate),
     claimedRewardIds: field(parsed, 'claimedRewardIds', isStringArray, DEFAULT_STATE.claimedRewardIds),
+    proGrantMonth: field(parsed, 'proGrantMonth', isNullableString, DEFAULT_STATE.proGrantMonth),
   };
 };

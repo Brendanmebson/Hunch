@@ -82,4 +82,6 @@
     var(--crest-colour) 0 5px,
     color-mix(in srgb, var(--crest-colour) 62%, #ffffff) 5px 10px
   );
+  /* Keeps initials readable on the pale stripes. */
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
 }

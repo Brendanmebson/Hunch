@@ -5,6 +5,7 @@ import type { DemoPurchase } from '@hunch/supabase';
 export type CheckoutRequest = Extract<DemoPurchase, { readonly kind: 'coin_pack' | 'pro' | 'group_pro' }>;
 
 const KOBO_PER_NAIRA = 100;
+const MAX_ID_LENGTH = 64;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -13,7 +14,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export const parseCheckoutRequest = (value: unknown): CheckoutRequest | null => {
   if (!isRecord(value)) return null;
   if (value.kind === 'pro') return { kind: 'pro' };
-  if (value.kind === 'group_pro' && typeof value.groupId === 'string' && value.groupId) {
+  if (
+    value.kind === 'group_pro' &&
+    typeof value.groupId === 'string' &&
+    value.groupId &&
+    value.groupId.length <= MAX_ID_LENGTH
+  ) {
     return { kind: 'group_pro', groupId: value.groupId };
   }
   if (
