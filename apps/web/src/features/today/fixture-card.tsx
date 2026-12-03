@@ -71,11 +71,7 @@ export const FixtureCard = memo(
         </h3>
 
         {showCalls ? (
-          <CallChips
-            calls={call.topCalls}
-            moreCount={call.calls.length - call.topCalls.length}
-            moreHref={href}
-          />
+          <CallChips calls={call.topCalls} />
         ) : (
           <p className="rounded-md bg-soft px-2.5 py-1.5 text-small text-mute">
             {call

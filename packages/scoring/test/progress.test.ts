@@ -83,6 +83,16 @@ describe('rankDivision', () => {
   });
 });
 
+describe('a division before anyone scores', () => {
+  it('puts nobody in a zone', () => {
+    const rows = rankDivision(
+      Array.from({ length: 20 }, (_, index) => score(`p${index}`, 0)),
+      3,
+    );
+    expect(rows.every((row) => row.zone === 'safe')).toBe(true);
+  });
+});
+
 describe('zones at the ends of the ladder', () => {
   it('has no promotion from the top tier or relegation from the bottom', () => {
     expect(zoneFor(1, 20, 5)).toBe('safe');

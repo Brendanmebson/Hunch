@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ClubPicker } from '@/features/profile/club-picker';
+import { createDataSource } from '@/lib/data/create-data-source';
 import { AUTH_FAILURE_MESSAGES, GOOGLE_FAILED_MESSAGE } from './auth-copy';
 import { AuthError, type HunchSession } from './auth-service';
 import { isCompleteCode, OTP_LENGTH, parseEmail, parseUsername, USERNAME_MAX } from './credentials';
@@ -14,7 +16,8 @@ import { formatCountdown, useResendCountdown } from './use-resend-countdown';
 type Step =
   | { readonly kind: 'email' }
   | { readonly kind: 'code'; readonly email: string }
-  | { readonly kind: 'username' };
+  | { readonly kind: 'username' }
+  | { readonly kind: 'club' };
 
 type Attempt<T> = { readonly ok: true; readonly value: T } | { readonly ok: false };
 
@@ -95,6 +98,13 @@ export const LoginFlow = ({ next, isDemo, googleFailed, startAtUsername }: Login
 
   const saveUsername = async (username: string) => {
     const saved = await attempt(() => getAuthService().setUsername(username));
+    if (!saved.ok) return;
+    setStep({ kind: 'club' });
+    setIsBusy(false);
+  };
+
+  const saveClub = async (club: string) => {
+    const saved = await attempt(() => createDataSource().setFavouriteClub(club));
     if (saved.ok) enterApp();
   };
 
@@ -131,6 +141,10 @@ export const LoginFlow = ({ next, isDemo, googleFailed, startAtUsername }: Login
         />
       ) : null}
 
+      {step.kind === 'club' ? (
+        <ClubStep isBusy={isBusy} error={error} onSubmit={(club) => void saveClub(club)} onSkip={enterApp} />
+      ) : null}
+
       {step.kind === 'email' ? (
         <>
           <div className="my-5 flex items-center gap-3 text-caption text-mute" aria-hidden="true">
@@ -151,7 +165,7 @@ export const LoginFlow = ({ next, isDemo, googleFailed, startAtUsername }: Login
         </>
       ) : null}
 
-      {isDemo && step.kind !== 'username' ? (
+      {isDemo && step.kind !== 'username' && step.kind !== 'club' ? (
         <p className="mt-5 rounded-lg bg-soft px-3.5 py-2.5 text-caption text-ink">
           <strong className="font-semibold">Demo mode.</strong> No emails are sent. Any 6-digit code signs you
           in.
@@ -376,6 +390,50 @@ const UsernameStep = ({ isBusy, error, onSubmit, onInvalid }: UsernameStepProps)
         {isBusy ? 'Saving…' : 'Continue'}
       </Button>
     </form>
+  );
+};
+
+type ClubStepProps = {
+  readonly isBusy: boolean;
+  readonly error: string | null;
+  readonly onSubmit: (club: string) => void;
+  readonly onSkip: () => void;
+};
+
+/** The last sign-up step: the club they support. Their character's free kit wears its colours. */
+const ClubStep = ({ isBusy, error, onSubmit, onSkip }: ClubStepProps) => {
+  const errorId = useId();
+  const [club, setClub] = useState<string | null>(null);
+  return (
+    <div>
+      <h1 className="font-hero text-section leading-none font-extrabold tracking-[-0.015em] italic">
+        Who do you support?
+      </h1>
+      <p className="mt-2 mb-5 text-small text-mute">
+        It goes on your profile, and your character’s free kit wears their colours. You can change it later.
+      </p>
+      <ClubPicker value={club} onChange={setClub} disabled={isBusy} />
+      <FormError id={errorId} message={error} />
+      <Button
+        size="lg"
+        className="mt-2 w-full"
+        disabled={isBusy || !club}
+        aria-describedby={error ? errorId : undefined}
+        onClick={() => {
+          if (club) onSubmit(club);
+        }}
+      >
+        {isBusy ? 'Saving…' : club ? `Continue with ${club}` : 'Pick a club'}
+      </Button>
+      <button
+        type="button"
+        disabled={isBusy}
+        onClick={onSkip}
+        className="mt-2 inline-flex min-h-11 w-full items-center justify-center text-caption font-semibold text-mute underline-offset-4 hover:underline"
+      >
+        Skip for now
+      </button>
+    </div>
   );
 };
 

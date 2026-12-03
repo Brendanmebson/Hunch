@@ -1,8 +1,16 @@
 import { settlePicks } from '@hunch/markets';
 import {
-  COIN_PACKS,
+  coinPackById,
   COIN_REWARDS,
   nextStreak,
+  passClaimId,
+  passItemRefund,
+  passRewardAt,
+  passXp,
+  seasonPassView,
+  type PassReward,
+  type PassTrack,
+  type SeasonPassView,
   STARTING_COINS,
   rewardRows,
   shopItemById,
@@ -63,12 +71,12 @@ export const createSeedShop = ({
       ownedItemIds: state.ownedItemIds,
       equipped: state.equipped,
       groupPerks: state.groupPerks,
+      starterPackAvailable: !state.hasPaid,
     };
   };
 
-  const rewards = (): Rewards => {
-    const state = readState();
-    const settledMatches = fixtures().flatMap((fixture) => {
+  const settledMatchesOf = (state: SeedPlayerState) =>
+    fixtures().flatMap((fixture) => {
       const outcome = outcomeOf(fixture.id);
       const picks = state.myPicks[fixture.id];
       if (!outcome || !picks || !Object.keys(picks).length) return [];
@@ -80,6 +88,10 @@ export const createSeedShop = ({
         },
       ];
     });
+
+  const rewards = (): Rewards => {
+    const state = readState();
+    const settledMatches = settledMatchesOf(state);
     const rows = rewardRows({
       checkedInToday: state.lastCheckInDate === today(),
       streakDays: state.streakDays,
@@ -100,6 +112,7 @@ export const createSeedShop = ({
       ...withLedger(state, COIN_REWARDS.dailyCheckIn),
       streakDays,
       lastCheckInDate: date,
+      checkIns: state.checkIns + 1,
       streakShields: usedShield ? state.streakShields - 1 : state.streakShields,
     };
   };
@@ -116,6 +129,51 @@ export const createSeedShop = ({
           },
     );
     return row.coins;
+  };
+
+  const seasonPass = (): SeasonPassView => {
+    const state = readState();
+    const xp = passXp({
+      matchesPicked: Object.values(state.myPicks).filter((picks) => Object.keys(picks).length).length,
+      rightPicks: settledMatchesOf(state).reduce((sum, match) => sum + match.rightPicks, 0),
+      checkIns: state.checkIns,
+    });
+    return seasonPassView({
+      xp,
+      claimedIds: state.passClaimIds,
+      hasPro: state.isPro || state.groupProGroupId !== null,
+    });
+  };
+
+  /** Gives one pass reward inside a state change. An item already owned pays its price in coins. */
+  const withPassReward = (state: SeedPlayerState, reward: PassReward): SeedPlayerState => {
+    switch (reward.kind) {
+      case 'coins':
+        return withLedger(state, reward.coins);
+      case 'helper':
+        return reward.itemId === 'h-shield'
+          ? { ...state, streakShields: state.streakShields + 1 }
+          : { ...state, statsPacks: state.statsPacks + 1 };
+      case 'item':
+        return state.ownedItemIds.includes(reward.itemId)
+          ? withLedger(state, passItemRefund(reward.itemId))
+          : { ...state, ownedItemIds: [...state.ownedItemIds, reward.itemId] };
+      default:
+        return assertNever(reward);
+    }
+  };
+
+  const claimPassReward = async (track: PassTrack, tier: number): Promise<PassReward> => {
+    const cell = seasonPass().tiers.find((row) => row.tier === tier)?.[track];
+    const reward = passRewardAt(track, tier);
+    if (!cell || !reward) throw new ShopRuleError('That pass reward doesn’t exist');
+    if (cell.status === 'needs_pro') throw new ShopRuleError('The Pro track comes with Hunch Pro');
+    if (cell.status !== 'available') throw new ShopRuleError('That pass reward isn’t ready to claim');
+    writeState((state) => ({
+      ...withPassReward(state, reward),
+      passClaimIds: [...state.passClaimIds, passClaimId(track, tier)],
+    }));
+    return reward;
   };
 
   const privateGroupFor = (groupId: string | null): Group => {
@@ -178,14 +236,27 @@ export const createSeedShop = ({
   const applyDemoPurchase = async (purchase: DemoPurchase): Promise<void> => {
     switch (purchase.kind) {
       case 'coin_pack': {
-        const pack = COIN_PACKS.find((candidate) => candidate.id === purchase.packId);
+        const pack = coinPackById(purchase.packId);
         if (!pack) throw new ShopRuleError('Unknown coin pack');
-        writeState((state) => withLedger(state, pack.coins));
+        if (pack.itemId && readState().hasPaid)
+          throw new ShopRuleError('The starter pack is for your first purchase only');
+        const { itemId } = pack;
+        writeState((state) => ({
+          ...withLedger(state, pack.coins),
+          hasPaid: true,
+          ...(itemId && !state.ownedItemIds.includes(itemId)
+            ? { ownedItemIds: [...state.ownedItemIds, itemId] }
+            : {}),
+        }));
         return;
       }
       case 'pro':
         if (readState().isPro) return;
-        writeState((state) => ({ ...withMonthlyGrant(state, today().slice(0, 7)), isPro: true }));
+        writeState((state) => ({
+          ...withMonthlyGrant(state, today().slice(0, 7)),
+          isPro: true,
+          hasPaid: true,
+        }));
         return;
       case 'group_pro': {
         const group = privateGroupFor(purchase.groupId);
@@ -194,6 +265,7 @@ export const createSeedShop = ({
         writeState((state) => ({
           ...withMonthlyGrant(state, today().slice(0, 7)),
           groupProGroupId: group.id,
+          hasPaid: true,
         }));
         return;
       }
@@ -211,6 +283,8 @@ export const createSeedShop = ({
   return {
     entitlements,
     getRewards: async () => rewards(),
+    getSeasonPass: async () => seasonPass(),
+    claimPassReward,
     claimReward,
     buyItem,
     toggleLook,

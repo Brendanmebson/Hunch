@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { parseCheckoutRequest, priceInKobo } from '@/lib/payments/checkout-request';
+import { isStarterPack, parseCheckoutRequest, priceInKobo } from '@/lib/payments/checkout-request';
 import { initializeTransaction, PaystackError } from '@/lib/payments/paystack-server';
-import { activeSubscription, isPrivateGroupMember, planOf } from '@/lib/payments/server-guards';
+import { activeSubscription, hasPaidBefore, isPrivateGroupMember, planOf } from '@/lib/payments/server-guards';
 import { appConfig } from '@/lib/config';
 import { createServerSupabase } from '@/lib/supabase/server';
 
@@ -37,6 +37,9 @@ export const POST = async (request: Request) => {
     !(await isPrivateGroupMember(supabase, auth.user.id, checkout.groupId))
   ) {
     return error(403, 'not_a_member', 'Group Pro is for private groups you’re in.');
+  }
+  if (isStarterPack(checkout) && (await hasPaidBefore(supabase, auth.user.id))) {
+    return error(409, 'starter_pack_used', 'The starter pack is for your first purchase only.');
   }
   const plan = planOf(checkout);
   if (plan && (await activeSubscription(supabase, auth.user.id, plan))) {

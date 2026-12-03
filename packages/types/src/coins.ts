@@ -12,7 +12,8 @@ export type CoinLedgerReason =
   | 'season_reward'
   | 'shop_item'
   | 'gift_sent'
-  | 'stats_pack';
+  | 'stats_pack'
+  | 'pass_reward';
 
 export type CoinLedgerEntry = {
   readonly id: string;
@@ -41,4 +42,6 @@ export type Entitlements = {
   readonly equipped: Readonly<Partial<Record<LookSlot, string>>>;
   /** Group perks bought with coins, per group. Group Pro adds all of them on top. */
   readonly groupPerks: Readonly<Record<string, readonly string[]>>;
+  /** True until the player's first payment: the one-time starter pack is on offer. */
+  readonly starterPackAvailable: boolean;
 };

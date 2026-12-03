@@ -121,9 +121,14 @@ export const zoneFor = (rank: number, size: number, tier: DivisionTier): Divisio
 export const weekTotal = (score: WeekScore): number =>
   score.points + score.calledIt.length * UPSET_BONUS_POINTS;
 
-/** Ranked on total, then right picks, then called-it picks; names settle exact ties so the order is stable. */
-export const rankDivision = (scores: readonly WeekScore[], tier: DivisionTier): DivisionRow[] =>
-  scores
+/**
+ * Ranked on total, then right picks, then called-it picks; names settle exact ties so
+ * the order is stable. Until somebody has scored, nobody is in a zone: a table of
+ * zeros sorted by name says nothing about who's going up or down.
+ */
+export const rankDivision = (scores: readonly WeekScore[], tier: DivisionTier): DivisionRow[] => {
+  const hasStarted = scores.some((score) => weekTotal(score) > 0);
+  return scores
     .map((score) => ({ ...score, total: weekTotal(score) }))
     .sort(
       (a, b) =>
@@ -132,7 +137,12 @@ export const rankDivision = (scores: readonly WeekScore[], tier: DivisionTier): 
         b.calledIt.length - a.calledIt.length ||
         a.playerName.localeCompare(b.playerName),
     )
-    .map((row, index, rows) => ({ ...row, rank: index + 1, zone: zoneFor(index + 1, rows.length, tier) }));
+    .map((row, index, rows) => ({
+      ...row,
+      rank: index + 1,
+      zone: hasStarted ? zoneFor(index + 1, rows.length, tier) : 'safe',
+    }));
+};
 
 export const tierAfter = (tier: DivisionTier, zone: DivisionZone): DivisionTier => {
   const next = zone === 'promotion' ? tier + 1 : zone === 'relegation' ? tier - 1 : tier;

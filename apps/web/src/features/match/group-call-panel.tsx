@@ -1,7 +1,7 @@
 import { MARKET_CATEGORIES, type GroupCallSummary } from '@hunch/markets';
 import type { Fixture, Group } from '@hunch/types';
 import { inkOn } from '@hunch/ui-tokens';
-import { Lock } from 'lucide-react';
+import { ChevronDown, Lock } from 'lucide-react';
 import { CallChips } from '@/features/calls/call-chips';
 import { GoalsLadder } from '@/features/calls/goals-ladder';
 import { StrengthTag } from '@/features/calls/strength-tag';
@@ -129,15 +129,29 @@ const MostPickedScores = ({ call }: { readonly call: GroupCallSummary }) => {
   );
 };
 
+/** Every call beyond the top three, closed until asked for. Split markets are one line, not rows. */
 const EveryCall = ({ call, groupName }: { readonly call: GroupCallSummary; readonly groupName: string }) => (
-  <div className="mt-6 border-t border-line pt-4">
-    <h3 className="font-display text-title font-bold">Every call ({call.calls.length})</h3>
+  <details className="group/every mt-6 border-t border-line pt-4">
+    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-display text-title font-bold [&::-webkit-details-marker]:hidden">
+      <ChevronDown
+        aria-hidden="true"
+        className="size-5 text-mute transition-transform group-open/every:rotate-180"
+      />
+      {call.calls.length ? `See all ${plural(call.calls.length, 'call')}` : 'No other calls yet'}
+      {call.splitCount ? (
+        <span className="ml-auto font-sans text-caption font-medium text-mute">
+          Split on {plural(call.splitCount, 'market')}
+        </span>
+      ) : null}
+    </summary>
     <p className="mt-1 mb-2 text-caption text-mute">
-      Each market two or more players picked, with the share backing the top option.{' '}
+      A call is a market at least three players picked, with more than half backing one option.{' '}
       {plural(call.playerCount, 'player')} in {groupName}.
     </p>
     {call.calls.length === 0 ? (
-      <p className="rounded-md bg-soft px-2.5 py-1.5 text-small text-mute">No market has two picks yet.</p>
+      <p className="rounded-md bg-soft px-2.5 py-1.5 text-small text-mute">
+        No market has three people agreeing yet.
+      </p>
     ) : (
       MARKET_CATEGORIES.map((category) => {
         const rows = call.calls.filter((entry) => entry.market.category === category);
@@ -177,5 +191,5 @@ const EveryCall = ({ call, groupName }: { readonly call: GroupCallSummary; reado
         );
       })
     )}
-  </div>
+  </details>
 );

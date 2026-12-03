@@ -43,8 +43,14 @@ const timeLeft = (endsAt: string, now: number): string => {
 const percent = (share: number): string => `${Math.max(1, Math.round(share * 100))}%`;
 
 /** Where the player would end up if the week finished now. */
-const outlookFor = (you: DivisionStanding | undefined, tier: DivisionTier, size: number): string => {
+const outlookFor = (
+  you: DivisionStanding | undefined,
+  tier: DivisionTier,
+  rows: readonly DivisionStanding[],
+): string => {
   if (!you) return 'Make a pick to join the table.';
+  if (rows.every((row) => row.total === 0)) return 'The race starts when the week’s first matches finish.';
+  const size = rows.length;
   if (you.zone === 'promotion') return `On course for ${divisionName(tierAfter(tier, 'promotion'))}.`;
   if (you.zone === 'relegation') {
     const places = you.rank - (size - RELEGATION_PLACES);
@@ -73,7 +79,7 @@ const DivisionCard = ({ progress }: { readonly progress: PlayerProgress }) => {
           <h2 id="division-title" className="font-display text-heading leading-tight font-bold">
             {division.name}
           </h2>
-          <p className="text-small text-mute">{outlookFor(you, division.tier, rows.length)}</p>
+          <p className="text-small text-mute">{outlookFor(you, division.tier, rows)}</p>
         </div>
       </header>
       <table className="w-full border-collapse text-small">

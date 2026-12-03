@@ -1,23 +1,19 @@
 import type { GroupCall } from '@hunch/markets';
-import Link from 'next/link';
 import { cn } from '@/lib/cn';
 import { toPercent } from '@/lib/format';
 
 type CallChipsProps = {
   readonly calls: readonly GroupCall[];
-  /** How many more calls there are beyond these. */
-  readonly moreCount?: number;
-  readonly moreHref?: string;
   readonly tone?: 'light' | 'dark';
   readonly className?: string;
 };
 
-/** The group's top calls as chips: "Result: Chelsea 72%". */
-export const CallChips = ({ calls, moreCount = 0, moreHref, tone = 'light', className }: CallChipsProps) => (
+/** The group's call, at most three chips: "Result: Chelsea 72%". The rest live on the match page. */
+export const CallChips = ({ calls, tone = 'light', className }: CallChipsProps) => (
   <ul className={cn('flex flex-wrap gap-1.5', className)}>
     {calls.length === 0 ? (
       <li className="rounded-md bg-soft px-2.5 py-1.5 text-small text-mute">
-        No call yet: needs two picks on a market
+        No group call yet: needs three people agreeing on a market
       </li>
     ) : (
       calls.map((call) => (
@@ -35,18 +31,5 @@ export const CallChips = ({ calls, moreCount = 0, moreHref, tone = 'light', clas
         </li>
       ))
     )}
-    {moreCount > 0 && moreHref ? (
-      <li>
-        <Link
-          href={moreHref}
-          // The whole card already links to the match, so this is a pointer shortcut, not a second tab stop.
-          tabIndex={-1}
-          aria-hidden="true"
-          className="relative z-10 inline-flex items-center rounded-md border border-dashed border-current px-2.5 py-1 text-small font-bold before:absolute before:-inset-2 before:content-['']"
-        >
-          +{moreCount} more
-        </Link>
-      </li>
-    ) : null}
   </ul>
 );

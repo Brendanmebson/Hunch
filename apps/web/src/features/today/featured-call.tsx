@@ -44,13 +44,7 @@ export const FeaturedCall = ({ fixture, call, groupName }: FeaturedCallProps) =>
         </span>
       </Link>
     </h2>
-    <CallChips
-      calls={call.topCalls}
-      moreCount={call.calls.length - call.topCalls.length}
-      moreHref={`/match/${fixture.id}`}
-      tone="dark"
-      className="my-4"
-    />
+    <CallChips calls={call.topCalls} tone="dark" className="my-4" />
     <GoalsLadder tallies={call.tallies} tone="dark" />
     <p className="mt-3 text-caption opacity-80">
       {plural(call.playerCount, 'player')} in {groupName} · {plural(call.calls.length, 'call')}

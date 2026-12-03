@@ -24,6 +24,16 @@ export type SeedPlayerState = {
   readonly claimedRewardIds: readonly string[];
   /** The month (YYYY-MM) Pro's monthly coins were last paid. */
   readonly proGrantMonth: string | null;
+  /** Every check-in ever, for season pass XP. Unlike the streak, it never resets. */
+  readonly checkIns: number;
+  /** Season pass rewards claimed: "free-3", "pro-10". */
+  readonly passClaimIds: readonly string[];
+  /** Set by the first coin pack or plan bought; the starter pack goes away then. */
+  readonly hasPaid: boolean;
+  /** The club the player supports, picked at sign-up. */
+  readonly favouriteClub: string | null;
+  /** What the character wears. Kept as stored and checked by parseOutfit on the way out. */
+  readonly outfit: unknown;
 };
 
 export const SEED_STATE_KEY = 'hunch-seed-v1';
@@ -53,6 +63,11 @@ export const DEFAULT_STATE: SeedPlayerState = {
   lastCheckInDate: null,
   claimedRewardIds: [],
   proGrantMonth: null,
+  checkIns: 2,
+  passClaimIds: [],
+  hasPaid: false,
+  favouriteClub: null,
+  outfit: null,
 };
 
 type Guard<T> = (value: unknown) => value is T;
@@ -175,5 +190,10 @@ export const parseSeedState = (raw: string | null): SeedPlayerState => {
     lastCheckInDate: field(parsed, 'lastCheckInDate', isNullableString, DEFAULT_STATE.lastCheckInDate),
     claimedRewardIds: field(parsed, 'claimedRewardIds', isStringArray, DEFAULT_STATE.claimedRewardIds),
     proGrantMonth: field(parsed, 'proGrantMonth', isNullableString, DEFAULT_STATE.proGrantMonth),
+    checkIns: field(parsed, 'checkIns', isCount, DEFAULT_STATE.checkIns),
+    passClaimIds: field(parsed, 'passClaimIds', isStringArray, DEFAULT_STATE.passClaimIds),
+    hasPaid: parsed.hasPaid === true,
+    favouriteClub: field(parsed, 'favouriteClub', isNullableString, DEFAULT_STATE.favouriteClub),
+    outfit: parsed.outfit ?? null,
   };
 };

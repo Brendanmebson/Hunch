@@ -14,6 +14,8 @@ export {
   buildGroupCall,
   callStrength,
   MIN_PICKS_FOR_CALL,
+  MIN_PICKS_FOR_MARKET_CALL,
+  MIN_SHARE_FOR_CALL,
   tallyPicks,
   type CallStrength,
   type CallTallies,

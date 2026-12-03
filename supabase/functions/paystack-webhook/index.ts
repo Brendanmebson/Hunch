@@ -2,7 +2,7 @@
 // Checks the x-paystack-signature HMAC over the raw body before trusting anything,
 // and keys every write on Paystack's reference so a repeated event changes nothing.
 // Off unless PAYMENTS_ENABLED is true.
-import { COIN_PACKS } from '../_shared/hunch.bundle.js';
+import { coinPackById } from '../_shared/hunch.bundle.js';
 import { serviceClient } from '../_shared/clients.ts';
 import { isEnabled, json, requireEnv } from '../_shared/http.ts';
 
@@ -56,7 +56,7 @@ Deno.serve(async (request) => {
     if (purchaseError) return json(200, { status: 'already_processed' });
 
     if (meta.kind === 'coin_pack') {
-      const pack = COIN_PACKS.find((candidate) => candidate.id === meta.packId);
+      const pack = meta.packId ? coinPackById(meta.packId) : undefined;
       // Only credit what was actually paid for: the amount must match the catalogue price.
       if (!pack || event.data.amount !== pack.priceNaira * 100) return json(200, { status: 'amount_mismatch' });
       await supabase.from('coin_ledger').insert({
@@ -65,6 +65,12 @@ Deno.serve(async (request) => {
         reason: 'purchase',
         reference: event.data.reference,
       });
+      // The starter pack also comes with a look.
+      if (pack.itemId) {
+        await supabase
+          .from('owned_items')
+          .upsert({ user_id: meta.userId, item_id: pack.itemId }, { onConflict: 'user_id,item_id', ignoreDuplicates: true });
+      }
     } else if (meta.kind === 'pro' || meta.kind === 'group_pro') {
       await supabase.rpc('grant_pro_coins', { p_user_id: meta.userId });
     }

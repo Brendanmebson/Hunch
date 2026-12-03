@@ -2,7 +2,7 @@
 // scripts/bundle-functions.mjs into hunch.bundle.js, so settlement on the server
 // runs exactly the same markets engine and rules as the app.
 export { buildGroupCall, marketsFor, picksContradict, settlePicks } from '@hunch/markets';
-export { COIN_PACKS, isPickWindowOpen, isUpset, PLANS } from '@hunch/scoring';
+export { COIN_PACKS, coinPackById, isPickWindowOpen, isUpset, PLANS } from '@hunch/scoring';
 export {
   cacheKeyPrefix,
   createApiFootballClient,

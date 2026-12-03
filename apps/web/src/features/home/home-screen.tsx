@@ -1,5 +1,6 @@
 'use client';
 
+import { PASS_MAX_TIER, type SeasonPassView } from '@hunch/scoring';
 import { YOU, type PlayerProgress } from '@hunch/supabase';
 import type { ChatMessage, Group, LeagueTable } from '@hunch/types';
 import { ChevronRight } from 'lucide-react';
@@ -24,6 +25,7 @@ import {
   useMessagesQuery,
   useMyPicksQuery,
   useProgressQuery,
+  useSeasonPassQuery,
 } from '@/lib/data/queries';
 import { useActiveGroup } from '@/stores/active-group-store';
 
@@ -71,6 +73,39 @@ const Placeholder = ({ lines = 3 }: { readonly lines?: number }) => (
 const Quiet = ({ children }: { readonly children: ReactNode }) => (
   <span className="text-small text-mute">{children}</span>
 );
+
+// Season pass -------------------------------------------------------------------
+
+const PassSnippet = ({ pass }: { readonly pass: SeasonPassView }) => {
+  const percent =
+    pass.xpIntoTier === null || pass.xpForTier === null ? 100 : (pass.xpIntoTier / pass.xpForTier) * 100;
+  return (
+    <>
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="font-display text-heading font-bold">
+          Tier {pass.tier}
+          <span className="font-sans text-small font-medium text-mute"> of {PASS_MAX_TIER}</span>
+        </span>
+        {pass.readyCount > 0 ? (
+          <span className="rounded-full bg-referee px-2.5 py-0.5 text-caption font-bold text-referee-ink">
+            {pass.readyCount} to claim
+          </span>
+        ) : null}
+      </span>
+      <span className="mt-2 block h-2 overflow-hidden rounded-full bg-soft" aria-hidden="true">
+        <span
+          className="block h-full origin-left rounded-full bg-pitch"
+          style={{ transform: `scaleX(${percent / 100})` }}
+        />
+      </span>
+      <span className="mt-2 text-small text-mute">
+        {pass.xpIntoTier === null || pass.xpForTier === null
+          ? 'Pass complete. Claim anything left in the shop.'
+          : `${pass.xpForTier - pass.xpIntoTier} XP to tier ${pass.tier + 1}. Pick matches to earn it.`}
+      </span>
+    </>
+  );
+};
 
 // Group table ------------------------------------------------------------------
 
@@ -262,6 +297,7 @@ const TodaySnippet = () => {
 export const HomeScreen = () => {
   const group = useActiveGroup();
   const { data: progress } = useProgressQuery();
+  const { data: pass } = useSeasonPassQuery();
   const league = realLeagueById(DEFAULT_LEAGUE_ID);
   const { data: leagueTable, isError: leagueFailed } = useLeagueTableQuery(DEFAULT_LEAGUE_ID);
 
@@ -292,6 +328,10 @@ export const HomeScreen = () => {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <SnippetCard href="/today" title="Today">
           <TodaySnippet />
+        </SnippetCard>
+
+        <SnippetCard href="/shop#pass" title="Season pass">
+          {pass ? <PassSnippet pass={pass} /> : <Placeholder lines={2} />}
         </SnippetCard>
 
         <SnippetCard href="/table" title={`${group.name} table`}>

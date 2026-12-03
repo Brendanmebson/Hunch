@@ -20,8 +20,14 @@ export type GroupCall = {
 
 export type GroupCallSummary = {
   readonly tallies: CallTallies;
+  /** Markets where the group agrees: enough pickers and a majority behind one option. Strongest first. */
   readonly calls: readonly GroupCall[];
+  /** The headline: the three strongest calls. */
   readonly topCalls: readonly GroupCall[];
+  /** Every market at least two people picked, split or not, for the line under each market. */
+  readonly marketCalls: readonly GroupCall[];
+  /** Markets with enough pickers but no majority: the group is split on these. */
+  readonly splitCount: number;
   /** Average share behind the top three calls, 0–1. */
   readonly strength: number;
   readonly playerCount: number;
@@ -29,8 +35,12 @@ export type GroupCallSummary = {
 
 export type CallStrength = 'strong' | 'lean' | 'split';
 
-/** A market needs this many picks before it shows as a call. */
-export const MIN_PICKS_FOR_CALL = 2;
+/** A market needs this many picks before it shows under the market at all. */
+export const MIN_PICKS_FOR_MARKET_CALL = 2;
+/** A market needs this many picks before the group's view on it counts as a call. */
+export const MIN_PICKS_FOR_CALL = 3;
+/** And more than this share behind one option: two friends agreeing isn't a call, and nor is a split. */
+export const MIN_SHARE_FOR_CALL = 0.5;
 const TOP_CALL_COUNT = 3;
 
 export const tallyPicks = (players: readonly PlayerPicks[]): CallTallies => {
@@ -81,24 +91,37 @@ const callFor = (market: Market, options: ReadonlyMap<string, number>): GroupCal
   };
 };
 
+const hasEnoughPickers = (call: GroupCall) => call.totalPicks >= MIN_PICKS_FOR_CALL;
+const isAgreed = (call: GroupCall) => hasEnoughPickers(call) && call.share > MIN_SHARE_FOR_CALL;
+
 /**
- * The group's call on a fixture: every market at least two people picked,
- * ranked by how many back the top option, then by how big a share that is.
+ * The group's call on a fixture. A market counts as a call when at least three
+ * people picked it and more than half of them back one option; calls are ranked
+ * by how many back that option, then by how big a share it is.
  */
 export const buildGroupCall = (fixture: MarketFixture, players: readonly PlayerPicks[]): GroupCallSummary => {
   const tallies = tallyPicks(players);
-  const calls = marketsFor(fixture)
+  const marketCalls = marketsFor(fixture)
     .flatMap((market) => {
       const options = tallies.get(market.key);
       const call = options ? callFor(market, options) : null;
-      return call && call.totalPicks >= MIN_PICKS_FOR_CALL ? [call] : [];
+      return call && call.totalPicks >= MIN_PICKS_FOR_MARKET_CALL ? [call] : [];
     })
     .sort((a, b) => b.backers - a.backers || b.share - a.share);
+  const calls = marketCalls.filter(isAgreed);
   const topCalls = calls.slice(0, TOP_CALL_COUNT);
   const strength = topCalls.length
     ? topCalls.reduce((sum, call) => sum + call.share, 0) / topCalls.length
     : 0;
-  return { tallies, calls, topCalls, strength, playerCount: players.length };
+  return {
+    tallies,
+    calls,
+    topCalls,
+    marketCalls,
+    splitCount: marketCalls.filter((call) => hasEnoughPickers(call) && !isAgreed(call)).length,
+    strength,
+    playerCount: players.length,
+  };
 };
 
 export const callStrength = (share: number): CallStrength =>

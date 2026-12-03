@@ -10,6 +10,30 @@ export const COIN_PACKS = [
 
 export type CoinPack = (typeof COIN_PACKS)[number];
 
+/**
+ * One time only, and only before the player's first payment: four times the
+ * coins of the ₦200 pack, plus the Gold frame. Getting a first payment is worth
+ * more than the margin on it, because players who've paid once pay again.
+ */
+export const STARTER_PACK = {
+  id: 'pack-starter',
+  coins: 1000,
+  priceNaira: 300,
+  itemId: 'fr-gold',
+} as const;
+
+/** The labels on the coin packs: one marked as the usual pick, the biggest as the best deal. */
+export const COIN_PACK_TAGS: Readonly<Record<string, string>> = {
+  'pack-1500': 'Most popular',
+  'pack-4000': 'Best value',
+};
+
+/** Any coin pack Hunch sells, the starter pack included. */
+export const coinPackById = (
+  packId: string,
+): { readonly id: string; readonly coins: number; readonly priceNaira: number; readonly itemId?: string } | undefined =>
+  packId === STARTER_PACK.id ? STARTER_PACK : COIN_PACKS.find((pack) => pack.id === packId);
+
 export const PLANS = {
   pro: {
     name: 'Hunch Pro',

@@ -96,7 +96,7 @@ export const useGroupTable = (group: Group | null): GroupTableState => {
       const players = picks.values[index];
       if (!outcome || !players) return [];
       const call = buildGroupCall(fixture, players);
-      return [{ fixture, outcome, players, call, record: markGroupCalls(call.calls, outcome) }];
+      return [{ fixture, outcome, players, call, record: markGroupCalls(call.topCalls, outcome) }];
     });
     const allRows = buildTable(
       matches,

@@ -15,6 +15,10 @@ export const toDomainError = (error: PostgrestLikeError): Error => {
       'unknown_item',
       'unknown_gift',
       'not_in_group',
+      'needs_pro',
+      'starter_pack_used',
+      'unknown_club',
+      'invalid_outfit',
     ].includes(code)
   ) {
     return new ShopRuleError(SHOP_RULE_MESSAGES[code] ?? 'That isn’t allowed');
@@ -29,6 +33,10 @@ const SHOP_RULE_MESSAGES: Record<string, string> = {
   unknown_item: 'That item isn’t in the shop',
   unknown_gift: 'Unknown gift',
   not_in_group: 'Gifts go to members of this group',
+  needs_pro: 'The Pro track comes with Hunch Pro',
+  starter_pack_used: 'The starter pack is for your first purchase only',
+  unknown_club: 'Pick one of the clubs on the list',
+  invalid_outfit: 'That outfit has something that isn’t in the wardrobe',
 };
 
 /** Throws the matching domain error when a query failed. */

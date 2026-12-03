@@ -1,5 +1,15 @@
 import type { PlayerPicks } from '@hunch/markets';
-import type { CalledIt, CalledItStreak, DivisionTier, DivisionZone, RewardRow } from '@hunch/scoring';
+import type {
+  CalledIt,
+  CalledItStreak,
+  DivisionTier,
+  DivisionZone,
+  Outfit,
+  PassReward,
+  PassTrack,
+  RewardRow,
+  SeasonPassView,
+} from '@hunch/scoring';
 import type {
   ChatMessage,
   ChatMessageBody,
@@ -116,6 +126,10 @@ export type HunchDataSource = {
   readonly getProgress: () => Promise<PlayerProgress>;
   /** Current runs of right picks for a group's members, longest first. */
   readonly getGroupRuns: (groupId: string) => Promise<readonly PlayerRun[]>;
+  /** The season pass: XP, tier and every reward on both tracks. */
+  readonly getSeasonPass: () => Promise<SeasonPassView>;
+  /** Claims one reached pass reward. The Pro track needs Pro. Returns what was given. */
+  readonly claimPassReward: (track: PassTrack, tier: number) => Promise<PassReward>;
   /** Pays a reward that is available. Returns the coins paid. */
   readonly claimReward: (rewardId: string) => Promise<number>;
   /** Buys a shop item with coins. Group perks need the private group they're for. */
@@ -124,6 +138,21 @@ export type HunchDataSource = {
   readonly toggleLook: (itemId: string) => Promise<void>;
   /** Completes a purchase straight away. Demo mode only: real payments are confirmed by the Paystack webhook. */
   readonly applyDemoPurchase: (purchase: DemoPurchase) => Promise<void>;
+
+  /** The player's character and the club they support. */
+  readonly getProfile: () => Promise<PlayerProfile>;
+  /** Saves what the character wears. Raises NotOwnedError if a paid piece hasn't been bought. */
+  readonly saveOutfit: (outfit: Outfit) => Promise<void>;
+  /** Sets the club the player supports: one of CLUBS. */
+  readonly setFavouriteClub: (club: string) => Promise<void>;
+  /** Buys a paid piece of clothing with coins. It isn't worn until the outfit is saved. */
+  readonly buyWear: (pieceId: string) => Promise<void>;
+};
+
+/** Who the player is beyond their username: their character and their club. */
+export type PlayerProfile = {
+  readonly favouriteClub: string | null;
+  readonly outfit: Outfit;
 };
 
 /**

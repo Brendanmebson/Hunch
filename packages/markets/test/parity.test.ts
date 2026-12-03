@@ -36,7 +36,8 @@ describe('buildGroupCall tie-breaks match the prototype', () => {
       playerName: `p${index}`,
       picks: { [marketKey]: option },
     }));
-    return buildGroupCall(LEAGUE_FIXTURE, players).calls[0]?.optionKey;
+    // Ties are splits, so they show only on the line under each market.
+    return buildGroupCall(LEAGUE_FIXTURE, players).marketCalls[0]?.optionKey;
   };
 
   it('puts number-like options first, lowest first', () => {
@@ -51,5 +52,36 @@ describe('buildGroupCall tie-breaks match the prototype', () => {
 
   it('still ranks by backers before tie order', () => {
     expect(leaderOf('dc', ['1X', '12', '1X'])).toBe('1X');
+  });
+});
+
+describe('what counts as the group call', () => {
+  const pick = (marketKey: string, options: readonly string[]) =>
+    options.map((option, index) => ({ playerName: `p${index}`, picks: { [marketKey]: option } }));
+
+  it('needs three pickers', () => {
+    const two = buildGroupCall(LEAGUE_FIXTURE, pick('btts', ['Y', 'Y']));
+    expect(two.calls).toEqual([]);
+    expect(two.marketCalls.map((call) => call.optionKey)).toEqual(['Y']);
+    expect(buildGroupCall(LEAGUE_FIXTURE, pick('btts', ['Y', 'Y', 'Y'])).calls).toHaveLength(1);
+  });
+
+  it('needs more than half behind one option, and counts the rest as split', () => {
+    const half = buildGroupCall(LEAGUE_FIXTURE, pick('btts', ['Y', 'Y', 'N', 'N']));
+    expect(half.calls).toEqual([]);
+    expect(half.splitCount).toBe(1);
+    const majority = buildGroupCall(LEAGUE_FIXTURE, pick('btts', ['Y', 'Y', 'N']));
+    expect(majority.calls.map((call) => call.optionKey)).toEqual(['Y']);
+    expect(majority.splitCount).toBe(0);
+  });
+
+  it('heads the summary with at most three calls', () => {
+    const players = Array.from({ length: 4 }, (_, index) => ({
+      playerName: `p${index}`,
+      picks: { btts: 'Y', '1x2': 'H', 'ou2.5': 'O', dc: '1X' },
+    }));
+    const summary = buildGroupCall(LEAGUE_FIXTURE, players);
+    expect(summary.calls.length).toBeGreaterThan(3);
+    expect(summary.topCalls).toHaveLength(3);
   });
 });

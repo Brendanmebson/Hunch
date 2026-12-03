@@ -160,23 +160,54 @@ export const EarnList = ({ rows, isClaiming, onClaim }: EarnListProps) => (
   </ul>
 );
 
+/** A row of large badge tiles, scrolled sideways: medal on top, name in bold, what it's for underneath. */
 export const BadgeList = ({ badges }: { readonly badges: readonly Badge[] }) => (
-  <ul className="flex flex-wrap gap-2">
+  <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0">
     {badges.map((badge) => (
       <li
         key={badge.id}
         className={cn(
-          'flex items-center gap-2.5 rounded-lg border py-2 pr-3.5 pl-2 text-small',
-          badge.isEarned ? 'border-referee bg-referee/20 font-bold' : 'border-line bg-surface',
+          'flex w-52 shrink-0 snap-start flex-col overflow-hidden rounded-xl border',
+          badge.isEarned ? 'border-referee bg-surface' : 'border-line bg-surface',
         )}
       >
-        <BadgeMedal badgeId={badge.id} isEarned={badge.isEarned} className="size-10" />
-        <span>
-          {badge.title}
-          <span className="block text-caption font-normal text-mute">
-            {badge.isEarned ? 'Earned' : `${badge.goal} · ${badge.progress}/${badge.target}`}
+        <div
+          className={cn(
+            'relative grid h-44 place-items-center',
+            badge.isEarned ? 'bg-referee/20' : 'bg-soft',
+          )}
+        >
+          <BadgeMedal badgeId={badge.id} isEarned={badge.isEarned} className="size-28" />
+          <span
+            className={cn(
+              'absolute top-2.5 right-2.5 rounded-full px-2 py-0.5 text-caption font-semibold',
+              badge.isEarned ? 'bg-referee text-referee-ink' : 'bg-surface text-mute tabular-nums',
+            )}
+          >
+            {badge.isEarned ? 'Earned' : `${badge.progress}/${badge.target}`}
           </span>
-        </span>
+        </div>
+        <div className="flex flex-1 flex-col p-3.5">
+          <p className="font-display text-title leading-tight font-bold">{badge.title}</p>
+          <p className="mt-1 text-small text-mute">{badge.goal}</p>
+          {badge.isEarned ? null : (
+            <div className="mt-auto pt-3">
+              <div
+                role="progressbar"
+                aria-label={`${badge.title} progress`}
+                aria-valuemin={0}
+                aria-valuemax={badge.target}
+                aria-valuenow={badge.progress}
+                className="h-1.5 overflow-hidden rounded-full bg-soft"
+              >
+                <div
+                  className="h-full rounded-full bg-pitch"
+                  style={{ width: `${(badge.progress / badge.target) * 100}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
       </li>
     ))}
   </ul>

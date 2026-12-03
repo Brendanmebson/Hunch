@@ -53,6 +53,7 @@ import { BANTER_REPLIES, GIFT_THANKS, makeInviteCode, seedGroupBanter } from './
 import { lagosDate, SEED_OUTCOMES, seedFixtures, SEED_TIME_ZONE } from './fixtures';
 import { GLOBAL_GROUP_ID, SEED_GROUPS, SEED_JOINABLE_GROUPS } from './groups';
 import { SEED_SEASON_LEAGUES, seasonPicksProblem } from './season';
+import { createSeedProfile } from './profile';
 import { createSeedShop } from './shop';
 import { parseSeedState, SEED_STATE_KEY, type SeedPlayerState } from './state';
 import { seedDeepStats, seedFixtureStats } from './stats';
@@ -130,6 +131,34 @@ export const createSeedDataSource = ({
   const outcomeOf = (fixtureId: string): Outcome | null =>
     (fixtureFeed ? feedOutcomes.get(fixtureId) : SEED_OUTCOMES[fixtureId]) ?? null;
   const lockClock = () => (fixtureFeed ? now() : matchdayNoon(now()));
+
+  /** Today's fixtures, fetched from the feed when there is one and remembered for the synchronous parts. */
+  const loadFixtures = async (): Promise<readonly Fixture[]> => {
+    if (!fixtureFeed) return fixtures();
+    const listed = await fixtureFeed.listFixtures();
+    // Keep fixtures opened on their own (squads included) that today's list doesn't cover.
+    const listedIds = new Set(listed.map((fixture) => fixture.id));
+    feedFixtures = [...feedFixtures.filter((known) => !listedIds.has(known.id)), ...listed];
+    return listed;
+  };
+
+  /**
+   * Finished fixtures with their results, oldest first. Loads both itself, so progress
+   * and runs never see an empty day just because the fixture list hadn't loaded yet.
+   */
+  const finishedWithOutcomes = async () =>
+    (
+      await Promise.all(
+        (await loadFixtures())
+          .filter((fixture) => fixture.status.kind === 'finished')
+          .toSorted((a, b) => a.kickoffAt.localeCompare(b.kickoffAt))
+          .map(async (fixture) => {
+            const outcome = fixtureFeed ? await fixtureFeed.getOutcome(fixture.id) : outcomeOf(fixture.id);
+            if (outcome && fixtureFeed) feedOutcomes.set(fixture.id, outcome);
+            return outcome ? [{ fixture, outcome }] : [];
+          }),
+      )
+    ).flat();
 
   // Coins
   const balance = () => readState().coinLedger.reduce((sum, delta) => sum + delta, STARTING_COINS);
@@ -248,14 +277,7 @@ export const createSeedDataSource = ({
 
   return {
     now: lockClock,
-    listFixtures: async () => {
-      if (!fixtureFeed) return fixtures();
-      const listed = await fixtureFeed.listFixtures();
-      // Keep fixtures opened on their own (squads included) that today's list doesn't cover.
-      const listedIds = new Set(listed.map((fixture) => fixture.id));
-      feedFixtures = [...feedFixtures.filter((known) => !listedIds.has(known.id)), ...listed];
-      return listed;
-    },
+    listFixtures: loadFixtures,
     getFixture: async (fixtureId) =>
       fixtureFeed ? rememberFixture(await fixtureFeed.getFixture(fixtureId)) : findFixture(fixtureId),
     getOutcome: async (fixtureId) => {
@@ -392,12 +414,7 @@ export const createSeedDataSource = ({
       if (!group) return [];
       const mine = readState().myPicks;
       const verdicts = new Map<string, (boolean | null)[]>();
-      const finished = fixtures()
-        .filter((fixture) => fixture.status.kind === 'finished')
-        .toSorted((a, b) => a.kickoffAt.localeCompare(b.kickoffAt));
-      for (const fixture of finished) {
-        const outcome = outcomeOf(fixture.id);
-        if (!outcome) continue;
+      for (const { fixture, outcome } of await finishedWithOutcomes()) {
         const players = [
           ...simulatedMembers(group, fixture),
           { playerName: YOU, picks: mine[fixture.id] ?? {} },
@@ -413,17 +430,7 @@ export const createSeedDataSource = ({
         .toSorted((a, b) => b.run - a.run || a.playerName.localeCompare(b.playerName));
     },
     getProgress: async () => {
-      const finished = (
-        await Promise.all(
-          fixtures()
-            .filter((fixture) => fixture.status.kind === 'finished')
-            .toSorted((a, b) => a.kickoffAt.localeCompare(b.kickoffAt))
-            .map(async (fixture) => {
-              const outcome = fixtureFeed ? await fixtureFeed.getOutcome(fixture.id) : outcomeOf(fixture.id);
-              return outcome ? [{ fixture, outcome }] : [];
-            }),
-        )
-      ).flat();
+      const finished = await finishedWithOutcomes();
       const global = memberGroups().find((group) => group.id === GLOBAL_GROUP_ID);
       const mine = readState().myPicks;
       const everyone = (fixtureId: string): readonly PlayerPicks[] => {
@@ -443,7 +450,8 @@ export const createSeedDataSource = ({
         calledIt: [],
       };
       // The division: the player and 19 Global players, the same 19 all week.
-      const rivals = weeklyShuffle(global?.memberNames ?? [], week.start)
+      // The demo's generated handles can repeat; each player appears once.
+      const rivals = weeklyShuffle([...new Set(global?.memberNames ?? [])], week.start)
         .slice(0, DIVISION_SIZE - 1)
         .map(
           (playerName) =>
@@ -488,9 +496,12 @@ export const createSeedDataSource = ({
       };
     },
     claimReward: shop.claimReward,
+    getSeasonPass: shop.getSeasonPass,
+    claimPassReward: shop.claimPassReward,
     buyItem: shop.buyItem,
     toggleLook: shop.toggleLook,
     applyDemoPurchase: shop.applyDemoPurchase,
+    ...createSeedProfile({ readState, writeState }),
     subscribeToMessages: (groupId, onMessage) => {
       const groupListeners = listeners.get(groupId) ?? new Set();
       groupListeners.add(onMessage);

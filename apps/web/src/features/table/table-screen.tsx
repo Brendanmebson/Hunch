@@ -1,7 +1,6 @@
 'use client';
 
 import { YOU } from '@hunch/supabase';
-import Link from 'next/link';
 import { Crest } from '@/components/crest';
 import { PageHeader } from '@/components/page-header';
 import { PlayerName } from '@/features/looks/player-name';
@@ -11,12 +10,8 @@ import { useActiveGroup } from '@/stores/active-group-store';
 import { ProgressPanel } from '@/features/progress/progress-panel';
 import { useGroupTable, type FinishedMatch } from './use-table';
 
-/** The first calls shown on a result card; the rest are behind "+N more". */
-const CALLS_SHOWN = 12;
-
 const ResultCard = ({ match }: { readonly match: FinishedMatch }) => {
   const { fixture, outcome, record } = match;
-  const shown = record.marked.slice(0, CALLS_SHOWN);
   const finalScore = `${outcome.h1 + outcome.h2} – ${outcome.a1 + outcome.a2}`;
   return (
     <article className="grid gap-2.5 rounded-lg border border-line bg-surface p-3.5">
@@ -47,11 +42,13 @@ const ResultCard = ({ match }: { readonly match: FinishedMatch }) => {
         </span>
       </h3>
       <p className="text-caption font-semibold text-mute">
-        Group got {record.rightCount} of {record.marked.length} calls right
+        {record.marked.length
+          ? `Group got ${record.rightCount} of ${record.marked.length} right`
+          : 'No group call on this match'}
       </p>
       <ul className="flex flex-wrap gap-1.5">
-        {shown.length ? (
-          shown.map(({ call, isRight }) => (
+        {record.marked.length ? (
+          record.marked.map(({ call, isRight }) => (
             <li key={call.market.key} className="rounded-md bg-soft px-2.5 py-1 text-small font-bold">
               {call.text}{' '}
               <span className={isRight ? 'text-pick' : 'text-danger'}>{isRight ? 'right' : 'wrong'}</span>
@@ -60,16 +57,6 @@ const ResultCard = ({ match }: { readonly match: FinishedMatch }) => {
         ) : (
           <li className="rounded-md bg-soft px-2.5 py-1.5 text-small text-mute">No calls</li>
         )}
-        {record.marked.length > CALLS_SHOWN ? (
-          <li>
-            <Link
-              href={`/match/${fixture.id}`}
-              className="inline-flex min-h-8 items-center rounded-md border border-dashed border-current px-2.5 text-small font-bold"
-            >
-              +{record.marked.length - CALLS_SHOWN} more
-            </Link>
-          </li>
-        ) : null}
       </ul>
     </article>
   );

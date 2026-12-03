@@ -1,4 +1,4 @@
-import { COIN_PACKS, PLANS } from '@hunch/scoring';
+import { coinPackById, PLANS, STARTER_PACK } from '@hunch/scoring';
 import type { DemoPurchase } from '@hunch/supabase';
 
 /** What the browser may ask to pay for. Cancellations aren't payments, so they're not here. */
@@ -22,11 +22,7 @@ export const parseCheckoutRequest = (value: unknown): CheckoutRequest | null => 
   ) {
     return { kind: 'group_pro', groupId: value.groupId };
   }
-  if (
-    value.kind === 'coin_pack' &&
-    COIN_PACKS.some((pack) => pack.id === value.packId) &&
-    typeof value.packId === 'string'
-  ) {
+  if (value.kind === 'coin_pack' && typeof value.packId === 'string' && coinPackById(value.packId)) {
     return { kind: 'coin_pack', packId: value.packId };
   }
   return null;
@@ -36,7 +32,7 @@ export const parseCheckoutRequest = (value: unknown): CheckoutRequest | null => 
 export const priceInKobo = (request: CheckoutRequest): number => {
   switch (request.kind) {
     case 'coin_pack': {
-      const pack = COIN_PACKS.find((candidate) => candidate.id === request.packId);
+      const pack = coinPackById(request.packId);
       if (!pack) throw new Error(`Unknown coin pack ${request.packId}`);
       return pack.priceNaira * KOBO_PER_NAIRA;
     }
@@ -52,3 +48,6 @@ export const priceInKobo = (request: CheckoutRequest): number => {
 const assertNever = (value: never): never => {
   throw new Error(`Unhandled checkout: ${JSON.stringify(value)}`);
 };
+
+export const isStarterPack = (request: CheckoutRequest): boolean =>
+  request.kind === 'coin_pack' && request.packId === STARTER_PACK.id;

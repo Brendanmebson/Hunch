@@ -20,6 +20,7 @@ export {
   ShopRuleError,
   type DemoPurchase,
   type DivisionStanding,
+  type PlayerProfile,
   type PlayerProgress,
   type PlayerRun,
   type Rewards,

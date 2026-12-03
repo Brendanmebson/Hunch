@@ -1,4 +1,13 @@
-import { GIFTS, rewardRows, type RewardRow } from '@hunch/scoring';
+import {
+  clubByName,
+  GIFTS,
+  parseOutfit,
+  PASS_SEASON,
+  passRewardAt,
+  rewardRows,
+  seasonPassView,
+  type RewardRow,
+} from '@hunch/scoring';
 import type {
   ChatMessage,
   DeepStats,
@@ -133,7 +142,7 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
 
   const getEntitlements = async (): Promise<Entitlements> => {
     const me = await myId();
-    const [pro, plans, inventory, unlocks, owned, equipped, perks] = await Promise.all([
+    const [pro, plans, inventory, unlocks, owned, equipped, perks, paid] = await Promise.all([
       supabase.rpc('has_pro', { p_user_id: me }),
       supabase.from('subscriptions').select('plan, group_id, status').neq('status', 'cancelled'),
       supabase.from('inventory').select('item_id, quantity'),
@@ -141,6 +150,7 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
       supabase.from('owned_items').select('item_id'),
       supabase.from('equipped_items').select('slot, item_id'),
       supabase.from('group_perks').select('group_id, item_id'),
+      supabase.from('purchases').select('id', { count: 'exact', head: true }),
     ]);
     const quantity = (itemId: string) =>
       orThrow(inventory)?.find((row) => row.item_id === itemId)?.quantity ?? 0;
@@ -162,6 +172,7 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
       ownedItemIds: (orThrow(owned) ?? []).map((row) => row.item_id),
       equipped: equippedSlots,
       groupPerks,
+      starterPackAvailable: paid.error === null && paid.count === 0,
     };
   };
 
@@ -456,6 +467,25 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
       );
       return { rows, streakDays };
     },
+    getSeasonPass: async () => {
+      const me = await myId();
+      const [xp, claims, pro] = await Promise.all([
+        supabase.rpc('my_pass_xp'),
+        supabase.from('pass_claims').select('track, tier').eq('season', PASS_SEASON),
+        supabase.rpc('has_pro', { p_user_id: me }),
+      ]);
+      return seasonPassView({
+        xp: Number(orThrow(xp) ?? 0),
+        claimedIds: (orThrow(claims) ?? []).map((row) => `${row.track}-${row.tier}`),
+        hasPro: orThrow(pro) === true,
+      });
+    },
+    claimPassReward: async (track, tier) => {
+      const reward = passRewardAt(track, tier);
+      if (!reward) throw new ShopRuleError('That pass reward doesn’t exist');
+      orThrow(await supabase.rpc('claim_pass_reward', { p_track: track, p_tier: tier }));
+      return reward;
+    },
     claimReward: async (rewardId) => orThrow(await supabase.rpc('claim_reward', { p_reward_id: rewardId })),
     buyItem: async (itemId, groupId) => {
       orThrow(await supabase.rpc('buy_item', { p_item_id: itemId, p_group_id: groupId }));
@@ -465,6 +495,28 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
     },
     applyDemoPurchase: async () => {
       throw new ShopRuleError('Purchases go through Paystack when connected to Supabase');
+    },
+    getProfile: async () => {
+      const me = await myId();
+      const row = orThrow(
+        await supabase.from('profiles').select('favourite_club, avatar').eq('id', me).single(),
+      );
+      return {
+        favouriteClub: clubByName(row?.favourite_club ?? null)?.name ?? null,
+        outfit: parseOutfit(row?.avatar),
+      };
+    },
+    saveOutfit: async (outfit) => {
+      await myId();
+      orThrow(await supabase.rpc('save_outfit', { p_outfit: outfit }));
+    },
+    setFavouriteClub: async (club) => {
+      await myId();
+      orThrow(await supabase.rpc('set_favourite_club', { p_club: club }));
+    },
+    buyWear: async (pieceId) => {
+      await myId();
+      orThrow(await supabase.rpc('buy_item', { p_item_id: pieceId, p_group_id: null }));
     },
   };
 };

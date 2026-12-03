@@ -34,3 +34,13 @@ export const activeSubscription = async (supabase: HunchSupabaseClient, userId: 
 
 export const planOf = (checkout: CheckoutRequest): PlanKind | null =>
   checkout.kind === 'coin_pack' ? null : checkout.kind;
+
+/** Whether the player has paid for anything before. The starter pack is for the first payment only. */
+export const hasPaidBefore = async (supabase: HunchSupabaseClient, userId: string): Promise<boolean> => {
+  const { count, error } = await supabase
+    .from('purchases')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId);
+  // If the check fails, err on the side of not selling the discount twice.
+  return error !== null || (count ?? 0) > 0;
+};

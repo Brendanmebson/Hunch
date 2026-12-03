@@ -2,11 +2,14 @@
 
 import {
   badgesFor,
+  COIN_PACK_TAGS,
   COIN_PACKS,
   coinPackBonusPercent,
   GIFTS,
   PLANS,
+  shopItemById,
   shopItemsIn,
+  STARTER_PACK,
   type RewardRow,
   type ShopItem,
 } from '@hunch/scoring';
@@ -30,10 +33,12 @@ import {
   useMyPicksQuery,
   usePurchaseMutation,
   useRewardsQuery,
+  useSeasonPassQuery,
   useToggleLookMutation,
 } from '@/lib/data/queries';
 import { paymentsAreDemo } from '@/lib/payments/start-purchase';
 import { useActiveGroup } from '@/stores/active-group-store';
+import { SeasonPass } from './season-pass';
 import { coinCount, formatNaira, shopErrorMessage } from './shop-copy';
 import { ArtTile, BadgeList, EarnList, ItemCard, ItemGrid, PriceLabel, ShopSection } from './shop-parts';
 
@@ -150,12 +155,65 @@ const ItemAction = ({ item, entitlements, balance, group }: ItemActionProps) => 
   }
 };
 
+/** What the starter pack's coins and frame would cost at the smallest pack's rate. */
+const STARTER_WORTH_NAIRA = Math.round(
+  ((STARTER_PACK.coins + (shopItemById(STARTER_PACK.itemId)?.price ?? 0)) * COIN_PACKS[0].priceNaira) /
+    COIN_PACKS[0].coins,
+);
+
+type StarterOfferProps = { readonly isBusy: boolean; readonly onBuy: () => void };
+
+/** The one-time first-purchase offer. Gone for good once the player pays for anything. */
+const StarterOffer = ({ isBusy, onBuy }: StarterOfferProps) => {
+  const frame = shopItemById(STARTER_PACK.itemId);
+  return (
+    <article className="mb-3.5 grid items-center gap-4 rounded-xl border-2 border-referee bg-pitch p-4.5 text-chalk sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+      <div className="flex items-center gap-2">
+        <span className="grid size-14 place-items-center rounded-lg bg-white/10">
+          <CoinStackArt packId="pack-4000" className="size-12" />
+        </span>
+        <span
+          className="grid size-11 place-items-center rounded-full border-3 bg-referee font-display font-bold text-referee-ink"
+          style={{ borderColor: frame?.category === 'look' ? frame.value : undefined }}
+          aria-hidden="true"
+        >
+          Y
+        </span>
+      </div>
+      <div>
+        <p className="flex flex-wrap items-center gap-2">
+          <span className="rounded-sm bg-referee px-2 py-0.5 text-micro font-bold text-referee-ink">
+            First purchase only
+          </span>
+        </p>
+        <h2 className="mt-1.5 font-display text-heading font-bold">
+          Starter pack: {coinCount.format(STARTER_PACK.coins)} coins + {frame?.name ?? 'a look'}
+        </h2>
+        <p className="text-small opacity-85">
+          Worth {formatNaira(STARTER_WORTH_NAIRA)} at the {formatNaira(COIN_PACKS[0].priceNaira)} pack’s
+          rate. The frame is yours to keep.
+        </p>
+      </div>
+      <Button
+        onClick={onBuy}
+        disabled={isBusy}
+        size="lg"
+        className="min-w-36 bg-referee font-display text-title font-bold text-referee-ink hover:bg-referee/90"
+        aria-label={`Buy the starter pack for ${formatNaira(STARTER_PACK.priceNaira)}`}
+      >
+        {formatNaira(STARTER_PACK.priceNaira)}
+      </Button>
+    </article>
+  );
+};
+
 export const ShopScreen = () => {
   const group = useActiveGroup();
   const { data: entitlements } = useEntitlementsQuery();
   const { data: balance } = useCoinBalanceQuery();
   const { data: rewards } = useRewardsQuery();
   const { data: myPicks } = useMyPicksQuery();
+  const { data: pass } = useSeasonPassQuery();
   const purchase = usePurchaseMutation();
   const claim = useClaimRewardMutation();
   /** Set once the browser is heading to Paystack, so a second tap can't start a second checkout. */
@@ -250,7 +308,18 @@ export const ShopScreen = () => {
       </section>
 
       <div className="mx-auto max-w-[1180px] px-4 pt-6 pb-24 sm:px-6">
-        <div className="grid gap-3.5 md:grid-cols-2">
+        {entitlements.starterPackAvailable ? (
+          <StarterOffer
+            isBusy={planBusy}
+            onBuy={() =>
+              buyPlan(
+                { kind: 'coin_pack', packId: STARTER_PACK.id },
+                `Starter pack added: ${coinCount.format(STARTER_PACK.coins)} coins and the Gold frame${paymentsAreDemo ? ' (demo)' : ''}`,
+              )
+            }
+          />
+        ) : null}
+        <div id="plans" className="grid scroll-mt-24 gap-3.5 md:grid-cols-2">
           <PlanCard
             title={PLANS.pro.name}
             priceNaira={PLANS.pro.priceNaira}
@@ -319,15 +388,26 @@ export const ShopScreen = () => {
           />
         </div>
 
+        {pass ? <SeasonPass pass={pass} plansHref="#plans" /> : null}
+
         <ShopSection title="Top up coins">
           <ItemGrid>
             {COIN_PACKS.map((pack) => {
               const bonus = coinPackBonusPercent(pack.coins, pack.priceNaira);
+              const tag = COIN_PACK_TAGS[pack.id];
               return (
                 <article
                   key={pack.id}
-                  className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3.5"
+                  className={cn(
+                    'relative flex flex-col gap-2 rounded-lg border bg-surface p-3.5',
+                    tag ? 'border-2 border-referee' : 'border-line',
+                  )}
                 >
+                  {tag ? (
+                    <span className="absolute -top-2.5 right-3 rounded-sm bg-referee px-2 py-0.5 text-micro font-bold text-referee-ink">
+                      {tag}
+                    </span>
+                  ) : null}
                   <ArtTile>
                     <CoinStackArt packId={pack.id} />
                   </ArtTile>

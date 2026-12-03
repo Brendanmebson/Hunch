@@ -11,6 +11,7 @@ import { useNow } from '@/lib/use-now';
 import { useActiveGroup } from '@/stores/active-group-store';
 import { FeaturedCall } from './featured-call';
 import { FixtureCard } from './fixture-card';
+import { TodayNudges } from './nudges';
 import { ALL_LEAGUES, buildToday, leaguesOf, type TodaySort } from './today-model';
 import { rememberTodayQuery } from './today-query';
 
@@ -109,6 +110,7 @@ export const TodayScreen = () => {
       </section>
 
       <section className="mx-auto max-w-[1180px] px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
+        <TodayNudges fixtures={fixtures} myPicks={myPicks} now={now} />
         <div className="mb-5 flex flex-wrap items-center gap-2">
           <div
             role="group"

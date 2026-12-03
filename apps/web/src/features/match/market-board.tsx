@@ -36,7 +36,7 @@ export const MarketBoard = ({
   const cards = useMemo(() => groupIntoCards(marketsFor(fixture)), [fixture]);
   const categories = MARKET_CATEGORIES.filter((category) => cards.some((card) => card.category === category));
   const callsByMarket = useMemo(
-    () => new Map((call?.calls ?? []).map((entry) => [entry.market.key, entry] as const)),
+    () => new Map((call?.marketCalls ?? []).map((entry) => [entry.market.key, entry] as const)),
     [call],
   );
   const callsByCard = useMemo(

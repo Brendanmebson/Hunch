@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { PassTrack } from '@hunch/scoring';
 import type { DemoPurchase, OwnMessageBody, Slip } from '@hunch/supabase';
 import { fetchLeagueTable } from '@/lib/football/http-feed';
 import { startPurchase } from '@/lib/payments/start-purchase';
@@ -26,9 +27,11 @@ export const queryKeys = {
   groupByCode: (code: string) => ['group-by-code', code] as const,
   messages: (groupId: string) => ['messages', groupId] as const,
   rewards: ['rewards'] as const,
+  seasonPass: ['season-pass'] as const,
   progress: ['progress'] as const,
   groupRuns: (groupId: string) => ['group-runs', groupId] as const,
   leagueTable: (leagueId: number) => ['league-table', leagueId] as const,
+  profile: ['profile'] as const,
 };
 
 /** The week's division, called-it streak and called-it picks. Settles at full time, so a minute's staleness is fine. */
@@ -124,6 +127,7 @@ export const useSavePicksMutation = () => {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.myPicks });
       void queryClient.invalidateQueries({ queryKey: queryKeys.allGroupPicks });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.seasonPass });
     },
   });
 };
@@ -252,10 +256,31 @@ export const useRewardsQuery = () => {
 const useInvalidateWallet = () => {
   const queryClient = useQueryClient();
   return () => {
-    for (const queryKey of [queryKeys.coinBalance, queryKeys.entitlements, queryKeys.rewards]) {
+    for (const queryKey of [
+      queryKeys.coinBalance,
+      queryKeys.entitlements,
+      queryKeys.rewards,
+      queryKeys.seasonPass,
+    ]) {
       void queryClient.invalidateQueries({ queryKey });
     }
   };
+};
+
+/** Season pass progress. Check-ins and picks move it, so it's refreshed with the wallet. */
+export const useSeasonPassQuery = () => {
+  const dataSource = useDataSource();
+  return useQuery({ queryKey: queryKeys.seasonPass, queryFn: dataSource.getSeasonPass });
+};
+
+export const useClaimPassRewardMutation = () => {
+  const dataSource = useDataSource();
+  const invalidate = useInvalidateWallet();
+  return useMutation({
+    mutationFn: ({ track, tier }: { readonly track: PassTrack; readonly tier: number }) =>
+      dataSource.claimPassReward(track, tier),
+    onSuccess: invalidate,
+  });
 };
 
 export const useClaimRewardMutation = () => {
@@ -297,5 +322,41 @@ export const usePurchaseMutation = () => {
     onSuccess: (result) => {
       if (result === 'granted') invalidate();
     },
+  });
+};
+
+/** The player's character and club. */
+export const useProfileQuery = () => {
+  const dataSource = useDataSource();
+  return useQuery({ queryKey: queryKeys.profile, queryFn: dataSource.getProfile });
+};
+
+export const useSaveOutfitMutation = () => {
+  const dataSource = useDataSource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: dataSource.saveOutfit,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.profile }),
+  });
+};
+
+export const useSetFavouriteClubMutation = () => {
+  const dataSource = useDataSource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: dataSource.setFavouriteClub,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.profile }),
+  });
+};
+
+/** Buys paid pieces one after another, then refreshes the wallet. */
+export const useBuyWearMutation = () => {
+  const dataSource = useDataSource();
+  const invalidate = useInvalidateWallet();
+  return useMutation({
+    mutationFn: async (pieceIds: readonly string[]) => {
+      for (const pieceId of pieceIds) await dataSource.buyWear(pieceId);
+    },
+    onSettled: invalidate,
   });
 };

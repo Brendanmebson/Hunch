@@ -1,6 +1,7 @@
 'use client';
 
 import { Users } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import {
   Select,
   SelectContent,
@@ -18,6 +19,12 @@ export const GroupSwitcher = ({ className }: { readonly className?: string }) =>
   const { data: groups } = useGroupsQuery();
   const activeGroup = useActiveGroup();
   const selectGroup = useActiveGroupStore((state) => state.selectGroup);
+  const router = useRouter();
+
+  const switchGroup = (groupId: string) => {
+    selectGroup(groupId);
+    router.push('/today');
+  };
 
   if (!groups || !activeGroup) {
     return (
@@ -26,7 +33,7 @@ export const GroupSwitcher = ({ className }: { readonly className?: string }) =>
   }
 
   return (
-    <Select value={activeGroup.id} onValueChange={selectGroup}>
+    <Select value={activeGroup.id} onValueChange={switchGroup}>
       <SelectTrigger
         aria-label={`Group: ${activeGroup.name}. Change group`}
         className={cn('max-w-56', className)}

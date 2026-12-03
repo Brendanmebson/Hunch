@@ -71,3 +71,27 @@ describe('seed data source with a fixture feed', () => {
     expect(await data.savePicks({ 'af-1': { res: 'A' } })).toEqual([{ status: 'saved', fixtureId: 'af-1' }]);
   });
 });
+
+describe('progress with a fixture feed', () => {
+  const FINISHED: Fixture = {
+    ...fixture('af-3', '2026-12-01T20:00:00Z'),
+    status: { kind: 'finished', score: [2, 1], halfTime: [1, 0] },
+  };
+  const finishedFeed: FixtureFeed = {
+    ...feed,
+    listFixtures: async () => [FINISHED, LATER],
+    getOutcome: async (id) => (id === 'af-3' ? { h1: 1, a1: 0, h2: 1, a2: 1, goals: [] } : null),
+  };
+
+  it('scores the week even when asked before anything has loaded the fixture list', async () => {
+    const data = createSeedDataSource({
+      storage: createMemoryStorage({}),
+      now: () => NOW,
+      fixtureFeed: finishedFeed,
+      replyDelayMs: null,
+    });
+    // No listFixtures() first: the division must load what it needs itself.
+    const { division } = await data.getProgress();
+    expect(division.rows.some((row) => row.total > 0)).toBe(true);
+  });
+});
