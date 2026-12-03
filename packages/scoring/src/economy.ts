@@ -103,6 +103,27 @@ const BADGE_RULES = [
     target: 5,
     measure: (input: BadgeInput) => input.itemsOwned,
   },
+  {
+    id: 'season-ticket',
+    title: 'Season ticket',
+    goal: 'Pick on 20 matches',
+    target: 20,
+    measure: (input: BadgeInput) => input.matchesPicked,
+  },
+  {
+    id: 'streak-master',
+    title: 'Streak master',
+    goal: 'Reach a 7-day check-in streak',
+    target: 7,
+    measure: (input: BadgeInput) => input.streakDays,
+  },
+  {
+    id: 'wardrobe',
+    title: 'Wardrobe',
+    goal: 'Own 15 shop items',
+    target: 15,
+    measure: (input: BadgeInput) => input.itemsOwned,
+  },
 ] as const;
 
 export const badgesFor = (input: BadgeInput): Badge[] =>

@@ -22,7 +22,7 @@ import { ConfirmButton } from '@/components/ui/confirm-button';
 import { CoinIcon } from '@/components/coin-icon';
 import { CoinStackArt, ItemArt } from '@/components/shop-art';
 import { Button } from '@/components/ui/button';
-import { PlayerAvatar } from '@/features/looks/player-avatar';
+import { PlayerFigure } from '@/features/profile/player-figure';
 import { PlayerName } from '@/features/looks/player-name';
 import { cn } from '@/lib/cn';
 import {
@@ -281,7 +281,7 @@ export const ShopScreen = () => {
               won from matches or cashed out.
             </p>
             <div className="mt-4 flex items-center gap-3.5">
-              <PlayerAvatar initial="Y" size="large" />
+              <PlayerFigure size="large" />
               <div>
                 <p className="text-title font-bold">
                   <PlayerName name="You" onDark />

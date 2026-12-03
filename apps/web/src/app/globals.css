@@ -85,3 +85,236 @@
   /* Keeps initials readable on the pale stripes. */
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
 }
+
+/* Chat sticker illustrations (components/sticker-art.tsx). Each one loops; reduced motion leaves them still. */
+@media (prefers-reduced-motion: no-preference) {
+  .stk-draw {
+    stroke-dasharray: 1;
+    animation: stk-draw 1.8s ease-in-out infinite;
+  }
+  @keyframes stk-draw {
+    0%,
+    15% {
+      stroke-dashoffset: 1;
+    }
+    55%,
+    100% {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .stk-tip {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: stk-tip 2.4s ease-in-out infinite;
+  }
+  @keyframes stk-tip {
+    0%,
+    25% {
+      rotate: 0deg;
+    }
+    45%,
+    80% {
+      rotate: -32deg;
+    }
+    100% {
+      rotate: 0deg;
+    }
+  }
+
+  .stk-wobble {
+    transform-box: fill-box;
+    transform-origin: 50% 90%;
+    animation: stk-wobble 0.7s ease-in-out infinite;
+  }
+  @keyframes stk-wobble {
+    0%,
+    100% {
+      rotate: -5deg;
+    }
+    50% {
+      rotate: 5deg;
+    }
+  }
+
+  .stk-run {
+    animation: stk-run 0.6s ease-in-out infinite;
+  }
+  @keyframes stk-run {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 3px -2px;
+    }
+  }
+  .stk-lines {
+    animation: stk-lines 1.2s ease-in-out infinite;
+  }
+  @keyframes stk-lines {
+    0%,
+    100% {
+      translate: 0 0;
+      opacity: 0.35;
+    }
+    50% {
+      translate: -4px 0;
+      opacity: 1;
+    }
+  }
+
+  .stk-coin {
+    animation: stk-coin 1.6s ease-in infinite;
+  }
+  .stk-coin-2 {
+    animation-delay: 0.45s;
+  }
+  .stk-coin-3 {
+    animation-delay: 0.9s;
+  }
+  @keyframes stk-coin {
+    0% {
+      translate: 0 -2px;
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    60%,
+    100% {
+      translate: 0 19px;
+      opacity: 0;
+    }
+  }
+
+  .stk-bob {
+    animation: stk-bob 1.4s ease-in-out infinite;
+  }
+  @keyframes stk-bob {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -3px;
+    }
+  }
+
+  .stk-ball {
+    animation: stk-ball 1.8s ease-in infinite;
+  }
+  @keyframes stk-ball {
+    0%,
+    25% {
+      translate: 0 0;
+      scale: 1;
+    }
+    60%,
+    100% {
+      translate: 13px -22px;
+      scale: 0.7;
+    }
+  }
+
+  .stk-scan {
+    animation: stk-scan 1.6s linear infinite;
+  }
+  @keyframes stk-scan {
+    0% {
+      translate: 0 0;
+    }
+    100% {
+      translate: 0 14px;
+    }
+  }
+
+  .stk-sweep {
+    animation: stk-sweep 2.2s ease-in-out infinite;
+  }
+  @keyframes stk-sweep {
+    0%,
+    100% {
+      translate: -6px 0;
+    }
+    50% {
+      translate: 4px 2px;
+    }
+  }
+
+  .stk-flame {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: stk-flame 0.5s ease-in-out infinite alternate;
+  }
+  .stk-flame + .stk-flame {
+    animation-duration: 0.7s;
+  }
+  @keyframes stk-flame {
+    from {
+      scale: 0.9 0.85;
+    }
+    to {
+      scale: 1.05 1.12;
+    }
+  }
+
+  .stk-park {
+    animation: stk-park 2.6s cubic-bezier(0.2, 0.8, 0.3, 1) infinite;
+  }
+  @keyframes stk-park {
+    0% {
+      translate: 26px 0;
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    40%,
+    80% {
+      translate: 0 0;
+      opacity: 1;
+    }
+    100% {
+      translate: -6px 0;
+      opacity: 0;
+    }
+  }
+
+  .stk-blow {
+    transform-box: fill-box;
+    transform-origin: 0% 50%;
+    animation: stk-blow 1.2s ease-in-out infinite;
+  }
+  @keyframes stk-blow {
+    0%,
+    100% {
+      scale: 1 1;
+    }
+    50% {
+      scale: 1.06 1.1;
+    }
+  }
+  .stk-puff {
+    animation: stk-puff 1.2s ease-out infinite;
+  }
+  .stk-puff-2 {
+    animation-delay: 0.3s;
+  }
+  .stk-puff-3 {
+    animation-delay: 0.6s;
+  }
+  @keyframes stk-puff {
+    0% {
+      translate: 0 0;
+      opacity: 0;
+    }
+    30% {
+      opacity: 1;
+    }
+    100% {
+      translate: -7px 0;
+      opacity: 0;
+    }
+  }
+}

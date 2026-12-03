@@ -9,8 +9,8 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { StreakIcon } from '@/components/progress-icons';
 import { PlayerName } from '@/features/looks/player-name';
-import { useGroupRunsQuery, useMessagesQuery } from '@/lib/data/queries';
-import { useActiveGroup } from '@/stores/active-group-store';
+import { useGroupRunsQuery, useGroupsQuery, useMessagesQuery } from '@/lib/data/queries';
+import { useActiveGroup, useActiveGroupStore } from '@/stores/active-group-store';
 import { ChatComposer } from './chat-composer';
 import { ChatMessageItem } from './chat-message';
 
@@ -72,6 +72,39 @@ const RunCallouts = ({ runs }: { readonly runs: readonly PlayerRun[] }) => {
   );
 };
 
+/** On Global there's no chat to open, so the Chat tab lists your private groups to jump straight into. */
+const PickGroupToChat = () => {
+  const { data: groups } = useGroupsQuery();
+  const selectGroup = useActiveGroupStore((state) => state.selectGroup);
+  const privateGroups = groups?.filter((group) => group.kind === 'private') ?? [];
+  return (
+    <section className="mx-auto max-w-[760px] px-4 pt-8 pb-24 sm:px-6">
+      <PageHeader title="Chat">Chat lives in private groups, so the banter stays between friends.</PageHeader>
+      {privateGroups.length ? (
+        <ul className="grid gap-2.5">
+          {privateGroups.map((group) => (
+            <li key={group.id}>
+              <Button asChild variant="ghost" className="w-full justify-between">
+                <Link href="/chat" onClick={() => selectGroup(group.id)}>
+                  {group.name}
+                  <span className="text-caption text-mute">{group.memberNames.length + 1} members</span>
+                </Link>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-mute">You’re not in a private group yet.</p>
+      )}
+      <p className="mt-4">
+        <Link href="/groups" className="font-semibold underline underline-offset-2">
+          Create or join a group
+        </Link>
+      </p>
+    </section>
+  );
+};
+
 export const ChatScreen = () => {
   const group = useActiveGroup();
   const isPrivate = group?.kind === 'private';
@@ -97,19 +130,7 @@ export const ChatScreen = () => {
       <div className="mx-auto mt-8 h-64 max-w-[760px] animate-pulse rounded-xl bg-surface" aria-busy="true" />
     );
 
-  if (!isPrivate) {
-    return (
-      <section className="mx-auto max-w-[1180px] px-4 pt-8 pb-24 sm:px-6">
-        <PageHeader title="Chat">
-          Chat lives in private groups, so the banter stays between friends. Switch to one of your private
-          groups at the top, or start one from Home.
-        </PageHeader>
-        <Button asChild>
-          <Link href="/groups">Go to groups</Link>
-        </Button>
-      </section>
-    );
-  }
+  if (!isPrivate) return <PickGroupToChat />;
 
   return (
     <>

@@ -6,6 +6,7 @@ import { PlayerName } from '@/features/looks/player-name';
 import { cn } from '@/lib/cn';
 import { StreakIcon } from '@/components/progress-icons';
 import { ItemArt } from '@/components/shop-art';
+import { StickerArt, hasStickerArt } from '@/components/sticker-art';
 
 /** Gift messages carry the gift's name; the picture is looked up from it. */
 const giftIdFor = (name: string): string => GIFTS.find((gift) => gift.name === name)?.id ?? '';
@@ -33,7 +34,14 @@ const MessageBody = ({ message, isMine }: { readonly message: ChatMessage; reado
         </p>
       );
     case 'sticker':
-      return <p className="py-1 font-display text-score font-bold text-pick">{body.sticker}</p>;
+      return hasStickerArt(body.sticker) ? (
+        <div className="flex flex-col items-start gap-0.5 py-1">
+          <StickerArt sticker={body.sticker} className="size-20" />
+          <p className="font-display text-small font-bold text-mute">{body.sticker}</p>
+        </div>
+      ) : (
+        <p className="py-1 font-display text-score font-bold text-pick">{body.sticker}</p>
+      );
     case 'gift':
       return (
         <div className="flex items-center gap-3 rounded-lg border-2 border-dashed border-referee bg-surface px-3 py-2.5 text-small">

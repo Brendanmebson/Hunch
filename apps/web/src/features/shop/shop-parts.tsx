@@ -3,7 +3,7 @@
 import type { Badge, RewardRow, ShopItem } from '@hunch/scoring';
 import { useId, type ReactNode } from 'react';
 import { CoinIcon } from '@/components/coin-icon';
-import { BadgeMedal, ItemArt } from '@/components/shop-art';
+import { BadgeMedal, ItemArt, LookArt } from '@/components/shop-art';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 
@@ -49,53 +49,11 @@ const ItemPicture = ({ item }: { readonly item: ShopItem }) => {
       </ArtTile>
     );
   }
-  const base = 'grid h-16 place-items-center rounded-lg text-small font-bold';
-  switch (item.slot) {
-    case 'frame':
-      return (
-        <div className={cn(base, 'bg-soft')}>
-          <span
-            className={cn(
-              'grid size-8.5 place-items-center rounded-full border-3 font-display font-bold',
-              item.id === 'fr-chalk'
-                ? 'border-dashed bg-pitch-deep text-chalk'
-                : 'bg-referee text-referee-ink',
-            )}
-            style={{ borderColor: item.value }}
-          >
-            Y
-          </span>
-        </div>
-      );
-    case 'name':
-      return (
-        <div
-          className={cn(base, 'bg-soft text-title')}
-          style={{ color: `light-dark(${item.value}, ${item.onDark ?? item.value})` }}
-        >
-          You
-        </div>
-      );
-    case 'theme':
-      return (
-        <div className={cn(base, 'text-white')} style={{ backgroundColor: item.value }}>
-          Hunch Slip
-        </div>
-      );
-    case 'crest':
-      return (
-        <div className={cn(base, 'bg-soft')}>
-          <span
-            className="grid size-8.5 place-items-center rounded-full font-display text-micro text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.7)]"
-            style={{ background: 'repeating-linear-gradient(90deg,#c8102e 0 5px,#e58594 5px 10px)' }}
-          >
-            LIV
-          </span>
-        </div>
-      );
-    default:
-      return null;
-  }
+  return (
+    <ArtTile>
+      <LookArt id={item.id} slot={item.slot} value={item.value} onDark={item.onDark} className="size-16" />
+    </ArtTile>
+  );
 };
 
 type ItemCardProps = {

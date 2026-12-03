@@ -78,6 +78,9 @@ describe('badgesFor', () => {
       ['regular', 2, false],
       ['on-a-run', 3, true],
       ['collector', 5, true],
+      ['season-ticket', 2, false],
+      ['streak-master', 3, false],
+      ['wardrobe', 7, false],
     ]);
   });
 });

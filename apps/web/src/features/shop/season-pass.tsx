@@ -14,7 +14,7 @@ import { Check, Lock } from 'lucide-react';
 import { useId } from 'react';
 import { toast } from 'sonner';
 import { CoinIcon } from '@/components/coin-icon';
-import { ItemArt } from '@/components/shop-art';
+import { ItemArt, LookArt } from '@/components/shop-art';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { useClaimPassRewardMutation } from '@/lib/data/queries';
@@ -30,25 +30,7 @@ const RewardArt = ({ reward }: { readonly reward: PassReward }) => {
   if (reward.kind === 'coins') return <CoinIcon className="size-8" />;
   const item = shopItemById(reward.itemId);
   if (item?.category !== 'look') return <ItemArt id={reward.itemId} className="size-9" />;
-  switch (item.slot) {
-    case 'frame':
-      return (
-        <span
-          className="grid size-8 place-items-center rounded-full border-3 bg-referee font-display text-small font-bold text-referee-ink"
-          style={{ borderColor: item.value }}
-        >
-          Y
-        </span>
-      );
-    case 'name':
-      return (
-        <span className="font-display text-title font-bold" style={{ color: item.value }}>
-          You
-        </span>
-      );
-    default:
-      return <span className="h-6 w-9 rounded-sm" style={{ backgroundColor: item.value }} />;
-  }
+  return <LookArt id={item.id} slot={item.slot} value={item.value} onDark={item.onDark} className="size-9" />;
 };
 
 type CellProps = {

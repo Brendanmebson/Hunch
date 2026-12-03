@@ -9,6 +9,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { CoinIcon } from '@/components/coin-icon';
 import { GiftBoxIcon, ItemArt } from '@/components/shop-art';
+import { StickerArt } from '@/components/sticker-art';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/cn';
@@ -83,6 +84,7 @@ export const ChatComposer = ({ group }: { readonly group: Group }) => {
               onClick={() => send.mutate({ kind: 'sticker', sticker }, { onError: sendFailed })}
               disabled={send.isPending}
             >
+              <StickerArt sticker={sticker} className="size-6" />
               {sticker}
             </button>
           ))}

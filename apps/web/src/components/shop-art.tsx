@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
+import type { LookSlot } from '@hunch/types';
 import { cn } from '@/lib/cn';
 import { pentagon, star } from './svg-geometry';
 
@@ -466,6 +467,32 @@ const BADGE_EMBLEMS: Readonly<Record<string, ReactNode>> = {
   ),
   // Collector: a star.
   collector: <path d={star(MEDAL.cx, MEDAL.cy, 5.8)} className="fill-referee-ink" />,
+  // Season ticket: a matchday ticket with a notch either side.
+  'season-ticket': (
+    <g>
+      <path
+        d="M18 26.5a2 2 0 0 0 0-4v-2h12v2a2 2 0 0 0 0 4v4h-12Z"
+        className="fill-referee-ink"
+      />
+      <path d="M24 22.5v7" className="stroke-referee" strokeWidth="1" strokeDasharray="1.4 1.4" />
+    </g>
+  ),
+  // Streak master: a crown.
+  'streak-master': (
+    <path
+      d="M18.5 35h11l1.5-10-4 3.5L24 23l-3 5.5-4-3.5Z"
+      className="fill-referee-ink"
+      strokeLinejoin="round"
+    />
+  ),
+  // Wardrobe: a shirt on a hanger.
+  wardrobe: (
+    <path
+      d="M20 24.5 24 22l4 2.5 3 2.5-2 2.2-2-1.2V35h-6v-7.2l-2-1.2-2-2.2Z"
+      className="fill-referee-ink"
+      strokeLinejoin="round"
+    />
+  ),
 };
 
 /** A medal on a pitch-and-yellow ribbon. Badges not yet earned are greyed out. */
@@ -510,4 +537,129 @@ const ITEM_ART: Readonly<Record<string, (props: ArtProps) => ReactNode>> = {
 export const ItemArt = ({ id, className }: ArtProps & { readonly id: string }) => {
   const Picture = ITEM_ART[id];
   return Picture ? <Picture {...(className ? { className } : {})} /> : null;
+};
+
+// Looks ----------------------------------------------------------------------------
+
+/** A player's head and shoulders, drawn for the look previews. */
+const Player = () => (
+  <g>
+    <circle cx="24" cy="20" r="6.2" className="fill-surface" />
+    <path d="M13.5 38.5c0-6 4.6-10 10.5-10s10.5 4 10.5 10Z" className="fill-surface" />
+  </g>
+);
+
+/** Frame: a ring around the player's picture. Gold has a glint; chalk is a dashed pitch line. */
+const FrameLook = ({
+  colour,
+  chalk,
+  className,
+}: {
+  readonly colour: string;
+  readonly chalk: boolean;
+  readonly className?: string | undefined;
+}) => (
+  <Art className={className}>
+    <circle cx="24" cy="24" r="22" className="fill-pitch" />
+    <circle cx="24" cy="24" r="16.5" className="fill-pitch-deep" />
+    <Player />
+    <circle
+      cx="24"
+      cy="24"
+      r="19"
+      fill="none"
+      stroke={colour}
+      strokeWidth={chalk ? 2.4 : 3.6}
+      strokeDasharray={chalk ? '3.2 3' : undefined}
+    />
+    {chalk ? null : (
+      <path
+        d="M9.5 17.5a16 16 0 0 1 7-6.5"
+        fill="none"
+        stroke="#ffffff"
+        strokeOpacity="0.55"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    )}
+  </Art>
+);
+
+/** Name: a shirt nameplate with the player's name in their colour. */
+const NameLook = ({ colour, className }: { readonly colour: string; readonly className?: string | undefined }) => (
+  <Art className={className}>
+    <rect x="4" y="13" width="40" height="22" rx="4" className="fill-pitch" />
+    <path d="M4 30h40" className="stroke-referee" strokeWidth="1.5" />
+    <text x="24" y="27.5" textAnchor="middle" fill={colour} fontSize="12" fontWeight="700" className="font-display">
+      YOU
+    </text>
+    <path d="M10 40h28" className="stroke-ink/25" strokeWidth="2" strokeLinecap="round" />
+  </Art>
+);
+
+/** Crest: a shield with striped kit colours, like the retro club crests. */
+const CrestLook = ({ className }: { readonly className?: string | undefined }) => {
+  const clipId = useId();
+  return (
+    <Art className={className}>
+      <defs>
+        <clipPath id={clipId}>
+          <path d={SHIELD} />
+        </clipPath>
+      </defs>
+      <path d={SHIELD} className="fill-surface" />
+      <g clipPath={`url(#${clipId})`}>
+        {[8, 14, 20, 26, 32, 38].map((x, index) => (
+          <rect key={x} x={x} y="0" width="6" height="48" fill={index % 2 ? '#e58594' : '#c8102e'} />
+        ))}
+      </g>
+      <path d={SHIELD} fill="none" className="stroke-referee-deep" strokeWidth="2" />
+    </Art>
+  );
+};
+
+/** Slip: a Hunch Slip card, tilted, in the theme colour, with a pencilled pick. */
+const SlipLook = ({ colour, className }: { readonly colour: string; readonly className?: string | undefined }) => (
+  <Art className={className}>
+    <g transform="rotate(-6 24 24)">
+      <rect x="11" y="7" width="26" height="34" rx="3" fill={colour} />
+      <path d="M16 15h16M16 20h16M16 25h10" className="stroke-chalk/50" strokeWidth="1.8" strokeLinecap="round" />
+      <path
+        d="M16 35l3 2.6 6-6"
+        fill="none"
+        className="stroke-referee"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </g>
+  </Art>
+);
+
+/** The preview for a look item, by its slot. */
+export const LookArt = ({
+  id,
+  slot,
+  value,
+  onDark,
+  className,
+}: {
+  readonly id: string;
+  readonly slot: LookSlot;
+  readonly value: string;
+  readonly onDark?: string | undefined;
+  readonly className?: string | undefined;
+}) => {
+  switch (slot) {
+    case 'frame':
+      return <FrameLook colour={value} chalk={id === 'fr-chalk'} className={className} />;
+    case 'name':
+      return <NameLook colour={onDark ?? value} className={className} />;
+    case 'crest':
+      return <CrestLook className={className} />;
+    case 'theme':
+      return <SlipLook colour={value} className={className} />;
+    default:
+      return null;
+  }
 };
