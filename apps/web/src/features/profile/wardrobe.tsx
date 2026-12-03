@@ -122,7 +122,7 @@ const PieceNote = ({ piece, isOwned }: { readonly piece: WearPiece; readonly isO
 };
 
 const TileGrid = ({ children }: { readonly children: ReactNode }) => (
-  <div className="mt-2 grid grid-cols-2 gap-3 min-[420px]:grid-cols-3 xl:grid-cols-4">{children}</div>
+  <div className="mt-2 grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-4">{children}</div>
 );
 
 type TileProps = {
@@ -160,8 +160,8 @@ const Tile = ({ isWorn, title, note, art, isLocked = false, onClick }: TileProps
         </span>
       ) : null}
     </span>
-    <span className="block px-3 pt-2.5 pb-3">
-      <span className="block text-small leading-tight font-bold">{title}</span>
+    <span className="block px-2.5 pt-2 pb-2.5 sm:px-3 sm:pt-2.5 sm:pb-3">
+      <span className="block text-caption leading-tight font-bold sm:text-small">{title}</span>
       <span className="mt-0.5 block text-caption text-mute">{note}</span>
     </span>
   </button>

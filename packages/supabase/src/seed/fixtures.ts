@@ -1,4 +1,6 @@
-import type { Fixture, FixtureStatus, Outcome } from '@hunch/types';
+import { SQUAD_SLOTS } from '@hunch/markets';
+import type { Fixture, FixtureStatus, Outcome, Squads } from '@hunch/types';
+import { pickSeedSquadSlots, SEED_SQUADS } from './squads';
 
 /** West Africa Time, the prototype's kick-off clock. */
 export const SEED_TIME_ZONE = 'Africa/Lagos';
@@ -161,19 +163,33 @@ export const lagosDate = (instant: Date): string =>
   }).format(instant);
 
 /** The sample matchday, placed on the given day so the demo always reads as "today". */
+/**
+ * Real player names for both sides, when both clubs have a squad in the seed data.
+ * Like the live feed, a fixture gets squads only when both sides have them.
+ */
+const seedSquadsFor = (homeName: string, awayName: string): Squads | undefined => {
+  const home = pickSeedSquadSlots(SEED_SQUADS[homeName], SQUAD_SLOTS);
+  const away = pickSeedSquadSlots(SEED_SQUADS[awayName], SQUAD_SLOTS);
+  return home && away ? { home, away } : undefined;
+};
+
 export const seedFixtures = (matchday: Date): Fixture[] => {
   const date = lagosDate(matchday);
-  return SEED_FIXTURE_ROWS.map((row) => ({
-    id: row.id,
-    league: row.league,
-    kickoffAt: `${date}T${row.kickoff}:00${WAT_OFFSET}`,
-    home: { name: row.home[0], colour: row.home[1] },
-    away: { name: row.away[0], colour: row.away[1] },
-    homeRate: row.homeRate,
-    awayRate: row.awayRate,
-    isCup: row.isCup ?? false,
-    status: row.status ?? { kind: 'scheduled' },
-  }));
+  return SEED_FIXTURE_ROWS.map((row) => {
+    const squads = seedSquadsFor(row.home[0], row.away[0]);
+    return {
+      id: row.id,
+      league: row.league,
+      kickoffAt: `${date}T${row.kickoff}:00${WAT_OFFSET}`,
+      home: { name: row.home[0], colour: row.home[1] },
+      away: { name: row.away[0], colour: row.away[1] },
+      homeRate: row.homeRate,
+      awayRate: row.awayRate,
+      isCup: row.isCup ?? false,
+      status: row.status ?? { kind: 'scheduled' },
+      ...(squads ? { squads } : {}),
+    };
+  });
 };
 
 /** Full-time records for the finished sample matches. Player keys are side + squad slot. */

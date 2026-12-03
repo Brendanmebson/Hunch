@@ -219,7 +219,7 @@ const SlipTrigger = () => {
       aria-label={
         pickCount ? `Open your Hunch Slip, ${plural(pickCount, 'unsaved pick')}` : 'Open your Hunch Slip'
       }
-      className="animate-slip-bob fixed right-[max(1.125rem,env(safe-area-inset-right))] bottom-[calc(3.5rem+env(safe-area-inset-bottom)+1rem)] z-40 grid size-16.5 place-items-center rounded-full border-3 border-referee bg-pitch-deep shadow-float transition-transform duration-150 ease-out active:scale-95 md:bottom-[max(1.5rem,env(safe-area-inset-bottom))]"
+      className="animate-slip-bob fixed right-[max(1.125rem,env(safe-area-inset-right))] bottom-[calc(3.5rem+env(safe-area-inset-bottom)+1rem)] z-40 grid size-16.5 place-items-center rounded-full border-3 border-referee bg-pitch-deep shadow-float transition-transform duration-150 ease-out active:scale-95 lg:bottom-[max(1.5rem,env(safe-area-inset-bottom))]"
     >
       <HunchMark className="size-9.5" />
       {pickCount ? (

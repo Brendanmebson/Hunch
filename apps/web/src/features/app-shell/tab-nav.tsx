@@ -9,7 +9,7 @@ import { APP_TABS, isTabActive } from './tabs';
 export const TabNav = () => {
   const pathname = usePathname();
   return (
-    <nav aria-label="Sections" className="hidden items-center gap-1 md:flex lg:gap-1.5">
+    <nav aria-label="Sections" className="hidden items-center gap-1 lg:flex lg:gap-1.5">
       {APP_TABS.map((tab) => {
         const active = isTabActive(tab, pathname);
         const Icon = tab.icon;

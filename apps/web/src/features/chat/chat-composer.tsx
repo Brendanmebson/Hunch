@@ -72,7 +72,7 @@ export const ChatComposer = ({ group }: { readonly group: Group }) => {
     );
 
   return (
-    <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-canvas/95 px-4 pt-3 pb-3 pr-24 backdrop-blur md:bottom-0 md:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pr-28">
+    <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-canvas/95 px-4 pt-3 pb-3 pr-24 backdrop-blur lg:bottom-0 lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pr-28">
       <div className="mx-auto max-w-[760px]">
         <div className="-mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1 pb-1">
           {stickers.map((sticker) => (

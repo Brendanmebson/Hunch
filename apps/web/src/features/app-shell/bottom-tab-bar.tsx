@@ -11,7 +11,7 @@ export const BottomTabBar = () => {
   return (
     <nav
       aria-label="Sections"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
       <ul className="grid grid-cols-5">
         {APP_TABS.map((tab) => {
@@ -42,4 +42,4 @@ export const BottomTabBar = () => {
 };
 
 /** Space at the bottom of the page so content clears the tab bar. */
-export const BOTTOM_TAB_BAR_CLEARANCE = 'pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0';
+export const BOTTOM_TAB_BAR_CLEARANCE = 'pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0';

@@ -18,7 +18,7 @@ export const AppHeader = () => (
         <HunchWordmark className="hidden sm:inline-flex" />
       </Link>
       <GroupSwitcher className="min-w-0 flex-1 sm:flex-none" />
-      <div className="mx-auto hidden md:block">
+      <div className="mx-auto hidden lg:block">
         <TabNav />
       </div>
       <CoinBalance />

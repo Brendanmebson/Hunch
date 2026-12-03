@@ -167,17 +167,17 @@ export const BadgeList = ({ badges }: { readonly badges: readonly Badge[] }) => 
       <li
         key={badge.id}
         className={cn(
-          'flex w-52 shrink-0 snap-start flex-col overflow-hidden rounded-xl border',
+          'flex w-44 shrink-0 snap-start flex-col overflow-hidden rounded-xl border sm:w-52',
           badge.isEarned ? 'border-referee bg-surface' : 'border-line bg-surface',
         )}
       >
         <div
           className={cn(
-            'relative grid h-44 place-items-center',
+            'relative grid h-36 place-items-center sm:h-44',
             badge.isEarned ? 'bg-referee/20' : 'bg-soft',
           )}
         >
-          <BadgeMedal badgeId={badge.id} isEarned={badge.isEarned} className="size-28" />
+          <BadgeMedal badgeId={badge.id} isEarned={badge.isEarned} className="size-24 sm:size-28" />
           <span
             className={cn(
               'absolute top-2.5 right-2.5 rounded-full px-2 py-0.5 text-caption font-semibold',

@@ -69,7 +69,7 @@ export const ClubPicker = ({ value, onChange, disabled = false }: ClubPickerProp
       <div
         role="radiogroup"
         aria-label="Favourite club"
-        className="mt-3 grid max-h-[22rem] grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-2 overflow-y-auto p-0.5"
+        className="mt-3 grid max-h-[22rem] grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2 overflow-y-auto p-0.5"
       >
         {clubs.map((club) => {
           const isPicked = club.name === value;

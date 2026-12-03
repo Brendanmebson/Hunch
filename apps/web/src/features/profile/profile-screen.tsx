@@ -88,7 +88,7 @@ export const ProfileScreen = () => {
           title="Wardrobe"
           note="Tap anything to try it on. Paid pieces are bought when you save."
         >
-          <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
             <OutfitPreview
               saved={profile.outfit}
               outfit={outfit}
@@ -127,8 +127,8 @@ const ProfileHero = ({ profile, outfit, clubColour, name }: HeroProps) => {
 
   return (
     <section className="bg-pitch px-4 py-8 text-chalk sm:px-6 sm:py-11">
-      <div className="mx-auto grid max-w-[1180px] items-center gap-6 md:items-start md:grid-cols-[auto_minmax(0,1fr)] md:gap-10">
-        <div className="mx-auto w-52 overflow-hidden rounded-2xl ring-4 ring-referee shadow-card sm:w-60 md:mx-0">
+      <div className="mx-auto grid max-w-[1180px] grid-cols-[minmax(0,1fr)] items-center gap-5 text-center md:grid-cols-[auto_minmax(0,1fr)] md:items-start md:gap-10 md:text-left">
+        <div className="mx-auto w-44 overflow-hidden rounded-2xl shadow-card ring-4 ring-referee min-[400px]:w-52 sm:w-60 md:mx-0">
           <AvatarFigure
             outfit={outfit}
             clubColour={clubColour}
@@ -142,7 +142,7 @@ const ProfileHero = ({ profile, outfit, clubColour, name }: HeroProps) => {
             {name}
           </h1>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5 md:justify-start">
             {club ? (
               <span className="inline-flex items-center gap-2 rounded-full bg-pitch-night py-1.5 pr-4 pl-1.5">
                 <Crest teamName={club.name} colour={club.colour} className="size-8" />
@@ -160,7 +160,7 @@ const ProfileHero = ({ profile, outfit, clubColour, name }: HeroProps) => {
             ) : null}
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap justify-center gap-2 md:justify-start">
             <Button asChild variant="contrast" className="bg-referee text-referee-ink hover:bg-referee/90">
               <a href="#wardrobe">
                 <Shirt aria-hidden="true" />
@@ -202,7 +202,7 @@ const ClubPanel = ({ current, onDone }: { readonly current: string | null; reado
     });
   };
   return (
-    <div className="mt-5 max-w-[36rem] rounded-xl bg-surface p-4 text-ink shadow-card">
+    <div className="mt-5 max-w-[36rem] rounded-xl bg-surface p-3.5 text-left text-ink shadow-card sm:p-4">
       <p className="font-display text-title font-bold">
         {current ? 'Change your club' : 'Who do you support?'}
       </p>
@@ -260,8 +260,8 @@ const OutfitPreview = ({
   };
 
   return (
-    <div className="sticky top-[4.75rem] z-10 flex items-center gap-4 rounded-xl border border-line bg-surface p-3 shadow-card lg:top-24 lg:flex-col lg:items-stretch lg:p-4">
-      <div className="w-24 shrink-0 overflow-hidden rounded-lg sm:w-28 lg:w-full">
+    <div className="sticky top-[calc(4.5rem+env(safe-area-inset-top))] z-10 flex items-center gap-3 rounded-xl border border-line bg-surface/95 p-2.5 shadow-card backdrop-blur-md sm:gap-4 sm:p-3 lg:top-24 lg:flex-col lg:items-stretch lg:bg-surface lg:p-4">
+      <div className="w-20 shrink-0 overflow-hidden rounded-lg sm:w-28 lg:w-full">
         <AvatarFigure outfit={outfit} clubColour={clubColour} className="aspect-[4/5] w-full" />
       </div>
       <div className="min-w-0 flex-1" aria-live="polite">
@@ -333,7 +333,7 @@ const StatsSection = () => {
 
   return (
     <Section title="How you’re doing">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
         <Stat
           icon={<DivisionBadge tier={progress.division.tier} className="h-7 w-6" />}
           value={you ? `#${you.rank}` : '–'}
@@ -366,18 +366,18 @@ type StatProps = {
 };
 
 const Stat = ({ value, label, icon, tone = 'plain' }: StatProps) => (
-  <div className="flex flex-col rounded-xl border border-line bg-surface p-4">
+  <div className="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-3.5 sm:p-4">
     <span className="flex h-7 items-center">{icon}</span>
     <span
       className={cn(
-        'mt-2 font-display text-[2.25rem] leading-none font-bold tabular-nums',
+        'mt-2 font-display text-[1.875rem] leading-none font-bold tabular-nums sm:text-[2.25rem]',
         tone === 'good' && 'text-win',
         tone === 'bad' && 'text-danger',
       )}
     >
       {value}
     </span>
-    <span className="mt-1.5 text-small text-mute">{label}</span>
+    <span className="mt-1.5 text-caption text-mute sm:text-small">{label}</span>
   </div>
 );
 
