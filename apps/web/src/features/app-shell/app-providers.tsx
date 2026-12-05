@@ -6,6 +6,7 @@ import { Toaster } from 'sonner';
 import { useLooks } from '@/features/looks/use-looks';
 import { useSlipStore } from '@/features/slip/slip-store';
 import { useActiveGroupStore } from '@/stores/active-group-store';
+import { useChatReadStore } from '@/stores/chat-read-store';
 import { MotionProvider } from '@/components/motion-provider';
 import { DataSourceProvider } from '@/lib/data/data-source-context';
 
@@ -31,6 +32,7 @@ export const AppProviders = ({ children }: { readonly children: ReactNode }) => 
   useEffect(() => {
     void useActiveGroupStore.persist.rehydrate();
     void useSlipStore.persist.rehydrate();
+    void useChatReadStore.persist.rehydrate();
   }, []);
   return (
     <QueryClientProvider client={queryClient}>

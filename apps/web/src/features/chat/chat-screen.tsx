@@ -11,6 +11,7 @@ import { StreakIcon } from '@/components/progress-icons';
 import { PlayerName } from '@/features/looks/player-name';
 import { useGroupRunsQuery, useGroupsQuery, useMessagesQuery } from '@/lib/data/queries';
 import { useActiveGroup, useActiveGroupStore } from '@/stores/active-group-store';
+import { useChatReadStore } from '@/stores/chat-read-store';
 import { ChatComposer } from './chat-composer';
 import { ChatMessageItem } from './chat-message';
 
@@ -116,6 +117,12 @@ export const ChatScreen = () => {
   const count = messages?.length ?? 0;
   const latest = messages?.at(-1);
   const latestFromOthers = latest && latest.author !== YOU ? latest : null;
+  const markRead = useChatReadStore((state) => state.markRead);
+
+  // Opening the chat marks everything in it as seen, which clears the group's unread count.
+  useEffect(() => {
+    if (group && isPrivate && latest) markRead(group.id, latest.sentAt);
+  }, [group, isPrivate, latest, markRead]);
 
   useEffect(() => {
     if (!count) return;

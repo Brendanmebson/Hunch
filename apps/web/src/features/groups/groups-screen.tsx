@@ -13,9 +13,10 @@ export const GroupsScreen = () => {
   const activeGroup = useActiveGroup();
   const selectGroup = useActiveGroupStore((state) => state.selectGroup);
 
-  const viewGroup = (groupId: string) => {
+  /** Every way into a group lands on its Home, not Today. */
+  const openGroup = (groupId: string) => {
     selectGroup(groupId);
-    router.push('/today');
+    router.push('/home');
   };
 
   return (
@@ -31,14 +32,14 @@ export const GroupsScreen = () => {
               key={group.id}
               group={group}
               isActive={group.id === activeGroup?.id}
-              onView={viewGroup}
+              onView={openGroup}
             />
           ))}
         </div>
       ) : (
         <div className="h-40 animate-pulse rounded-xl bg-surface" aria-busy="true" />
       )}
-      <GroupForms onGroupReady={selectGroup} />
+      <GroupForms onGroupReady={openGroup} />
     </section>
   );
 };

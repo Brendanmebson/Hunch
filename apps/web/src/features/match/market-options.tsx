@@ -2,7 +2,8 @@
 
 import type { Market, MarketFixture, MarketOption } from '@hunch/markets';
 import type { Outcome, PickSet } from '@hunch/types';
-import { useCallback } from 'react';
+import { picksContradict } from '@hunch/markets';
+import { useCallback, useMemo } from 'react';
 import { useDraftOption, useSlipStore } from '@/features/slip/slip-store';
 import { OptionButton } from './option-button';
 
@@ -19,10 +20,23 @@ type MarketOptionsProps = {
 export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: MarketOptionsProps) => {
   const picked = useDraftOption(fixture.id, market.key, saved?.[market.key], isLocked);
   const toggle = useSlipStore((state) => state.toggle);
+  const draft = useSlipStore((state) => state.drafts[fixture.id]);
   const onPick = useCallback(
     (optionKey: string) => toggle(fixture.id, market.key, optionKey, saved),
     [toggle, fixture.id, market.key, saved],
   );
+
+  // An option is greyed out when adding it would leave no scoreline that fits every pick on the match.
+  const blockedKeys = useMemo(() => {
+    if (isLocked) return new Set<string>();
+    const current = draft ?? saved ?? {};
+    return new Set(
+      market.options
+        .filter((option) => picksContradict(fixture, { ...current, [market.key]: option.key }))
+        .map((option) => option.key),
+    );
+  }, [isLocked, fixture, market, draft, saved]);
+  const anyBlocked = blockedKeys.size > 0;
 
   const renderOption = (option: MarketOption, className?: string) => (
     <OptionButton
@@ -30,11 +44,18 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
       option={option}
       isPicked={picked === option.key}
       isLocked={isLocked}
+      isBlocked={blockedKeys.has(option.key)}
       verdict={outcome && picked === option.key ? market.settle(outcome, option.key) : null}
       onPick={onPick}
       {...(className === undefined ? {} : { className })}
     />
   );
+
+  const blockedNote = anyBlocked ? (
+    <p className="mt-1.5 text-caption text-mute">
+      Greyed options can’t happen with your other picks on this match.
+    </p>
+  ) : null;
 
   if (market.grid) {
     const cells = market.options.filter((option) => option.key !== 'oth');
@@ -51,6 +72,7 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
           {cells.map((option) => renderOption(option, 'px-0 tabular-nums'))}
         </div>
         {other ? <div className="mt-1.5 flex">{renderOption(other)}</div> : null}
+        {blockedNote}
       </>
     );
   }
@@ -76,9 +98,15 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
           ))}
         </div>
         {none ? <div className="mt-1.5 flex">{renderOption(none)}</div> : null}
+        {blockedNote}
       </>
     );
   }
 
-  return <div className="flex flex-wrap gap-1.5">{market.options.map((option) => renderOption(option))}</div>;
+  return (
+    <>
+      <div className="flex flex-wrap gap-1.5">{market.options.map((option) => renderOption(option))}</div>
+      {blockedNote}
+    </>
+  );
 };

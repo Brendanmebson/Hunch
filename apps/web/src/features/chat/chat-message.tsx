@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import { StreakIcon } from '@/components/progress-icons';
 import { ItemArt } from '@/components/shop-art';
 import { StickerArt, hasStickerArt } from '@/components/sticker-art';
+import { PlayerFigure } from '@/features/profile/player-figure';
 
 /** Gift messages carry the gift's name; the picture is looked up from it. */
 const giftIdFor = (name: string): string => GIFTS.find((gift) => gift.name === name)?.id ?? '';
@@ -89,21 +90,39 @@ type ChatMessageItemProps = {
   readonly run?: number;
 };
 
+/** Your own icon is your photo or character. Other players' pictures aren't loaded here, so theirs is an initial. */
+const MessageAvatar = ({ author, isMine }: { readonly author: string; readonly isMine: boolean }) =>
+  isMine ? (
+    <PlayerFigure size="small" />
+  ) : (
+    <span
+      aria-hidden="true"
+      className="grid size-9 shrink-0 place-items-center rounded-full bg-soft font-display text-caption font-bold text-ink"
+    >
+      {author.charAt(0).toUpperCase()}
+    </span>
+  );
+
 export const ChatMessageItem = memo(({ message, run = 0 }: ChatMessageItemProps) => {
   const isMine = message.author === YOU;
   return (
     <li className={cn('max-w-[90%] sm:max-w-[78%]', isMine ? 'justify-self-end' : 'justify-self-start')}>
-      <p className={cn('mx-1.5 mb-0.5 text-caption text-mute', isMine && 'text-right')}>
-        <PlayerName name={message.author} />
-        {run >= RUN_SHOUT_OUT ? (
-          <>
-            {' '}
-            <RunBadge run={run} />
-          </>
-        ) : null}{' '}
-        · <time dateTime={message.sentAt}>{timeFormat.format(new Date(message.sentAt))}</time>
-      </p>
-      <MessageBody message={message} isMine={isMine} />
+      <div className={cn('flex items-end gap-2', isMine && 'flex-row-reverse')}>
+        <MessageAvatar author={message.author} isMine={isMine} />
+        <div className="min-w-0">
+          <p className={cn('mx-1.5 mb-0.5 text-caption text-mute', isMine && 'text-right')}>
+            <PlayerName name={message.author} />
+            {run >= RUN_SHOUT_OUT ? (
+              <>
+                {' '}
+                <RunBadge run={run} />
+              </>
+            ) : null}{' '}
+            · <time dateTime={message.sentAt}>{timeFormat.format(new Date(message.sentAt))}</time>
+          </p>
+          <MessageBody message={message} isMine={isMine} />
+        </div>
+      </div>
     </li>
   );
 });

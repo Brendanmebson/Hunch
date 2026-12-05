@@ -143,6 +143,8 @@ export type HunchDataSource = {
   readonly getProfile: () => Promise<PlayerProfile>;
   /** Saves what the character wears. Raises NotOwnedError if a paid piece hasn't been bought. */
   readonly saveOutfit: (outfit: Outfit) => Promise<void>;
+  /** Sets the player's photo from a cropped JPEG data URL, or removes it with null. */
+  readonly setProfilePhoto: (photo: string | null) => Promise<void>;
   /** Sets the club the player supports: one of CLUBS. */
   readonly setFavouriteClub: (club: string) => Promise<void>;
   /** Buys a paid piece of clothing with coins. It isn't worn until the outfit is saved. */
@@ -153,6 +155,8 @@ export type HunchDataSource = {
 export type PlayerProfile = {
   readonly favouriteClub: string | null;
   readonly outfit: Outfit;
+  /** The player's own photo as a cropped square JPEG data URL, or null to show the character. */
+  readonly photo: string | null;
 };
 
 /**

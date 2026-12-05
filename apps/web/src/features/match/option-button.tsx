@@ -11,6 +11,8 @@ type OptionButtonProps = {
   readonly option: MarketOption;
   readonly isPicked: boolean;
   readonly isLocked: boolean;
+  /** Can't also happen with the other picks on this match: greyed out, not pickable. */
+  readonly isBlocked: boolean;
   /** After full time: whether the picked option came in. */
   readonly verdict: Verdict;
   readonly onPick: (optionKey: string) => void;
@@ -18,20 +20,21 @@ type OptionButtonProps = {
 };
 
 export const OptionButton = memo(
-  ({ option, isPicked, isLocked, verdict, onPick, className }: OptionButtonProps) => {
+  ({ option, isPicked, isLocked, isBlocked, verdict, onPick, className }: OptionButtonProps) => {
     const settled = isPicked && verdict !== null;
     return (
       <button
         type="button"
         aria-pressed={isPicked}
         aria-label={option.shortLabel ? option.label : undefined}
-        disabled={isLocked}
+        disabled={isLocked || (isBlocked && !isPicked)}
         onClick={() => onPick(option.key)}
         className={cn(
           'inline-flex min-h-11 flex-auto items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-small font-medium transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] disabled:cursor-default disabled:active:scale-100',
           isPicked
             ? 'border-pick bg-pick text-pick-ink'
             : 'border-line bg-canvas text-ink enabled:hover:border-pick',
+          isBlocked && !isPicked && 'border-dashed bg-soft text-mute opacity-45',
           settled && verdict && 'ring-3 ring-pick ring-offset-2 ring-offset-surface',
           settled && !verdict && 'ring-3 ring-danger ring-offset-2 ring-offset-surface',
           className,

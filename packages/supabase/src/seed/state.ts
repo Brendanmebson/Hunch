@@ -34,6 +34,8 @@ export type SeedPlayerState = {
   readonly favouriteClub: string | null;
   /** What the character wears. Kept as stored and checked by parseOutfit on the way out. */
   readonly outfit: unknown;
+  /** The player's own photo, a cropped square JPEG data URL. Null shows the character. */
+  readonly photo: string | null;
 };
 
 export const SEED_STATE_KEY = 'hunch-seed-v1';
@@ -68,6 +70,7 @@ export const DEFAULT_STATE: SeedPlayerState = {
   hasPaid: false,
   favouriteClub: null,
   outfit: null,
+  photo: null,
 };
 
 type Guard<T> = (value: unknown) => value is T;
@@ -195,5 +198,6 @@ export const parseSeedState = (raw: string | null): SeedPlayerState => {
     hasPaid: parsed.hasPaid === true,
     favouriteClub: field(parsed, 'favouriteClub', isNullableString, DEFAULT_STATE.favouriteClub),
     outfit: parsed.outfit ?? null,
+    photo: field(parsed, 'photo', isNullableString, DEFAULT_STATE.photo),
   };
 };

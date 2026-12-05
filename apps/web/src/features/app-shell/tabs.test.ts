@@ -12,7 +12,8 @@ describe('isTabActive', () => {
     ['/groups', 'Home'],
     ['/table', 'Home'],
     ['/leagues', 'Leagues'],
-    ['/season', 'Season'],
+    ['/slips', 'Hunch Slips'],
+    ['/season', null],
     ['/shop', null],
     ['/todayish', null],
   ])('%s → %s', (pathname, label) => {

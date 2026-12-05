@@ -1,14 +1,11 @@
 'use client';
 
+import { YOU } from '@hunch/supabase';
 import type { Group } from '@hunch/types';
-import { Check, Copy, MessageCircle } from 'lucide-react';
-import { useState } from 'react';
-import { shopItemById } from '@hunch/scoring';
-import { activePerks } from '@hunch/supabase';
+import { PlayerName } from '@/features/looks/player-name';
+import { useGroupTable } from '@/features/table/use-table';
 import { Button } from '@/components/ui/button';
-import { useEntitlementsQuery } from '@/lib/data/queries';
 import { cn } from '@/lib/cn';
-import { inviteMessage, whatsAppShareUrl } from './invite';
 
 type GroupCardProps = {
   readonly group: Group;
@@ -16,111 +13,74 @@ type GroupCardProps = {
   readonly onView: (groupId: string) => void;
 };
 
-/** How long the copy result stays on screen. */
-const COPY_STATUS_MS = 2500;
+/** How many rows of the table a card shows, plus your own row if you're below them. */
+const CARD_ROWS = 5;
 
-const memberLine = (group: Group): string => {
-  if (group.kind === 'global') return 'All players worldwide';
-  const count = group.memberNames.length + 1;
-  return `${count} ${count === 1 ? 'member' : 'members'}${group.hideUntilPick ? ' · calls hidden until you pick' : ''}`;
-};
-
-/** The perks a private group has: bought with coins, or all of them with Group Pro. */
-const GroupPerksLine = ({ groupId }: { readonly groupId: string }) => {
-  const { data: entitlements } = useEntitlementsQuery();
-  if (!entitlements) return null;
-  const perks = activePerks(entitlements, groupId);
-  if (!perks.length) return null;
+/** The group's table, as a card shows it: the top of it, and your own row. */
+const CardTable = ({ group }: { readonly group: Group }) => {
+  const state = useGroupTable(group);
+  if (state.status === 'loading') return <div className="h-24 animate-pulse rounded-lg bg-soft" aria-busy="true" />;
+  if (state.status === 'error')
+    return (
+      <p className="text-small text-mute">
+        Couldn’t load the table.{' '}
+        <button type="button" className="font-semibold text-ink underline underline-offset-2" onClick={state.retry}>
+          Try again
+        </button>
+      </p>
+    );
+  const { rows } = state.table;
+  if (!rows.some((row) => row.picks > 0))
+    return <p className="text-small text-mute">No results yet. The table fills at full time.</p>;
+  const top = rows.slice(0, CARD_ROWS);
+  const you = rows.find((row) => row.playerName === YOU);
+  const shown = you && !top.includes(you) ? [...top, you] : top;
   return (
-    <p className="text-small">
-      <span className="mr-1.5 rounded-sm bg-referee px-1.5 py-0.5 text-micro font-bold text-referee-ink">
-        {entitlements.groupProGroupId === groupId ? 'Group Pro' : 'Perks'}
-      </span>
-      {perks
-        .map((perkId) => shopItemById(perkId)?.name)
-        .filter(Boolean)
-        .join(' · ')}
-    </p>
-  );
-};
-
-export const GroupCard = ({ group, isActive, onView }: GroupCardProps) => {
-  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
-  const inviteCode = group.inviteCode;
-  /** Built when used, so the link carries the address the player is actually on. */
-  const invite = () => (inviteCode ? inviteMessage(group.name, inviteCode, window.location.origin) : '');
-
-  const copyInvite = async () => {
-    try {
-      await navigator.clipboard.writeText(invite());
-      setCopyStatus('copied');
-    } catch {
-      setCopyStatus('failed');
-    }
-    window.setTimeout(() => setCopyStatus('idle'), COPY_STATUS_MS);
-  };
-
-  return (
-    <article
-      className={cn(
-        'flex flex-col gap-3 rounded-xl border bg-surface p-4',
-        isActive ? 'border-pick shadow-[inset_0_0_0_1px_var(--hunch-pick)]' : 'border-line',
-      )}
-    >
-      <div className="flex items-start gap-2">
-        <h2 className="mr-auto min-w-0 font-display text-heading leading-tight font-bold break-words">
-          {group.name}
-        </h2>
-        <span
+    <ol className="grid gap-1.5 text-small">
+      {shown.map((row) => (
+        <li
+          key={row.playerName}
           className={cn(
-            'shrink-0 rounded-sm px-2 py-0.5 text-micro font-bold',
-            group.kind === 'global' ? 'bg-referee text-referee-ink' : 'bg-soft text-mute',
+            'grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-2',
+            row.playerName === YOU && 'font-bold',
           )}
         >
-          {group.kind === 'global' ? 'Global' : 'Private'}
-        </span>
-      </div>
-      <p className="text-small text-mute">{memberLine(group)}</p>
-      <GroupPerksLine groupId={group.id} />
-
-      {group.inviteCode ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-display text-title font-bold tracking-wider">{group.inviteCode}</span>
-          <Button variant="ghost" size="sm" onClick={() => void copyInvite()}>
-            {copyStatus === 'copied' ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-            {copyStatus === 'copied' ? 'Copied' : 'Copy invite'}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => window.open(whatsAppShareUrl(invite()), '_blank', 'noopener')}
-          >
-            <MessageCircle aria-hidden="true" />
-            Share on WhatsApp
-          </Button>
-          <p role="status" className="w-full text-caption text-mute">
-            {copyStatus === 'copied' ? 'Invite copied. Paste it into WhatsApp or anywhere else.' : ''}
-            {copyStatus === 'failed'
-              ? `Couldn’t copy. Share the code ${group.inviteCode ?? ''} instead.`
-              : ''}
-          </p>
-        </div>
-      ) : null}
-
-      {group.kind === 'private' && !group.memberNames.length ? (
-        <p className="text-small">
-          Share the code so friends can join. Until they do, the call is just yours, and a call needs two
-          picks.
-        </p>
-      ) : null}
-
-      <div className="mt-auto pt-1">
-        {isActive ? (
-          <p className="font-semibold text-pick">Viewing this group</p>
-        ) : (
-          <Button onClick={() => onView(group.id)}>View group</Button>
-        )}
-      </div>
-    </article>
+          <span className="text-right text-mute tabular-nums">{row.rank}</span>
+          <span className="truncate">
+            <PlayerName name={row.playerName} />
+          </span>
+          <span className="font-display font-bold tabular-nums">{row.points} pts</span>
+        </li>
+      ))}
+    </ol>
   );
 };
+
+export const GroupCard = ({ group, isActive, onView }: GroupCardProps) => (
+  <article
+    className={cn(
+      'flex flex-col gap-3 rounded-xl border bg-surface p-4',
+      isActive ? 'border-pick shadow-[inset_0_0_0_1px_var(--hunch-pick)]' : 'border-line',
+    )}
+  >
+    <div className="flex items-start gap-2">
+      <h2 className="mr-auto min-w-0 font-display text-heading leading-tight font-bold break-words">{group.name}</h2>
+      <span
+        className={cn(
+          'shrink-0 rounded-sm px-2 py-0.5 text-micro font-bold',
+          group.kind === 'global' ? 'bg-referee text-referee-ink' : 'bg-soft text-mute',
+        )}
+      >
+        {group.kind === 'global' ? 'Global' : 'Private'}
+      </span>
+    </div>
+    <CardTable group={group} />
+    <div className="mt-auto pt-1">
+      {isActive ? (
+        <p className="font-semibold text-pick">Viewing this group</p>
+      ) : (
+        <Button onClick={() => onView(group.id)}>View group</Button>
+      )}
+    </div>
+  </article>
+);

@@ -21,7 +21,13 @@ export const createSeedProfile = ({ readState, writeState }: ProfileDeps) => {
     return {
       favouriteClub: clubByName(state.favouriteClub)?.name ?? null,
       outfit: parseOutfit(state.outfit),
+      photo: state.photo,
     };
+  };
+
+  const setProfilePhoto = async (photo: string | null): Promise<void> => {
+    if (photo !== null && !photo.startsWith('data:image/jpeg;base64,')) throw new ShopRuleError('Pick a photo to use');
+    writeState((state) => ({ ...state, photo }));
   };
 
   const saveOutfit = async (outfit: Outfit): Promise<void> => {
@@ -52,5 +58,5 @@ export const createSeedProfile = ({ readState, writeState }: ProfileDeps) => {
     });
   };
 
-  return { getProfile, saveOutfit, setFavouriteClub, buyWear };
+  return { getProfile, saveOutfit, setProfilePhoto, setFavouriteClub, buyWear };
 };

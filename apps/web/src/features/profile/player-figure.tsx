@@ -25,6 +25,15 @@ export const PlayerFigure = ({ size = 'small', className }: PlayerFigureProps) =
     className,
   );
   if (!profile) return <span aria-hidden="true" className={cn(frame, 'bg-soft')} />;
+  if (profile.photo) {
+    return (
+      <span className={frame}>
+        {/* A saved photo is a data URL, so next/image does not apply. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={profile.photo} alt="" draggable={false} className="size-full object-cover" />
+      </span>
+    );
+  }
   return (
     <span className={frame}>
       <AvatarFigure

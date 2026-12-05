@@ -340,6 +340,15 @@ export const useSaveOutfitMutation = () => {
   });
 };
 
+export const useSetProfilePhotoMutation = () => {
+  const dataSource = useDataSource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: dataSource.setProfilePhoto,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.profile }),
+  });
+};
+
 export const useSetFavouriteClubMutation = () => {
   const dataSource = useDataSource();
   const queryClient = useQueryClient();

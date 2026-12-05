@@ -17,7 +17,7 @@ export const JoinGroupScreen = ({ code }: { readonly code: string }) => {
 
   const openGroup = (groupId: string) => {
     selectGroup(groupId);
-    router.push('/today');
+    router.push('/home');
   };
 
   if (isLoading)

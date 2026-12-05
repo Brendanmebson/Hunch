@@ -17,7 +17,17 @@ const source = (stored: Record<string, unknown> = {}) =>
 
 describe('seed profile', () => {
   it('starts with no club and the default outfit', async () => {
-    expect(await source().getProfile()).toEqual({ favouriteClub: null, outfit: DEFAULT_OUTFIT });
+    expect(await source().getProfile()).toEqual({ favouriteClub: null, outfit: DEFAULT_OUTFIT, photo: null });
+  });
+
+  it('saves a photo and takes it off again', async () => {
+    const data = source();
+    const photo = 'data:image/jpeg;base64,AAAA';
+    await data.setProfilePhoto(photo);
+    expect((await data.getProfile()).photo).toBe(photo);
+    await data.setProfilePhoto(null);
+    expect((await data.getProfile()).photo).toBeNull();
+    await expect(data.setProfilePhoto('data:image/png;base64,AAAA')).rejects.toThrow();
   });
 
   it('saves a club from the list and refuses anything else', async () => {

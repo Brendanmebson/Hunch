@@ -1,4 +1,4 @@
-import { CalendarDays, House, ListOrdered, MessageCircle, Trophy, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ClipboardList, House, ListOrdered, MessageCircle, type LucideIcon } from 'lucide-react';
 
 export type AppTab = {
   readonly href: string;
@@ -11,14 +11,14 @@ export type AppTab = {
 /**
  * Home is the group you're in at a glance (its table, head-to-head, division, run and
  * chat); the full table and group management open from there. Leagues are the real
- * tables; Season is your season-long picks.
+ * tables; Hunch Slips are your picks, match by match.
  */
 export const APP_TABS: readonly AppTab[] = [
   { href: '/today', label: 'Today', icon: CalendarDays, sections: ['/today', '/match'] },
   { href: '/home', label: 'Home', icon: House, sections: ['/home', '/table', '/groups', '/group'] },
   { href: '/chat', label: 'Chat', icon: MessageCircle, sections: ['/chat'] },
   { href: '/leagues', label: 'Leagues', icon: ListOrdered, sections: ['/leagues'] },
-  { href: '/season', label: 'Season', icon: Trophy, sections: ['/season'] },
+  { href: '/slips', label: 'Hunch Slips', icon: ClipboardList, sections: ['/slips'] },
 ];
 
 export const isTabActive = (tab: AppTab, pathname: string): boolean =>

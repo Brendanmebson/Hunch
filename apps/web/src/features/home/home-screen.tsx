@@ -18,6 +18,7 @@ import { FormChips } from '@/features/leagues/leagues-screen';
 import { DEFAULT_LEAGUE_ID, realLeagueById } from '@/features/leagues/real-leagues';
 import { PlayerName } from '@/features/looks/player-name';
 import { useGroupTable } from '@/features/table/use-table';
+import { InviteActions } from '@/features/groups/invite-actions';
 import { cn } from '@/lib/cn';
 import {
   useFixturesQuery,
@@ -312,10 +313,9 @@ export const HomeScreen = () => {
             {group.name}
           </h1>
           <p className="mt-2 text-mute">
-            {isPrivate
-              ? `Private group · ${group.memberNames.length + 1} members${group.inviteCode ? ` · Code ${group.inviteCode}` : ''}`
-              : 'Everyone on Hunch'}
+            {isPrivate ? `Private group · ${group.memberNames.length + 1} members` : 'Everyone on Hunch'}
           </p>
+          {isPrivate ? <InviteActions group={group} /> : null}
         </div>
         <Link
           href="/groups"

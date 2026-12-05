@@ -36,6 +36,7 @@ import {
 } from '@/lib/data/queries';
 import { AvatarFigure } from './avatar-figure';
 import { ClubPicker } from './club-picker';
+import { PhotoPicker } from './photo-picker';
 import { Wardrobe } from './wardrobe';
 
 /** Kit colour for players who haven't picked a club yet: Hunch's own pitch green. */
@@ -182,6 +183,8 @@ const ProfileHero = ({ profile, outfit, clubColour, name }: HeroProps) => {
           {isPickingClub ? (
             <ClubPanel current={profile.favouriteClub} onDone={() => setIsPickingClub(false)} />
           ) : null}
+
+          <PhotoPicker hasPhoto={profile.photo !== null} />
         </div>
       </div>
     </section>

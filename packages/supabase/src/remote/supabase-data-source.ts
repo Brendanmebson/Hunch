@@ -499,16 +499,21 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
     getProfile: async () => {
       const me = await myId();
       const row = orThrow(
-        await supabase.from('profiles').select('favourite_club, avatar').eq('id', me).single(),
+        await supabase.from('profiles').select('favourite_club, avatar, photo').eq('id', me).single(),
       );
       return {
         favouriteClub: clubByName(row?.favourite_club ?? null)?.name ?? null,
         outfit: parseOutfit(row?.avatar),
+        photo: row?.photo ?? null,
       };
     },
     saveOutfit: async (outfit) => {
       await myId();
       orThrow(await supabase.rpc('save_outfit', { p_outfit: outfit }));
+    },
+    setProfilePhoto: async (photo) => {
+      await myId();
+      orThrow(await supabase.rpc('set_profile_photo', { p_photo: photo }));
     },
     setFavouriteClub: async (club) => {
       await myId();
