@@ -1,38 +1,40 @@
 'use client';
 
-import { PASS_MAX_TIER, type SeasonPassView } from '@hunch/scoring';
+import { PASS_MAX_TIER, type Badge, type SeasonPassView } from '@hunch/scoring';
 import { YOU, type PlayerProgress } from '@hunch/supabase';
-import type { ChatMessage, Group, LeagueTable } from '@hunch/types';
+import type { ChatMessage, Fixture, Group } from '@hunch/types';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Crest, LeagueLogo } from '@/components/crest';
-import {
-  CalledItIcon,
-  DivisionBadge,
-  HeadToHeadIcon,
-  StreakIcon,
-  ZoneMarker,
-} from '@/components/progress-icons';
-import { FormChips } from '@/features/leagues/leagues-screen';
-import { DEFAULT_LEAGUE_ID, realLeagueById } from '@/features/leagues/real-leagues';
+import { CheckInStreak } from '@/components/check-in-streak';
+import { CoinIcon } from '@/components/coin-icon';
+import { DivisionLadder } from '@/components/division-ladder';
+import { CalledItIcon, HeadToHeadIcon, StreakIcon, ZoneMarker } from '@/components/progress-icons';
+import { BadgeMedal } from '@/components/shop-art';
 import { PlayerName } from '@/features/looks/player-name';
 import { useGroupTable } from '@/features/table/use-table';
 import { InviteActions } from '@/features/groups/invite-actions';
+import { scoreLabel } from '@/features/fixtures/fixture-status';
+import { useBadges } from '@/features/badges/use-badges';
+import { coinCount } from '@/features/shop/shop-copy';
 import { cn } from '@/lib/cn';
 import {
+  useCoinBalanceQuery,
   useFixturesQuery,
-  useLeagueTableQuery,
   useMessagesQuery,
   useMyPicksQuery,
   useProgressQuery,
+  useRewardsQuery,
   useSeasonPassQuery,
 } from '@/lib/data/queries';
 import { useActiveGroup } from '@/stores/active-group-store';
 
 /** Rows shown in a snippet before "see all". */
 const SNIPPET_ROWS = 3;
-const PLAIN_CREST = '#7b8a81';
+/** Finished matches shown on the recent results card. */
+const RECENT_RESULTS = 3;
+/** Earned badge medals shown on the badges card. */
+const MEDALS_SHOWN = 6;
 
 type CardProps = {
   readonly href: string;
@@ -74,6 +76,55 @@ const Placeholder = ({ lines = 3 }: { readonly lines?: number }) => (
 const Quiet = ({ children }: { readonly children: ReactNode }) => (
   <span className="text-small text-mute">{children}</span>
 );
+
+// Daily check-in and coins -----------------------------------------------------------
+
+const CheckInSnippet = ({
+  streakDays,
+  checkedInToday,
+}: {
+  readonly streakDays: number;
+  readonly checkedInToday: boolean;
+}) => (
+  <CheckInStreak
+    streakDays={streakDays}
+    checkedInToday={checkedInToday}
+    className="border-0 bg-transparent p-0"
+  />
+);
+
+const CoinsSnippet = ({ balance }: { readonly balance: number }) => (
+  <span className="grid gap-2">
+    <span className="flex items-center gap-2">
+      <CoinIcon className="size-7" />
+      <span className="font-display text-[2rem] leading-none font-bold tabular-nums">
+        {coinCount.format(balance)}
+      </span>
+    </span>
+    <span className="text-small text-mute">Spend them on looks, stickers and gifts.</span>
+  </span>
+);
+
+const BadgesSnippet = ({ badges }: { readonly badges: readonly Badge[] }) => {
+  const earned = badges.filter((badge) => badge.isEarned);
+  return (
+    <span className="grid gap-2">
+      <span className="font-display text-heading font-bold tabular-nums">
+        {earned.length}
+        <span className="font-sans text-small font-medium text-mute"> of {badges.length} earned</span>
+      </span>
+      {earned.length ? (
+        <span className="flex flex-wrap gap-1.5">
+          {earned.slice(0, MEDALS_SHOWN).map((badge) => (
+            <BadgeMedal key={badge.id} badgeId={badge.id} isEarned className="size-9" />
+          ))}
+        </span>
+      ) : (
+        <Quiet>Your first badge is one saved slip away.</Quiet>
+      )}
+    </span>
+  );
+};
 
 // Season pass -------------------------------------------------------------------
 
@@ -164,8 +215,7 @@ const DivisionSnippet = ({ progress }: { readonly progress: PlayerProgress }) =>
   const { division } = progress;
   const you = division.rows.find((row) => row.playerName === YOU);
   return (
-    <span className="flex items-center gap-3">
-      <DivisionBadge tier={division.tier} className="h-10 w-8" />
+    <span className="grid gap-3">
       <span className="min-w-0">
         <span className="block font-semibold">{division.name}</span>
         {you ? (
@@ -175,6 +225,7 @@ const DivisionSnippet = ({ progress }: { readonly progress: PlayerProgress }) =>
           </span>
         ) : null}
       </span>
+      <DivisionLadder tier={division.tier} />
     </span>
   );
 };
@@ -205,6 +256,47 @@ const RunSnippet = ({ progress }: { readonly progress: PlayerProgress }) => (
     </span>
   </span>
 );
+
+// Results and slips ---------------------------------------------------------------
+
+const RecentResultsSnippet = () => {
+  const { data: fixtures } = useFixturesQuery();
+  if (!fixtures) return <Placeholder lines={3} />;
+  const finished = fixtures
+    .filter((fixture) => fixture.status.kind === 'finished')
+    .sort((a, b) => b.kickoffAt.localeCompare(a.kickoffAt))
+    .slice(0, RECENT_RESULTS);
+  if (!finished.length) return <Quiet>No full-time scores yet. They land as matches finish.</Quiet>;
+  return (
+    <span className="grid gap-2 text-small">
+      {finished.map((fixture: Fixture) => (
+        <span
+          key={fixture.id}
+          className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2"
+        >
+          <span className="truncate text-right">{fixture.home.name}</span>
+          <span className="font-display font-bold tabular-nums">{scoreLabel(fixture)}</span>
+          <span className="truncate">{fixture.away.name}</span>
+        </span>
+      ))}
+    </span>
+  );
+};
+
+const SlipsSnippet = () => {
+  const { data: myPicks } = useMyPicksQuery();
+  if (!myPicks) return <Placeholder lines={2} />;
+  const picked = Object.values(myPicks).filter((picks) => Object.keys(picks).length).length;
+  return (
+    <span className="grid gap-1 text-small">
+      <span>
+        <b className="font-display text-heading tabular-nums">{picked}</b>{' '}
+        {picked === 1 ? 'match picked' : 'matches picked'}
+      </span>
+      <span className="text-mute">Your saved picks and the ones still to play.</span>
+    </span>
+  );
+};
 
 // Chat -----------------------------------------------------------------------------
 
@@ -243,29 +335,6 @@ const ChatSnippet = ({ group }: { readonly group: Group }) => {
   );
 };
 
-// Real league ------------------------------------------------------------------------
-
-const LeagueSnippet = ({ table }: { readonly table: LeagueTable }) => (
-  <span className="grid gap-1.5 text-small">
-    {table.rows.slice(0, 4).map((row) => (
-      <span key={row.club} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto_auto] items-center gap-2">
-        <span className="text-right text-mute tabular-nums">{row.position}</span>
-        <span className="flex min-w-0 items-center gap-1.5">
-          <Crest
-            teamName={row.club}
-            colour={PLAIN_CREST}
-            {...(row.crestUrl ? { logoUrl: row.crestUrl } : {})}
-            className="size-5 text-[0.45rem] lg:size-7 lg:text-[0.55rem]"
-          />
-          <span className="truncate">{row.club}</span>
-        </span>
-        <FormChips form={row.form.slice(-3)} className="hidden sm:inline-flex" />
-        <span className="w-7 text-right font-display font-bold tabular-nums">{row.points}</span>
-      </span>
-    ))}
-  </span>
-);
-
 // Today ---------------------------------------------------------------------------------
 
 const TodaySnippet = () => {
@@ -293,14 +362,15 @@ const TodaySnippet = () => {
 
 /**
  * Everything about the group you're in, one card per section: tap a card to open it.
- * Global shows the same, minus chat (chat is for private groups).
+ * Global has the same cards, with its own chat.
  */
 export const HomeScreen = () => {
   const group = useActiveGroup();
   const { data: progress } = useProgressQuery();
   const { data: pass } = useSeasonPassQuery();
-  const league = realLeagueById(DEFAULT_LEAGUE_ID);
-  const { data: leagueTable, isError: leagueFailed } = useLeagueTableQuery(DEFAULT_LEAGUE_ID);
+  const { data: rewards } = useRewardsQuery();
+  const { data: balance } = useCoinBalanceQuery();
+  const badges = useBadges();
 
   if (!group) return <div className="mx-auto mt-8 h-96 max-w-[1180px] animate-pulse rounded-xl bg-surface" />;
   const isPrivate = group.kind === 'private';
@@ -330,6 +400,22 @@ export const HomeScreen = () => {
           <TodaySnippet />
         </SnippetCard>
 
+        <SnippetCard href="/shop" title="Daily check-in">
+          {rewards ? (
+            <CheckInSnippet streakDays={rewards.streakDays} checkedInToday={rewards.checkedInToday} />
+          ) : (
+            <Placeholder lines={2} />
+          )}
+        </SnippetCard>
+
+        <SnippetCard href="/shop" title="Coins">
+          {balance !== undefined ? <CoinsSnippet balance={balance} /> : <Placeholder lines={2} />}
+        </SnippetCard>
+
+        <SnippetCard href="/shop" title="Badges" icon={<StreakIcon className="size-6" />}>
+          {badges ? <BadgesSnippet badges={badges} /> : <Placeholder lines={2} />}
+        </SnippetCard>
+
         <SnippetCard href="/shop#pass" title="Season pass">
           {pass ? <PassSnippet pass={pass} /> : <Placeholder lines={2} />}
         </SnippetCard>
@@ -338,7 +424,11 @@ export const HomeScreen = () => {
           <TableSnippet group={group} />
         </SnippetCard>
 
-        <SnippetCard href="/table" title="Head-to-head" icon={<HeadToHeadIcon className="size-6" />}>
+        <SnippetCard
+          href="/table#head-to-head"
+          title="Head-to-head"
+          icon={<HeadToHeadIcon className="size-6" />}
+        >
           {progress ? <HeadToHeadSnippet progress={progress} /> : <Placeholder lines={2} />}
         </SnippetCard>
 
@@ -350,29 +440,16 @@ export const HomeScreen = () => {
           {progress ? <RunSnippet progress={progress} /> : <Placeholder lines={2} />}
         </SnippetCard>
 
-        {isPrivate ? (
-          <SnippetCard href="/chat" title="Chat">
-            <ChatSnippet group={group} />
-          </SnippetCard>
-        ) : (
-          <SnippetCard href="/groups" title="Chat">
-            <Quiet>Chat lives in private groups. Start one with your friends.</Quiet>
-          </SnippetCard>
-        )}
+        <SnippetCard href="/today" title="Recent results">
+          <RecentResultsSnippet />
+        </SnippetCard>
 
-        <SnippetCard
-          href={`/leagues?league=${DEFAULT_LEAGUE_ID}`}
-          title={league?.name ?? 'Leagues'}
-          icon={league?.logo ? <LeagueLogo src={league.logo} className="size-6" /> : undefined}
-          className="sm:col-span-2 lg:col-span-1"
-        >
-          {leagueTable ? (
-            <LeagueSnippet table={leagueTable} />
-          ) : leagueFailed ? (
-            <Quiet>Real tables show once football data is switched on.</Quiet>
-          ) : (
-            <Placeholder lines={4} />
-          )}
+        <SnippetCard href="/slips" title="Hunch Slips">
+          <SlipsSnippet />
+        </SnippetCard>
+
+        <SnippetCard href="/chat" title={isPrivate ? 'Chat' : 'Global chat'}>
+          <ChatSnippet group={group} />
         </SnippetCard>
       </div>
     </section>

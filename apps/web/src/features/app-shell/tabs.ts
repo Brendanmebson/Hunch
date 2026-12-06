@@ -1,4 +1,11 @@
-import { CalendarDays, ClipboardList, House, ListOrdered, MessageCircle, type LucideIcon } from 'lucide-react';
+import {
+  CalendarDays,
+  ClipboardList,
+  House,
+  ListOrdered,
+  MessageCircle,
+  type LucideIcon,
+} from 'lucide-react';
 
 export type AppTab = {
   readonly href: string;
@@ -14,7 +21,7 @@ export type AppTab = {
  * tables; Hunch Slips are your picks, match by match.
  */
 export const APP_TABS: readonly AppTab[] = [
-  { href: '/today', label: 'Today', icon: CalendarDays, sections: ['/today', '/match'] },
+  { href: '/today', label: 'Today', icon: CalendarDays, sections: ['/today', '/match', '/live'] },
   { href: '/home', label: 'Home', icon: House, sections: ['/home', '/table', '/groups', '/group'] },
   { href: '/chat', label: 'Chat', icon: MessageCircle, sections: ['/chat'] },
   { href: '/leagues', label: 'Leagues', icon: ListOrdered, sections: ['/leagues'] },

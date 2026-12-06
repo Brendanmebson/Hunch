@@ -3,11 +3,32 @@ import type { LeagueName } from '@/lib/football-logos';
 
 /** Landing page copy and sample data, kept in one place so it can be reviewed and edited as writing. */
 export const NAV_LINKS = [
-  { label: 'How it works', href: '#how-it-works' },
-  { label: 'Leagues', href: '#leagues' },
-  { label: 'Pricing', href: '#pricing' },
-  { label: 'FAQ', href: '#faq' },
+  { label: 'How it works', href: '/how-it-works' },
+  { label: 'Leagues', href: '/#leagues' },
+  { label: 'Markets', href: '/markets' },
+  { label: 'Pricing', href: '/pricing' },
+  { label: 'FAQ', href: '/faq' },
 ] as const;
+
+/** Intro copy for the marketing pages that have their own URL. */
+export const PAGE_HERO = {
+  howItWorks: {
+    title: 'How a Hunch week works',
+    body: 'Three steps from kick-off to full time. Everything else is banter.',
+  },
+  markets: {
+    title: 'Every market, no odds',
+    body: 'Result, goals, scorers, corners, cards. Pick as many as you like, and nobody stakes a thing.',
+  },
+  pricing: {
+    title: 'Plans for your group',
+    body: 'Calls, groups, tables and chat stay free. Pro and Group add extras, and coins never cash out.',
+  },
+  faq: {
+    title: 'Frequently asked',
+    body: 'The things people ask before their first group call.',
+  },
+} as const;
 
 export const HERO = {
   headline: 'Call every match with friends – no odds, no stakes',
@@ -521,8 +542,8 @@ export const FOOTER_COLUMNS = [
   {
     title: 'Hunch',
     links: [
-      { label: 'Pricing', href: '#pricing' },
-      { label: 'FAQ', href: '#faq' },
+      { label: 'Pricing', href: '/pricing' },
+      { label: 'FAQ', href: '/faq' },
       { label: 'Coins and Pro', href: '/shop' },
     ],
   },
@@ -530,3 +551,34 @@ export const FOOTER_COLUMNS = [
 
 export const FOOTER_NOTE = 'No odds. No stakes. Coins are for fun extras and never cash out.';
 export const FOOTER_TRADEMARKS = 'Club crests and league logos are trademarks of their owners.';
+
+/** The home screen, shown as the same cards the app opens with. Sample numbers only. */
+export const APP_OVERVIEW_SECTION = {
+  title: 'Your whole Hunch, on one screen',
+  body: 'Today’s matches, your season pass, your group table and your run. Tap any card in the app to go deeper.',
+  groupName: 'Matchday Crew',
+} as const;
+
+export const DIVISIONS_SECTION = {
+  title: 'Start in the Sunday League. Climb to the Top Flight.',
+  body: 'Every season you’re placed in a division of 20 by your results. Finish in the top three to move up, or drop a level if the bottom three catch you.',
+  /** Top rung first, so the ladder reads like a table. */
+  rungs: [
+    { tier: 5, note: 'The sharpest calls in the game.' },
+    { tier: 4, note: 'Serious picks, serious tables.' },
+    { tier: 3, note: 'Where the regulars settle in.' },
+    { tier: 2, note: 'Getting the hang of it.' },
+    { tier: 1, note: 'Everyone starts here.' },
+  ],
+} as const;
+
+export const STICKERS_SECTION = {
+  title: 'Banter with stickers and gifts',
+  body: 'Send a sticker when a pick goes wrong, or a gift when someone’s been right all week. Chat lives in private groups.',
+  messages: [
+    { name: 'Tobi', sticker: 'GOAL!' },
+    { name: 'Ama', sticker: 'Who send you?' },
+    { name: 'Brian', sticker: 'Park the bus' },
+    { name: 'Ama', sticker: 'Cooked' },
+  ],
+} as const;

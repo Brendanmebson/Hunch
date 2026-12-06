@@ -181,7 +181,12 @@ export type DemoPurchase =
   | { readonly kind: 'cancel_pro' }
   | { readonly kind: 'cancel_group_pro' };
 
-export type Rewards = { readonly rows: readonly RewardRow[]; readonly streakDays: number };
+export type Rewards = {
+  readonly rows: readonly RewardRow[];
+  readonly streakDays: number;
+  /** Whether today's check-in is already in, so the streak's newest day is lit. */
+  readonly checkedInToday: boolean;
+};
 
 /** One player's line in a division. Counts only: nobody sees anyone else's picks. */
 export type DivisionStanding = {
@@ -209,12 +214,19 @@ export type PlayerProgress = {
   readonly streak: CalledItStreak;
   readonly calledIt: readonly CalledIt[];
   /** This week's head-to-head: one opponent from the division, decided on weekly totals. */
-  readonly headToHead: {
-    /** Null when the division has an odd number of players and you drew the bye. */
-    readonly opponent: string | null;
-    readonly yourTotal: number;
-    readonly theirTotal: number;
-  };
+  readonly headToHead: HeadToHeadMeeting;
+  /** Earlier weeks' head-to-heads, newest first. */
+  readonly headToHeadHistory: readonly HeadToHeadMeeting[];
+};
+
+/** One head-to-head: who you were paired with that week, and both weekly totals. */
+export type HeadToHeadMeeting = {
+  /** Monday the week started, YYYY-MM-DD. */
+  readonly weekStart: string;
+  /** Null when the division had an odd number of players and you drew the bye. */
+  readonly opponent: string | null;
+  readonly yourTotal: number;
+  readonly theirTotal: number;
 };
 
 /** A group member's current run of right picks. Counts only, like the division. */

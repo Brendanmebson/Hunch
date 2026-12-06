@@ -51,10 +51,13 @@ describe('seed data source', () => {
 });
 
 describe('seed picks', () => {
-  it("starts with the prototype's picks on the finished Chelsea match", async () => {
-    expect(await source().getMyPicks()).toEqual({
+  it("starts with the prototype's picks on the finished Chelsea match, and sample slips for the rest", async () => {
+    const picks = await source().getMyPicks();
+    expect(picks).toMatchObject({
       'che-avl': { '1x2': 'H', 'ou1.5': 'O', btts: 'Y', any: 'H0' },
+      'get-sev': { '1x2': 'D', btts: 'N' },
     });
+    expect(Object.keys(picks).length).toBeGreaterThan(3);
   });
 
   it('simulates the same group picks every time, and adds You once you have picked', async () => {
@@ -106,14 +109,14 @@ describe('seed stats', () => {
     expect((await source().getFixtureStats('pil-kwa'))?.table).toBeNull();
   });
 
-  it('keeps deep stats locked until unlocked, which costs 40 coins', async () => {
+  it('keeps deep stats locked until unlocked, which costs 80 coins', async () => {
     const data = source();
     expect(await data.getDeepStats('liv-mci', 'global')).toBeNull();
     await data.unlockDeepStats('liv-mci');
     expect(await data.getDeepStats('liv-mci', 'global')).not.toBeNull();
-    expect(await data.getCoinBalance()).toBe(310);
+    expect(await data.getCoinBalance()).toBe(270);
     await data.unlockDeepStats('liv-mci');
-    expect(await data.getCoinBalance()).toBe(310);
+    expect(await data.getCoinBalance()).toBe(270);
   });
 
   it('refuses to unlock without enough coins', async () => {

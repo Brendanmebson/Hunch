@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { memo } from 'react';
 import { Crest } from '@/components/crest';
 import { CallChips } from '@/features/calls/call-chips';
-import { hasStarted, scoreLabel, statusLabel } from '@/features/fixtures/fixture-status';
+import { hasStarted, statusLabel } from '@/features/fixtures/fixture-status';
 import { cn } from '@/lib/cn';
 import { plural, toPercent } from '@/lib/format';
 
@@ -16,11 +16,33 @@ type FixtureCardProps = {
   readonly callsLoading: boolean;
 };
 
+type TeamNameProps = { readonly team: Fixture['home'] };
+
+const TeamName = ({ team }: TeamNameProps) => (
+  <span className="flex min-w-0 items-center gap-2.5">
+    <Crest
+      teamName={team.name}
+      logoUrl={team.logoUrl}
+      colour={team.colour}
+      className="size-7.5 text-micro lg:size-10 lg:text-caption"
+    />
+    <span className="min-w-0 break-words">{team.name}</span>
+  </span>
+);
+
+/** One side's goals, in a scoreboard box on the right edge of the card. */
+const Scoreboard = ({ goals }: { readonly goals: number }) => (
+  <span className="grid min-w-9 place-items-center rounded-md bg-soft px-2 py-1 font-display text-title leading-none font-bold tabular-nums">
+    {goals}
+  </span>
+);
+
 /** One match on Today: kick-off, teams, the group's top three calls and how many people agree. */
 export const FixtureCard = memo(
   ({ fixture, call, canSeeCall, myPickCount, callsLoading }: FixtureCardProps) => {
     const href = `/match/${fixture.id}`;
-    const score = scoreLabel(fixture);
+    // Live and finished matches show their score on a scoreboard down the right; the top line stays the status.
+    const scores = fixture.status.kind === 'scheduled' ? null : fixture.status.score;
     const showCalls = canSeeCall && call;
     const youLabel = myPickCount
       ? `You: ${plural(myPickCount, 'pick')}`
@@ -38,7 +60,6 @@ export const FixtureCard = memo(
             )}
           >
             {statusLabel(fixture)}
-            {score ? ` · ${score}` : ''}
           </span>
           <span className="truncate">{fixture.league}</span>
         </div>
@@ -48,23 +69,16 @@ export const FixtureCard = memo(
             href={href}
             className="after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none"
           >
-            <span className="flex items-center gap-2.5">
-              <Crest
-                teamName={fixture.home.name}
-                logoUrl={fixture.home.logoUrl}
-                colour={fixture.home.colour}
-                className="size-7.5 text-micro lg:size-10 lg:text-caption"
-              />
-              <span className="min-w-0 break-words">{fixture.home.name}</span>
-            </span>
-            <span className="mt-2 flex items-center gap-2.5">
-              <Crest
-                teamName={fixture.away.name}
-                logoUrl={fixture.away.logoUrl}
-                colour={fixture.away.colour}
-                className="size-7.5 text-micro lg:size-10 lg:text-caption"
-              />
-              <span className="min-w-0 break-words">{fixture.away.name}</span>
+            <span
+              className={cn(
+                'grid items-center gap-x-3 gap-y-2',
+                scores ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-1',
+              )}
+            >
+              <TeamName team={fixture.home} />
+              {scores ? <Scoreboard goals={scores[0]} /> : null}
+              <TeamName team={fixture.away} />
+              {scores ? <Scoreboard goals={scores[1]} /> : null}
             </span>
             <span className="sr-only">, {statusLabel(fixture)}. Open match</span>
           </Link>

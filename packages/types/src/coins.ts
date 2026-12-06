@@ -34,6 +34,8 @@ export type Entitlements = {
   readonly groupProGroupId: string | null;
   readonly statsPacks: number;
   readonly streakShields: number;
+  /** Double check-in helpers in the pack: each doubles the next daily check-in. */
+  readonly doubleCheckIns: number;
   /** Fixtures whose deep stats were unlocked with a stats pack or coins. */
   readonly deepStatsFixtureIds: readonly string[];
   /** Shop items the player owns: looks and sticker packs. */

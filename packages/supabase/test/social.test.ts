@@ -124,8 +124,15 @@ describe('chat', () => {
     expect(messages.every((message) => message.body.kind === 'text')).toBe(true);
   });
 
-  it('refuses chat in Global', async () => {
-    await expect(source().listMessages('global')).rejects.toThrow('private groups');
+  it('has its own chat in Global, which you can post in', async () => {
+    const data = source();
+    await data.sendMessage('global', { kind: 'text', text: 'Global hello' });
+    const stored = await data.listMessages('global');
+    expect(stored.at(-1)?.body).toEqual({ kind: 'text', text: 'Global hello' });
+  });
+
+  it('keeps gifts to private groups', async () => {
+    await expect(source().sendGift('global', 'Tobi', 'boot')).rejects.toThrow('private groups');
   });
 
   it('delivers your message and a friend’s reply to subscribers', async () => {
@@ -156,9 +163,9 @@ describe('chat', () => {
   it('charges coins for gifts and refuses when short', async () => {
     const data = source();
     await data.sendGift('bab', 'Tobi', 'boot');
-    expect(await data.getCoinBalance()).toBe(270);
+    expect(await data.getCoinBalance()).toBe(210);
     await expect(source({ coinLedger: [-340] }).sendGift('bab', 'Tobi', 'boot')).rejects.toThrow(
-      'Needs 80 coins',
+      'Needs 140 coins',
     );
   });
 

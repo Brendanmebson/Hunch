@@ -1,23 +1,10 @@
 import { cookies, headers } from 'next/headers';
+import type { ReactNode } from 'react';
 import { CountryProvider } from '@/components/country-provider';
 import { MotionProvider } from '@/components/motion-provider';
-import {
-  Advantages,
-  ClosingCta,
-  Faq,
-  Fixtures,
-  GroupBanter,
-  Hero,
-  HowItWorks,
-  LeagueStrip,
-  Leagues,
-  Markets,
-  Pricing,
-  Season,
-  SiteFooter,
-  SiteHeader,
-} from '@/features/landing';
 import { COUNTRY_COOKIE, resolveCountryCode, type CountryCode } from '@/lib/countries';
+import { SiteFooter } from './site-footer';
+import { SiteHeader } from './site-header';
 
 /** The visitor's country: their saved pick, else the host's geo-IP header, else their browser language. */
 const detectCountry = async (): Promise<CountryCode> => {
@@ -29,7 +16,10 @@ const detectCountry = async (): Promise<CountryCode> => {
   });
 };
 
-const LandingPage = async () => (
+type MarketingShellProps = { readonly children: ReactNode };
+
+/** The header, footer and country choice shared by every marketing page. */
+export const MarketingShell = async ({ children }: MarketingShellProps) => (
   <CountryProvider initialCode={await detectCountry()}>
     <MotionProvider>
       <a
@@ -39,23 +29,8 @@ const LandingPage = async () => (
         Skip to content
       </a>
       <SiteHeader />
-      <main id="main">
-        <Hero />
-        <LeagueStrip />
-        <Advantages />
-        <HowItWorks />
-        <Fixtures />
-        <Markets />
-        <Leagues />
-        <GroupBanter />
-        <Season />
-        <Pricing />
-        <Faq />
-        <ClosingCta />
-      </main>
+      <main id="main">{children}</main>
       <SiteFooter />
     </MotionProvider>
   </CountryProvider>
 );
-
-export default LandingPage;

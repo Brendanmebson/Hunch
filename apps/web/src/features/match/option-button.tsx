@@ -1,14 +1,17 @@
 'use client';
 
 import type { MarketOption } from '@hunch/markets';
-import type { Verdict } from '@hunch/types';
+import type { Fixture, Verdict } from '@hunch/types';
 import { Check, X } from 'lucide-react';
 import Image from 'next/image';
 import { memo } from 'react';
+import { Crest } from '@/components/crest';
 import { cn } from '@/lib/cn';
 
 type OptionButtonProps = {
   readonly option: MarketOption;
+  /** The club this option is about: its crest is shown big, in place of a player photo. */
+  readonly crest?: Fixture['home'] | undefined;
   readonly isPicked: boolean;
   readonly isLocked: boolean;
   /** Can't also happen with the other picks on this match: greyed out, not pickable. */
@@ -20,7 +23,7 @@ type OptionButtonProps = {
 };
 
 export const OptionButton = memo(
-  ({ option, isPicked, isLocked, isBlocked, verdict, onPick, className }: OptionButtonProps) => {
+  ({ option, crest, isPicked, isLocked, isBlocked, verdict, onPick, className }: OptionButtonProps) => {
     const settled = isPicked && verdict !== null;
     return (
       <button
@@ -30,7 +33,7 @@ export const OptionButton = memo(
         disabled={isLocked || (isBlocked && !isPicked)}
         onClick={() => onPick(option.key)}
         className={cn(
-          'inline-flex min-h-11 flex-auto items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-small font-medium transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] disabled:cursor-default disabled:active:scale-100',
+          'inline-flex min-h-11 flex-auto items-center justify-center gap-2 rounded-lg border px-3 py-2 text-small font-medium transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] disabled:cursor-default disabled:active:scale-100',
           isPicked
             ? 'border-pick bg-pick text-pick-ink'
             : 'border-line bg-canvas text-ink enabled:hover:border-pick',
@@ -46,6 +49,13 @@ export const OptionButton = memo(
           ) : (
             <X aria-hidden="true" className="size-4" />
           )
+        ) : crest ? (
+          <Crest
+            teamName={crest.name}
+            colour={crest.colour}
+            logoUrl={crest.logoUrl}
+            className="size-8 shrink-0"
+          />
         ) : option.photoUrl ? (
           <Image
             src={option.photoUrl}

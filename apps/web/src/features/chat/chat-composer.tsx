@@ -36,7 +36,8 @@ export const ChatComposer = ({ group }: { readonly group: Group }) => {
   const recipientId = useId();
   const stickers = stickersFrom(entitlements?.ownedItemIds ?? []);
   const inputRef = useRef<HTMLInputElement>(null);
-  const canGift = group.memberNames.length > 0;
+  /** Gifts are for friends in a private group, so Global has none. */
+  const canGift = group.kind === 'private' && group.memberNames.length > 0;
   const sendFailed = () => toast.error('Message not sent. Check your connection and try again.');
 
   const submit = (event: FormEvent<HTMLFormElement>) => {

@@ -1,5 +1,7 @@
 'use client';
 
+import { Goal } from 'lucide-react';
+import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import { useGroupCalls } from '@/features/calls/use-group-calls';
@@ -92,6 +94,13 @@ export const TodayScreen = () => {
               Pick as many markets as you like on any match. No odds, no stakes: just what your people think
               will happen.
             </p>
+            <Link
+              href="/live"
+              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-white/10 px-4 font-semibold hover:bg-white/20"
+            >
+              <Goal aria-hidden="true" className="size-5" />
+              Live matches
+            </Link>
           </div>
           {today?.featured?.call && group ? (
             <FeaturedCall

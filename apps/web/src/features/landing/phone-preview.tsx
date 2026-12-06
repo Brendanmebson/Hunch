@@ -1,5 +1,5 @@
-import { brand } from '@hunch/ui-tokens';
 import { Crest } from '@/components/crest';
+import { CoinIcon } from '@/components/coin-icon';
 import { HunchMark } from '@/components/hunch-mark';
 import { cn } from '@/lib/cn';
 import { Avatar } from './avatar';
@@ -24,10 +24,7 @@ export const PhoneScreen = () => (
       </span>
       <span className="flex items-center gap-[0.4em]">
         <span className="flex items-center gap-[0.3em] rounded-full bg-[#eef4ef] py-[0.3em] pr-[0.6em] pl-[0.3em] text-[0.72em] font-bold tabular-nums">
-          <span
-            className="size-[1.2em] rounded-full border-[0.15em]"
-            style={{ background: brand.referee, borderColor: brand.refereeDeep }}
-          />
+          <CoinIcon className="size-[1.2em]" />
           350
         </span>
         <Avatar avatar={VIEWER_AVATAR} className="size-[1.6em]" />

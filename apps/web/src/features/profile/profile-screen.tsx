@@ -3,10 +3,11 @@
 import {
   badgesFor,
   clubByName,
-  OUTFIT_KEYS,
+  sameOutfit,
+  toggleExtra,
   unownedPieces,
   type Outfit,
-  type OutfitKey,
+  type OutfitChoiceKey,
 } from '@hunch/scoring';
 import { YOU, type PlayerProfile } from '@hunch/supabase';
 import { useQuery } from '@tanstack/react-query';
@@ -32,6 +33,7 @@ import {
   useProgressQuery,
   useRewardsQuery,
   useSaveOutfitMutation,
+  useSeasonPassQuery,
   useSetFavouriteClubMutation,
 } from '@/lib/data/queries';
 import { AvatarFigure } from './avatar-figure';
@@ -41,8 +43,6 @@ import { Wardrobe } from './wardrobe';
 
 /** Kit colour for players who haven't picked a club yet: Hunch's own pitch green. */
 const NO_CLUB_COLOUR = '#0d5c3a';
-
-const sameOutfit = (a: Outfit, b: Outfit): boolean => OUTFIT_KEYS.every((key) => a[key] === b[key]);
 
 const onError = (error: unknown) => toast.error(shopErrorMessage(error));
 
@@ -83,7 +83,7 @@ export const ProfileScreen = () => {
       <ProfileHero profile={profile} outfit={outfit} clubColour={clubColour} name={name} />
       <div className="mx-auto max-w-[1180px] px-4 pb-24 sm:px-6">
         <StatsSection />
-        <AchievementsSection itemsOwned={entitlements.ownedItemIds.length} />
+        <AchievementsSection itemsOwned={entitlements.ownedItemIds.length} isPro={entitlements.isPro} />
         <Section
           id="wardrobe"
           title="Wardrobe"
@@ -103,7 +103,8 @@ export const ProfileScreen = () => {
               outfit={outfit}
               ownedItemIds={entitlements.ownedItemIds}
               clubColour={clubColour}
-              onTry={(key: OutfitKey, value: string) => setDraft({ ...outfit, [key]: value })}
+              onTry={(key: OutfitChoiceKey, value: string) => setDraft({ ...outfit, [key]: value })}
+              onToggleExtra={(id: string) => setDraft({ ...outfit, extras: toggleExtra(outfit.extras, id) })}
             />
           </div>
         </Section>
@@ -386,14 +387,25 @@ const Stat = ({ value, label, icon, tone = 'plain' }: StatProps) => (
 
 // Achievements ----------------------------------------------------------------------
 
-const AchievementsSection = ({ itemsOwned }: { readonly itemsOwned: number }) => {
+const AchievementsSection = ({
+  itemsOwned,
+  isPro,
+}: {
+  readonly itemsOwned: number;
+  readonly isPro: boolean;
+}) => {
   const { data: myPicks } = useMyPicksQuery();
   const { data: rewards } = useRewardsQuery();
+  const { data: progress } = useProgressQuery();
+  const { data: pass } = useSeasonPassQuery();
   if (!myPicks || !rewards) return null;
   const badges = badgesFor({
     matchesPicked: Object.values(myPicks).filter((picks) => Object.keys(picks).length).length,
     streakDays: rewards.streakDays,
     itemsOwned,
+    bestRun: progress?.streak.best ?? 0,
+    passTier: pass?.tier ?? 0,
+    isPro,
   });
   const earned = badges.filter((badge) => badge.isEarned).length;
   return (

@@ -1,4 +1,5 @@
-import { shopItemById, type ShopItemId } from './catalogue';
+import { shopItemById } from './catalogue';
+import { wearPieceById } from './avatar';
 
 /**
  * The season pass: ten tiers earned by playing, each with a free reward and a
@@ -22,8 +23,8 @@ export type PassTrack = 'free' | 'pro';
 
 export type PassReward =
   | { readonly kind: 'coins'; readonly coins: number }
-  /** A look or sticker pack. If the player already owns it, they get its price in coins instead. */
-  | { readonly kind: 'item'; readonly itemId: ShopItemId }
+  /** A look, sticker pack or piece of wardrobe. If the player already owns it, they get its price in coins instead. */
+  | { readonly kind: 'item'; readonly itemId: string }
   | { readonly kind: 'helper'; readonly itemId: 'h-shield' | 'h-stats' };
 
 export type PassTier = {
@@ -33,20 +34,20 @@ export type PassTier = {
 };
 
 const coins = (amount: number): PassReward => ({ kind: 'coins', coins: amount });
-const item = (itemId: ShopItemId): PassReward => ({ kind: 'item', itemId });
+const item = (itemId: string): PassReward => ({ kind: 'item', itemId });
 const helper = (itemId: 'h-shield' | 'h-stats'): PassReward => ({ kind: 'helper', itemId });
 
 export const PASS_TIERS: readonly PassTier[] = [
-  { tier: 1, free: coins(30), pro: coins(100) },
-  { tier: 2, free: helper('h-stats'), pro: item('st-match') },
-  { tier: 3, free: coins(50), pro: helper('h-shield') },
-  { tier: 4, free: helper('h-shield'), pro: coins(150) },
-  { tier: 5, free: coins(80), pro: item('nc-yel') },
-  { tier: 6, free: helper('h-stats'), pro: helper('h-shield') },
-  { tier: 7, free: coins(100), pro: coins(200) },
+  { tier: 1, free: coins(60), pro: coins(200) },
+  { tier: 2, free: helper('h-stats'), pro: item('st-terrace') },
+  { tier: 3, free: item('ex-wristband'), pro: helper('h-shield') },
+  { tier: 4, free: helper('h-shield'), pro: coins(300) },
+  { tier: 5, free: coins(120), pro: item('nc-yel') },
+  { tier: 6, free: item('bg-stadium'), pro: item('ex-glasses') },
+  { tier: 7, free: coins(150), pro: coins(400) },
   { tier: 8, free: helper('h-shield'), pro: item('th-night') },
-  { tier: 9, free: coins(120), pro: coins(250) },
-  { tier: 10, free: item('fr-chalk'), pro: item('fr-gold') },
+  { tier: 9, free: item('ex-cap'), pro: item('ex-scarf') },
+  { tier: 10, free: item('fr-chalk'), pro: item('ex-crown') },
 ];
 
 export const PASS_MAX_TIER = PASS_TIERS.length;
@@ -132,7 +133,8 @@ export const passRewardAt = (track: PassTrack, tier: number): PassReward | undef
 export const passRewardLabel = (reward: PassReward): string =>
   reward.kind === 'coins'
     ? `${reward.coins} coins`
-    : (shopItemById(reward.itemId)?.name ?? reward.itemId);
+    : (shopItemById(reward.itemId)?.name ?? wearPieceById(reward.itemId)?.name ?? reward.itemId);
 
 /** Coins paid in place of an item reward the player already owns. */
-export const passItemRefund = (itemId: string): number => shopItemById(itemId)?.price ?? 0;
+export const passItemRefund = (itemId: string): number =>
+  shopItemById(itemId)?.price ?? wearPieceById(itemId)?.price ?? 0;

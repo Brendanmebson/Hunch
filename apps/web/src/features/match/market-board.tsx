@@ -83,7 +83,7 @@ export const MarketBoard = ({
           >
             {category}
           </h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-3.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-3.5">
             {cards
               .filter((card) => card.category === category)
               .map((card) => (

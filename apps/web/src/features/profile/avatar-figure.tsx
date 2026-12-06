@@ -1,6 +1,6 @@
 'use client';
 
-import { HAIR_COLOURS, SKIN_TONES, type Outfit } from '@hunch/scoring';
+import { extraById, HAIR_COLOURS, SKIN_TONES, type ExtraZone, type Outfit } from '@hunch/scoring';
 import { useId, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
@@ -48,7 +48,18 @@ type TopStyle = {
   readonly trim: string;
   readonly longSleeves: boolean;
   readonly collar: 'v' | 'crew' | 'high';
-  readonly pattern: 'none' | 'stripes' | 'ankara' | 'quilt' | 'bib' | 'sheen' | 'keeper';
+  readonly pattern:
+    | 'none'
+    | 'stripes'
+    | 'ankara'
+    | 'quilt'
+    | 'bib'
+    | 'sheen'
+    | 'keeper'
+    | 'hoops'
+    | 'denim'
+    | 'flame'
+    | 'diamond';
   readonly isKit: boolean;
 };
 
@@ -111,6 +122,42 @@ const topStyle = (id: string, club: string): TopStyle => {
         pattern: 'sheen',
         isKit: true,
       };
+    case 'top-hoops':
+      return {
+        base: '#f7f7f2',
+        trim: club,
+        longSleeves: false,
+        collar: 'crew',
+        pattern: 'hoops',
+        isKit: false,
+      };
+    case 'top-denim':
+      return {
+        base: '#3f6e9a',
+        trim: '#2a4d73',
+        longSleeves: true,
+        collar: 'crew',
+        pattern: 'denim',
+        isKit: false,
+      };
+    case 'top-flame':
+      return {
+        base: '#1c1c1e',
+        trim: '#ff6a00',
+        longSleeves: false,
+        collar: 'v',
+        pattern: 'flame',
+        isKit: false,
+      };
+    case 'top-diamond':
+      return {
+        base: '#e8f4ff',
+        trim: '#60a5fa',
+        longSleeves: false,
+        collar: 'v',
+        pattern: 'diamond',
+        isKit: false,
+      };
     default:
       return { base: club, trim: clubTrim, longSleeves: false, collar: 'v', pattern: 'none', isKit: true };
   }
@@ -124,6 +171,10 @@ const BOOTS: Readonly<Record<string, BootStyle>> = {
   'boot-neon': { base: '#c6f432', sole: '#5b7310', flash: '#ff3d8b' },
   'boot-gold': { base: '#e0b100', sole: '#7a5c00', flash: '#fff3b0' },
   'boot-slides': { base: '#1b1b1b', sole: '#1b1b1b', flash: '#ffffff' },
+  'boot-red': { base: '#d62828', sole: '#1b1b1b', flash: '#ffffff' },
+  'boot-blaze': { base: '#ff6a00', sole: '#7a3300', flash: '#ffe066' },
+  'boot-studs': { base: '#4a4a4a', sole: '#1b1b1b', flash: '#ffd23f' },
+  'boot-diamond': { base: '#dbeafe', sole: '#93c5fd', flash: '#3b82f6' },
 };
 
 /** Where the top of each hairstyle sits, so hats and the crown rest on it. */
@@ -135,6 +186,10 @@ const HAIR_TOP: Readonly<Record<string, number>> = {
   'hs-braids': 26,
   'hs-bun': 12,
   'hs-bald': 28,
+  'hs-waves': 20,
+  'hs-twists': 22,
+  'hs-curly': 15,
+  'hs-mohawk': 8,
 };
 
 const TORSO =
@@ -198,6 +253,36 @@ const Backdrop = ({ id, uid }: { readonly id: string; readonly uid: string }) =>
           <path d="M0 176 H160" stroke="#ffffff" strokeOpacity="0.5" strokeWidth="1.5" />
         </>
       );
+    case 'bg-stadium':
+      return (
+        <>
+          <rect width="160" height="200" fill="#1d2b4f" />
+          <rect y="0" width="160" height="70" fill="#27396a" />
+          <path d="M0 66 H160 V84 H0 Z" fill="#4b5563" />
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((index) => (
+            <rect key={index} x={index * 22} y="60" width="18" height="6" fill="#ffd23f" opacity="0.25" />
+          ))}
+          <rect y="84" width="160" height="116" fill="#167a45" />
+          <path d="M0 110 H160 M0 140 H160" stroke="#ffffff" strokeOpacity="0.2" strokeWidth="2" />
+          {[16, 40, 120, 144].map((x) => (
+            <circle key={x} cx={x} cy="18" r="2.6" fill="#fffbe0" />
+          ))}
+        </>
+      );
+    case 'bg-neon':
+      return (
+        <>
+          <rect width="160" height="200" fill="#12051f" />
+          {[30, 60, 90, 120, 150].map((x) => (
+            <path key={x} d={`M${x} 0 V200`} stroke="#ff3dcb" strokeOpacity="0.25" strokeWidth="1.5" />
+          ))}
+          {[40, 80, 120, 160].map((y) => (
+            <path key={y} d={`M0 ${y} H160`} stroke="#33e1ff" strokeOpacity="0.2" strokeWidth="1.5" />
+          ))}
+          <path d="M-10 150 L170 90" stroke="#33e1ff" strokeWidth="3" strokeOpacity="0.8" />
+          <path d="M-10 170 L170 110" stroke="#ff3dcb" strokeWidth="3" strokeOpacity="0.8" />
+        </>
+      );
     case 'bg-confetti':
       return (
         <>
@@ -234,6 +319,15 @@ const Backdrop = ({ id, uid }: { readonly id: string; readonly uid: string }) =>
 
 const HairBack = ({ style, colour }: { readonly style: string; readonly colour: string }) => {
   if (style === 'hs-afro') return <circle cx="80" cy="40" r="28" fill={colour} />;
+  if (style === 'hs-twists') {
+    return (
+      <g fill={colour}>
+        {[54, 100].map((x) => (
+          <rect key={x} x={x} y="36" width="7" height="40" rx="3.5" />
+        ))}
+      </g>
+    );
+  }
   if (style === 'hs-locs') {
     return (
       <g fill={colour}>
@@ -309,6 +403,51 @@ const HairFront = ({ style, colour }: { readonly style: string; readonly colour:
           <rect x="74" y="26" width="12" height="3" rx="1.5" fill={shade(colour, 0.3)} />
         </>
       );
+    case 'hs-mohawk':
+      return <path d="M71 44 Q69 16 80 9 Q91 16 89 44 L86 36 Q80 30 74 36 Z" fill={colour} />;
+    case 'hs-twists':
+      return (
+        <>
+          <path
+            d="M58.5 46 Q57 27 80 26 Q103 27 101.5 46 Q100 36 92 34 Q80 31 68 34 Q60 36 58.5 46Z"
+            fill={colour}
+          />
+          {[64, 72, 80, 88, 96].map((x) => (
+            <circle
+              key={x}
+              cx={x}
+              cy={x % 16 === 0 ? 28 : 26}
+              r="3.2"
+              fill={colour}
+              stroke={shade(colour, -0.3)}
+              strokeWidth="0.8"
+            />
+          ))}
+        </>
+      );
+    case 'hs-curly':
+      return (
+        <>
+          {[
+            [63, 40],
+            [67, 29],
+            [76, 24],
+            [86, 24],
+            [95, 29],
+            [99, 40],
+          ].map(([x, y]) => (
+            <circle key={`${x}-${y}`} cx={x} cy={y} r="6.2" fill={colour} />
+          ))}
+          <path d="M60 46 Q68 34 80 34 Q92 34 100 46 Z" fill={colour} />
+        </>
+      );
+    case 'hs-waves':
+      return (
+        <path
+          d="M57 48 Q56 24 80 22 Q104 24 103 48 Q99 40 95 44 Q91 36 86 42 Q80 34 74 42 Q69 36 65 44 Q61 40 57 48Z"
+          fill={colour}
+        />
+      );
     default:
       return <ellipse cx="72" cy="34" rx="6" ry="2.4" fill="#ffffff" opacity="0.18" />;
   }
@@ -377,6 +516,44 @@ const TorsoPattern = ({ top }: { readonly top: TopStyle }) => {
       );
     case 'sheen':
       return <path d="M54 120 L86 78 L98 78 L58 132 Z" fill="#ffffff" opacity="0.22" />;
+    case 'hoops':
+      return (
+        <g fill={top.trim}>
+          {[84, 98, 112, 126].map((y) => (
+            <rect key={y} x="50" y={y} width="60" height="6" />
+          ))}
+        </g>
+      );
+    case 'denim':
+      return (
+        <g fill="none" stroke={top.trim} strokeWidth="1.4" strokeDasharray="2.4 1.6">
+          <path d="M72 82 V140" />
+          <path d="M88 82 V140" />
+          <rect x="62" y="102" width="12" height="11" rx="1" />
+          <rect x="86" y="102" width="12" height="11" rx="1" />
+        </g>
+      );
+    case 'flame':
+      return (
+        <g fill={top.trim}>
+          {[56, 64, 72, 80, 88, 96, 104].map((x, index) => (
+            <path key={x} d={`M${x} 146 L${x + 4} ${index % 2 ? 126 : 132} L${x + 8} 146 Z`} />
+          ))}
+        </g>
+      );
+    case 'diamond':
+      return (
+        <g fill={top.trim} opacity="0.8">
+          {[88, 100, 112, 124].flatMap((y, row) =>
+            [60, 75, 90].map((x) => (
+              <path
+                key={`${x}-${y}`}
+                d={`M${x + (row % 2) * 6} ${y - 5} L${x + 5 + (row % 2) * 6} ${y} L${x + (row % 2) * 6} ${y + 5} L${x - 5 + (row % 2) * 6} ${y} Z`}
+              />
+            )),
+          )}
+        </g>
+      );
     case 'keeper':
       return (
         <g fill="#1b1b1b" opacity="0.18">
@@ -434,7 +611,7 @@ const Legs = ({
   readonly skin: string;
   readonly socks: string;
 }) => {
-  const longBottoms = outfit.bottom === 'bot-joggers' || outfit.bottom === 'bot-track';
+  const longBottoms = LONG_BOTTOMS[outfit.bottom] !== undefined;
   const showSocks = !longBottoms || outfit.boots === 'boot-slides';
   return (
     <>
@@ -488,46 +665,72 @@ const Boots = ({ id, socks }: { readonly id: string; readonly socks: string }) =
   );
 };
 
+/** Trousers that reach the ankle, with their colour. */
+const LONG_BOTTOMS: Readonly<Record<string, string>> = {
+  'bot-joggers': '#6b7280',
+  'bot-track': '#14213d',
+  'bot-tailored': '#2b2b2b',
+};
+
+/** Shorts, with their colour. The club's shorts take the club's colour instead. */
+const SHORT_BOTTOMS: Readonly<Record<string, string>> = {
+  'bot-cargo': '#b08d57',
+  'bot-denim': '#3f6e9a',
+  'bot-gold': '#e0b100',
+};
+
 const Bottoms = ({ id, club }: { readonly id: string; readonly club: string }) => {
-  if (id === 'bot-joggers' || id === 'bot-track') {
-    const base = id === 'bot-track' ? '#14213d' : '#6b7280';
+  const long = LONG_BOTTOMS[id];
+  if (long) {
     return (
       <>
         <path
           d="M57 136 L103 136 L104 188 Q104 190 102 190 L84 190 L80 152 L76 190 L58 190 Q56 190 56 188 Z"
-          fill={base}
+          fill={long}
         />
         {id === 'bot-track' ? (
           <path d="M58 140 L57.5 187 M102 140 L102.5 187" stroke="#ffffff" strokeWidth="2" />
-        ) : (
+        ) : null}
+        {id === 'bot-tailored' ? (
+          <path d="M68 140 L67.5 188 M92 140 L92.5 188" stroke="#4a4a4a" strokeWidth="1.4" />
+        ) : null}
+        {id === 'bot-joggers' ? (
           <>
-            <rect x="56" y="183" width="20" height="7" rx="2" fill={shade(base, -0.2)} />
-            <rect x="84" y="183" width="20" height="7" rx="2" fill={shade(base, -0.2)} />
+            <rect x="56" y="183" width="20" height="7" rx="2" fill={shade(long, -0.2)} />
+            <rect x="84" y="183" width="20" height="7" rx="2" fill={shade(long, -0.2)} />
           </>
-        )}
+        ) : null}
       </>
     );
   }
-  const isCargo = id === 'bot-cargo';
-  const base = isCargo ? '#b08d57' : isLight(club) ? '#1f2a44' : '#ffffff';
+  const base = SHORT_BOTTOMS[id] ?? (isLight(club) ? '#1f2a44' : '#ffffff');
   return (
     <>
       <path
         d="M57 136 L103 136 L105 166 Q105 168 103 168 L83 168 L80 150 L77 168 L57 168 Q55 168 55 166 Z"
         fill={base}
       />
-      {isCargo ? (
+      {id === 'bot-cargo' ? (
         <g fill={shade(base, -0.18)}>
           <rect x="56.5" y="150" width="9" height="10" rx="1.5" />
           <rect x="94.5" y="150" width="9" height="10" rx="1.5" />
         </g>
-      ) : (
+      ) : null}
+      {id === 'bot-denim' ? (
+        <path d="M62 142 V162 M98 142 V162" stroke="#2a4d73" strokeWidth="1.2" strokeDasharray="2 1.6" />
+      ) : null}
+      {SHORT_BOTTOMS[id] ? null : (
         <path d="M56.5 140 L55.6 166 M103.5 140 L104.4 166" stroke={club} strokeWidth="2.4" />
       )}
     </>
   );
 };
 
+/** The accessory in each zone, or an empty string. Only one accessory can be worn per zone. */
+const wornIn = (extras: readonly string[], zone: ExtraZone): string =>
+  extras.find((id) => extraById(id)?.zone === zone) ?? '';
+
+/** Headwear: a headband, a cap, a bucket hat or a crown. Sits on the hair. */
 const HeadExtra = ({
   id,
   hairTop,
@@ -545,22 +748,19 @@ const HeadExtra = ({
           <rect x="57" y="38" width="46" height="2" fill={club} />
         </>
       );
-    case 'ex-shades':
+    case 'ex-cap': {
+      const brow = Math.max(hairTop + 12, 26);
       return (
         <g>
-          <path d="M57.5 50 L63 50 M97 50 L102.5 50" stroke="#111111" strokeWidth="1.6" />
-          <rect x="62.5" y="46.5" width="15" height="9.5" rx="4" fill="#111111" />
-          <rect x="82.5" y="46.5" width="15" height="9.5" rx="4" fill="#111111" />
-          <rect x="77" y="49" width="6" height="2" fill="#111111" />
           <path
-            d="M65 49.5 L69 49.5 M85 49.5 L89 49.5"
-            stroke="#ffffff"
-            strokeOpacity="0.55"
-            strokeWidth="1.4"
-            strokeLinecap="round"
+            d={`M58 ${brow} Q58 ${brow - 17} 80 ${brow - 17} Q102 ${brow - 17} 102 ${brow} Z`}
+            fill="#1f2a44"
           />
+          <rect x="58" y={brow - 3} width="44" height="3" fill={club} />
+          <path d={`M54 ${brow} Q80 ${brow + 9} 106 ${brow} Q80 ${brow + 4} 54 ${brow} Z`} fill="#16203a" />
         </g>
       );
+    }
     case 'ex-bucket': {
       const brim = Math.max(hairTop + 16, 30);
       return (
@@ -596,6 +796,98 @@ const HeadExtra = ({
   }
 };
 
+/** Face: sunglasses or glasses, over the eyes. */
+const FaceExtra = ({ id }: { readonly id: string }) => {
+  switch (id) {
+    case 'ex-shades':
+      return (
+        <g>
+          <path d="M57.5 50 L63 50 M97 50 L102.5 50" stroke="#111111" strokeWidth="1.6" />
+          <rect x="62.5" y="46.5" width="15" height="9.5" rx="4" fill="#111111" />
+          <rect x="82.5" y="46.5" width="15" height="9.5" rx="4" fill="#111111" />
+          <rect x="77" y="49" width="6" height="2" fill="#111111" />
+          <path
+            d="M65 49.5 L69 49.5 M85 49.5 L89 49.5"
+            stroke="#ffffff"
+            strokeOpacity="0.55"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </g>
+      );
+    case 'ex-glasses':
+      return (
+        <g fill="none" stroke="#2b2b2b" strokeWidth="1.6">
+          <circle cx="71" cy="52" r="5.4" fill="#ffffff" fillOpacity="0.14" />
+          <circle cx="89" cy="52" r="5.4" fill="#ffffff" fillOpacity="0.14" />
+          <path d="M76.4 51.5 Q80 49.6 83.6 51.5" />
+          <path d="M65.6 51.5 L58 49.5 M94.4 51.5 L102 49.5" />
+        </g>
+      );
+    default:
+      return null;
+  }
+};
+
+/** Neck: a gold chain or a club scarf, over the top of the shirt. */
+const NeckExtra = ({ id, club }: { readonly id: string; readonly club: string }) => {
+  switch (id) {
+    case 'ex-chain':
+      return (
+        <g>
+          <path
+            d="M69 81 Q80 101 91 81"
+            stroke="#e0b100"
+            strokeWidth="2.4"
+            strokeDasharray="2.6 1.2"
+            fill="none"
+          />
+          <circle cx="80" cy="93" r="3.4" fill="#ffd23f" stroke="#b38f00" strokeWidth="1" />
+        </g>
+      );
+    case 'ex-scarf':
+      return (
+        <g>
+          <path d="M64 78 Q80 92 96 78 L98 87 Q80 99 62 87 Z" fill={club} />
+          <path d="M86 88 L95 88 L97 111 L88 113 Z" fill={club} />
+          <path d="M88 96 L95 96" stroke="#ffffff" strokeOpacity="0.5" strokeWidth="1.2" />
+        </g>
+      );
+    default:
+      return null;
+  }
+};
+
+/** Left arm: the captain's armband. */
+const ArmBandPiece = () => (
+  <g>
+    <rect x="44" y="93" width="14" height="6.5" rx="1" fill="#ffd23f" />
+    <text x="51" y="98.6" textAnchor="middle" fontSize="5.6" fontWeight="800" fill="#1c1600">
+      C
+    </text>
+  </g>
+);
+
+/** Left wrist: a sweatband. */
+const SweatbandPiece = ({ club }: { readonly club: string }) => (
+  <rect x="44" y="124" width="14" height="4.5" rx="1.5" fill="#ffffff" stroke={club} strokeWidth="1" />
+);
+
+/** Right wrist: a match watch. */
+const WatchPiece = () => (
+  <g>
+    <rect x="103" y="123.5" width="12" height="5.5" rx="1.5" fill="#1b1b1b" />
+    <circle cx="109" cy="126.25" r="3.4" fill="#0b0b0b" stroke="#c0c6cf" strokeWidth="1" />
+    <path
+      d="M109 124.6 V126.4 L110.3 127"
+      stroke="#8ef0ff"
+      strokeWidth="0.7"
+      fill="none"
+      strokeLinecap="round"
+    />
+  </g>
+);
+
 // Figure ----------------------------------------------------------------------------
 
 type AvatarFigureProps = {
@@ -618,6 +910,11 @@ export const AvatarFigure = ({ outfit, clubColour, crop = 'full', label, classNa
   const hand = outfit.top === 'top-keeper' ? '#f6f6f6' : skin;
   const hairTop = HAIR_TOP[outfit.hair] ?? 26;
   const brow = outfit.hair === 'hs-bald' ? shade(skin, -0.55) : shade(hair, -0.1);
+  const head = wornIn(outfit.extras, 'head');
+  const face = wornIn(outfit.extras, 'face');
+  const neck = wornIn(outfit.extras, 'neck');
+  const arm = wornIn(outfit.extras, 'arm');
+  const wrist = wornIn(outfit.extras, 'wrist');
 
   return (
     <svg
@@ -641,16 +938,12 @@ export const AvatarFigure = ({ outfit, clubColour, crop = 'full', label, classNa
 
       <rect x="73" y="66" width="14" height="18" rx="4" fill={skinShade} />
       <Arm side="left" top={top} skin={skin} hand={hand}>
-        {outfit.extra === 'ex-armband' ? (
-          <g>
-            <rect x="44" y="93" width="14" height="6.5" rx="1" fill="#ffd23f" />
-            <text x="51" y="98.6" textAnchor="middle" fontSize="5.6" fontWeight="800" fill="#1c1600">
-              C
-            </text>
-          </g>
-        ) : null}
+        {arm === 'ex-armband' ? <ArmBandPiece /> : null}
+        {wrist === 'ex-wristband' ? <SweatbandPiece club={clubColour} /> : null}
       </Arm>
-      <Arm side="right" top={top} skin={skin} hand={hand} />
+      <Arm side="right" top={top} skin={skin} hand={hand}>
+        {wrist === 'ex-watch' ? <WatchPiece /> : null}
+      </Arm>
 
       <path d={TORSO} fill={top.base} />
       <g clipPath={`url(#${uid}-torso)`}>
@@ -676,25 +969,15 @@ export const AvatarFigure = ({ outfit, clubColour, crop = 'full', label, classNa
       ) : null}
       {top.collar === 'high' ? <rect x="69" y="72" width="22" height="11" rx="5" fill={top.base} /> : null}
       {top.isKit ? <circle cx="91.5" cy="96" r="3.6" fill={top.trim} opacity="0.92" /> : null}
-      {outfit.extra === 'ex-chain' ? (
-        <g>
-          <path
-            d="M69 81 Q80 101 91 81"
-            stroke="#e0b100"
-            strokeWidth="2.4"
-            strokeDasharray="2.6 1.2"
-            fill="none"
-          />
-          <circle cx="80" cy="93" r="3.4" fill="#ffd23f" stroke="#b38f00" strokeWidth="1" />
-        </g>
-      ) : null}
+      <NeckExtra id={neck} club={clubColour} />
 
       <circle cx="57.5" cy="53" r="5" fill={skin} />
       <circle cx="102.5" cy="53" r="5" fill={skin} />
       <rect x="58" y="28" width="44" height="48" rx="21" fill={skin} />
       <Face skinShade={skinShade} brow={brow} />
+      <FaceExtra id={face} />
       <HairFront style={outfit.hair} colour={hair} />
-      <HeadExtra id={outfit.extra} hairTop={hairTop} club={clubColour} />
+      <HeadExtra id={head} hairTop={hairTop} club={clubColour} />
     </svg>
   );
 };

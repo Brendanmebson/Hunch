@@ -39,49 +39,52 @@ export const MarketCard = memo(({ fixture, card, saved, isLocked, outcome, group
 
   return (
     <section className="rounded-lg border border-line bg-surface p-3.5" aria-label={card.title}>
-      <h3 className="mb-2.5 flex justify-between gap-2 font-display text-title font-bold">
-        <span className="min-w-0 break-words">{card.title}</span>
-        {pickedCount ? (
-          <small className="shrink-0 font-sans text-caption font-medium text-mute">
-            {pickedCount} picked
-          </small>
-        ) : null}
-      </h3>
-      {note ? <p className="mb-2 text-caption text-mute">{note}</p> : null}
-
-      {isLadder ? (
-        <div className="grid gap-1.5">
-          {card.markets.map((market) => (
-            <div
-              key={market.key}
-              className={
-                market.line === undefined ? '' : 'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2'
-              }
-            >
-              {market.line === undefined ? null : (
-                <span className="min-w-12 text-small font-semibold whitespace-nowrap tabular-nums">
-                  {market.line}
-                </span>
-              )}
-              <MarketOptions
-                fixture={fixture}
-                market={market}
-                saved={saved}
-                isLocked={isLocked}
-                outcome={outcome}
-              />
-            </div>
-          ))}
+      {/* Title on the left, options on the right: the options take the rest of the card. */}
+      <div className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] items-start gap-3">
+        <div className="min-w-0">
+          <h3 className="font-display text-title font-bold break-words">{card.title}</h3>
+          {note ? <p className="mt-1 text-caption text-mute">{note}</p> : null}
+          {pickedCount ? (
+            <small className="mt-1 block text-caption font-medium text-mute">{pickedCount} picked</small>
+          ) : null}
         </div>
-      ) : (
-        <MarketOptions
-          fixture={fixture}
-          market={card.markets[0]}
-          saved={saved}
-          isLocked={isLocked}
-          outcome={outcome}
-        />
-      )}
+
+        <div className="min-w-0">
+          {isLadder ? (
+            <div className="grid gap-1.5">
+              {card.markets.map((market) => (
+                <div
+                  key={market.key}
+                  className={
+                    market.line === undefined ? '' : 'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2'
+                  }
+                >
+                  {market.line === undefined ? null : (
+                    <span className="min-w-12 text-small font-semibold whitespace-nowrap tabular-nums">
+                      {market.line}
+                    </span>
+                  )}
+                  <MarketOptions
+                    fixture={fixture}
+                    market={market}
+                    saved={saved}
+                    isLocked={isLocked}
+                    outcome={outcome}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <MarketOptions
+              fixture={fixture}
+              market={card.markets[0]}
+              saved={saved}
+              isLocked={isLocked}
+              outcome={outcome}
+            />
+          )}
+        </div>
+      </div>
 
       {groupCalls?.length ? (
         <p className="mt-2.5 border-t border-dashed border-line pt-2 text-caption text-mute">

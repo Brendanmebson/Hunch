@@ -67,6 +67,7 @@ export const createSeedShop = ({
       groupProGroupId: state.groupProGroupId,
       statsPacks: state.statsPacks,
       streakShields: state.streakShields,
+      doubleCheckIns: state.doubleCheckIns,
       deepStatsFixtureIds: state.deepStatsFixtureIds,
       ownedItemIds: state.ownedItemIds,
       equipped: state.equipped,
@@ -92,13 +93,15 @@ export const createSeedShop = ({
   const rewards = (): Rewards => {
     const state = readState();
     const settledMatches = settledMatchesOf(state);
+    const checkedInToday = state.lastCheckInDate === today();
     const rows = rewardRows({
-      checkedInToday: state.lastCheckInDate === today(),
+      checkedInToday,
       streakDays: state.streakDays,
       claimedIds: state.claimedRewardIds,
       settledMatches,
+      doubleCheckIn: state.doubleCheckIns > 0,
     });
-    return { rows, streakDays: state.streakDays };
+    return { rows, streakDays: state.streakDays, checkedInToday };
   };
 
   const checkIn = (state: SeedPlayerState): SeedPlayerState => {
@@ -108,12 +111,14 @@ export const createSeedShop = ({
       daysSinceLastCheckIn: state.lastCheckInDate ? daysBetween(state.lastCheckInDate, date) : null,
       shields: state.streakShields,
     });
+    const doubled = state.doubleCheckIns > 0;
     return {
-      ...withLedger(state, COIN_REWARDS.dailyCheckIn),
+      ...withLedger(state, doubled ? COIN_REWARDS.dailyCheckIn * 2 : COIN_REWARDS.dailyCheckIn),
       streakDays,
       lastCheckInDate: date,
       checkIns: state.checkIns + 1,
       streakShields: usedShield ? state.streakShields - 1 : state.streakShields,
+      doubleCheckIns: doubled ? state.doubleCheckIns - 1 : state.doubleCheckIns,
     };
   };
 
@@ -204,6 +209,7 @@ export const createSeedShop = ({
           ...withLedger(current, -item.price),
           statsPacks: item.id === 'h-stats' ? current.statsPacks + 1 : current.statsPacks,
           streakShields: item.id === 'h-shield' ? current.streakShields + 1 : current.streakShields,
+          doubleCheckIns: item.id === 'h-double' ? current.doubleCheckIns + 1 : current.doubleCheckIns,
         }));
         return;
       case 'look':

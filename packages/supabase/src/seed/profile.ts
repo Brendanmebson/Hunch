@@ -2,8 +2,8 @@ import {
   clubByName,
   outfitProblem,
   parseOutfit,
+  pricedPieceById,
   STARTING_COINS,
-  wearPieceById,
   type Outfit,
 } from '@hunch/scoring';
 import { InsufficientCoinsError, NotOwnedError, ShopRuleError, type PlayerProfile } from '../data-source';
@@ -44,7 +44,7 @@ export const createSeedProfile = ({ readState, writeState }: ProfileDeps) => {
   };
 
   const buyWear = async (pieceId: string): Promise<void> => {
-    const piece = wearPieceById(pieceId);
+    const piece = pricedPieceById(pieceId);
     if (!piece || piece.price === 0) throw new ShopRuleError('That piece isn’t for sale');
     writeState((state) => {
       if (state.ownedItemIds.includes(piece.id)) throw new ShopRuleError('You already own that');

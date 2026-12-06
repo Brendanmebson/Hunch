@@ -31,8 +31,9 @@ export const COIN_PACK_TAGS: Readonly<Record<string, string>> = {
 /** Any coin pack Hunch sells, the starter pack included. */
 export const coinPackById = (
   packId: string,
-): { readonly id: string; readonly coins: number; readonly priceNaira: number; readonly itemId?: string } | undefined =>
-  packId === STARTER_PACK.id ? STARTER_PACK : COIN_PACKS.find((pack) => pack.id === packId);
+):
+  | { readonly id: string; readonly coins: number; readonly priceNaira: number; readonly itemId?: string }
+  | undefined => (packId === STARTER_PACK.id ? STARTER_PACK : COIN_PACKS.find((pack) => pack.id === packId));
 
 export const PLANS = {
   pro: {
@@ -61,8 +62,14 @@ export const PLANS = {
 
 export type BadgeInput = {
   readonly matchesPicked: number;
+  /** Consecutive daily check-ins. */
   readonly streakDays: number;
   readonly itemsOwned: number;
+  /** The longest run of right picks so far. */
+  readonly bestRun?: number;
+  /** The season pass tier reached. */
+  readonly passTier?: number;
+  readonly isPro?: boolean;
 };
 
 export type Badge = {
@@ -124,6 +131,48 @@ const BADGE_RULES = [
     target: 15,
     measure: (input: BadgeInput) => input.itemsOwned,
   },
+  {
+    id: 'hot-hand',
+    title: 'Hot hand',
+    goal: 'Get 5 right picks in a row',
+    target: 5,
+    measure: (input: BadgeInput) => input.bestRun ?? 0,
+  },
+  {
+    id: 'unbeaten',
+    title: 'Unbeaten',
+    goal: 'Get 10 right picks in a row',
+    target: 10,
+    measure: (input: BadgeInput) => input.bestRun ?? 0,
+  },
+  {
+    id: 'streak-legend',
+    title: 'Streak legend',
+    goal: 'Reach a 30-day check-in streak',
+    target: 30,
+    measure: (input: BadgeInput) => input.streakDays,
+  },
+  {
+    id: 'halfway',
+    title: 'Halfway there',
+    goal: 'Reach tier 5 on the season pass',
+    target: 5,
+    measure: (input: BadgeInput) => input.passTier ?? 0,
+  },
+  {
+    id: 'pass-champion',
+    title: 'Pass champion',
+    goal: 'Reach the top of the season pass',
+    target: 10,
+    measure: (input: BadgeInput) => input.passTier ?? 0,
+  },
+  {
+    id: 'pro-member',
+    title: 'Pro member',
+    goal: 'Start Hunch Pro',
+    target: 1,
+    measure: (input: BadgeInput) => (input.isPro ? 1 : 0),
+  },
 ] as const;
 
 export const badgesFor = (input: BadgeInput): Badge[] =>
@@ -155,6 +204,8 @@ export type RewardRow = {
 export type RewardInput = {
   readonly checkedInToday: boolean;
   readonly streakDays: number;
+  /** A Double check-in helper is in the player's pack: the next check-in pays twice. */
+  readonly doubleCheckIn?: boolean;
   readonly claimedIds: readonly string[];
   /** Finished matches the player picked on, with how many picks came in. */
   readonly settledMatches: readonly {
@@ -176,12 +227,15 @@ export const rewardRows = ({
   streakDays,
   claimedIds,
   settledMatches,
+  doubleCheckIn = false,
 }: RewardInput): RewardRow[] => [
   {
     id: 'check-in',
     title: 'Daily check-in',
-    detail: `Streak: ${streakDays} ${streakDays === 1 ? 'day' : 'days'}`,
-    coins: COIN_REWARDS.dailyCheckIn,
+    detail: doubleCheckIn
+      ? `Doubled by a Double check-in · Streak: ${streakDays} ${streakDays === 1 ? 'day' : 'days'}`
+      : `Streak: ${streakDays} ${streakDays === 1 ? 'day' : 'days'}`,
+    coins: doubleCheckIn ? COIN_REWARDS.dailyCheckIn * 2 : COIN_REWARDS.dailyCheckIn,
     status: checkedInToday ? 'not_yet' : 'available',
     note: checkedInToday ? 'Back tomorrow' : null,
   },

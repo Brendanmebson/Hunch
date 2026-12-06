@@ -2,7 +2,9 @@ import type { LookSlot, ShopCategory } from '@hunch/types';
 
 /**
  * Everything coins can buy. Shared by the web shop, the mobile app and the
- * server, which checks prices again before taking coins.
+ * server, which checks prices again before taking coins. The server keeps its own
+ * copy of these prices in supabase/migrations/20261205000000_economy_and_wardrobe.sql;
+ * change both together.
  */
 type ShopItemBase = {
   readonly id: string;
@@ -30,7 +32,7 @@ export const SHOP_ITEMS = [
     slot: 'frame',
     name: 'Gold frame',
     description: 'A gold ring around your avatar',
-    price: 300,
+    price: 600,
     value: '#e0b100',
   },
   {
@@ -39,8 +41,26 @@ export const SHOP_ITEMS = [
     slot: 'frame',
     name: 'Chalk line frame',
     description: 'A white pitch-line ring',
-    price: 150,
+    price: 300,
     value: '#f3fbf5',
+  },
+  {
+    id: 'fr-silver',
+    category: 'look',
+    slot: 'frame',
+    name: 'Silver frame',
+    description: 'A polished silver ring around your avatar',
+    price: 380,
+    value: '#c0c6cf',
+  },
+  {
+    id: 'fr-neon',
+    category: 'look',
+    slot: 'frame',
+    name: 'Neon frame',
+    description: 'A glowing green ring, like a floodlit pitch',
+    price: 500,
+    value: '#39ff88',
   },
   {
     id: 'nc-yel',
@@ -48,7 +68,7 @@ export const SHOP_ITEMS = [
     slot: 'name',
     name: 'Floodlight name',
     description: 'Your name in gold in chat and tables',
-    price: 120,
+    price: 240,
     value: '#806200',
     onDark: '#ffd23f',
   },
@@ -58,9 +78,29 @@ export const SHOP_ITEMS = [
     slot: 'name',
     name: 'Derby red name',
     description: 'Your name in red in chat and tables',
-    price: 120,
+    price: 240,
     value: '#b8282b',
     onDark: '#ffc2c2',
+  },
+  {
+    id: 'nc-green',
+    category: 'look',
+    slot: 'name',
+    name: 'Pitch green name',
+    description: 'Your name in pitch green in chat and tables',
+    price: 280,
+    value: '#1f7a4a',
+    onDark: '#7ee3a5',
+  },
+  {
+    id: 'nc-blue',
+    category: 'look',
+    slot: 'name',
+    name: 'Sky blue name',
+    description: 'Your name in sky blue in chat and tables',
+    price: 280,
+    value: '#1d4ed8',
+    onDark: '#8ab4ff',
   },
   {
     id: 'cr-retro',
@@ -68,7 +108,7 @@ export const SHOP_ITEMS = [
     slot: 'crest',
     name: 'Retro crests',
     description: 'Striped club crests everywhere in the app',
-    price: 200,
+    price: 400,
     value: 'retro',
   },
   {
@@ -77,7 +117,7 @@ export const SHOP_ITEMS = [
     slot: 'theme',
     name: 'Night match slip',
     description: 'Midnight blue Hunch Slip',
-    price: 180,
+    price: 360,
     value: '#0b1a44',
   },
   {
@@ -86,15 +126,33 @@ export const SHOP_ITEMS = [
     slot: 'theme',
     name: 'Derby day slip',
     description: 'Deep red Hunch Slip',
-    price: 180,
+    price: 360,
     value: '#7a1218',
+  },
+  {
+    id: 'th-pitch',
+    category: 'look',
+    slot: 'theme',
+    name: 'Pitch slip',
+    description: 'Deep pitch-green Hunch Slip',
+    price: 320,
+    value: '#0f3d24',
+  },
+  {
+    id: 'th-sunset',
+    category: 'look',
+    slot: 'theme',
+    name: 'Sunset slip',
+    description: 'Burnt orange Hunch Slip',
+    price: 320,
+    value: '#7a2e0b',
   },
   {
     id: 'st-pidgin',
     category: 'chat',
     name: 'Pidgin banter stickers',
     description: 'Na so! · E don cast · Omo! · We move · Free money · Who send you?',
-    price: 150,
+    price: 300,
     stickers: ['Na so!', 'E don cast', 'Omo!', 'We move', 'Free money', 'Who send you?'],
   },
   {
@@ -102,43 +160,75 @@ export const SHOP_ITEMS = [
     category: 'chat',
     name: 'Matchday stickers',
     description: 'GOAL! · VAR check · Fraud! · Cooked · Park the bus · Ref, abeg',
-    price: 150,
+    price: 300,
     stickers: ['GOAL!', 'VAR check', 'Fraud!', 'Cooked', 'Park the bus', 'Ref, abeg'],
+  },
+  {
+    id: 'st-wahala',
+    category: 'chat',
+    name: 'Wahala stickers',
+    description: 'Wahala! · Ehen! · Wetin dey happen · E no go better · Sharp sharp · Shey you see?',
+    price: 350,
+    stickers: ['Wahala!', 'Ehen!', 'Wetin dey happen', 'E no go better', 'Sharp sharp', 'Shey you see?'],
+  },
+  {
+    id: 'st-terrace',
+    category: 'chat',
+    name: 'Terrace stickers',
+    description: 'Ole! · Sing up! · Dey play! · Chant am · Man of the match · Jersey don soak',
+    price: 350,
+    stickers: ['Ole!', 'Sing up!', 'Dey play!', 'Chant am', 'Man of the match', 'Jersey don soak'],
+  },
+  {
+    id: 'st-tactics',
+    category: 'chat',
+    name: 'Tactics stickers',
+    description: 'Hot take · Overrated · Send him off · Brain fart · Clean sheet · Pure luck',
+    price: 350,
+    stickers: ['Hot take', 'Overrated', 'Send him off', 'Brain fart', 'Clean sheet', 'Pure luck'],
   },
   {
     id: 'gp-big',
     category: 'group',
     name: 'Bigger group',
     description: 'Room for up to 50 members',
-    price: 400,
+    price: 800,
   },
   {
     id: 'gp-crest',
     category: 'group',
     name: 'Custom group crest',
     description: 'Your own crest and colour on the group',
-    price: 250,
+    price: 500,
   },
   {
     id: 'gp-score',
     category: 'group',
     name: 'Custom scoring',
     description: 'Set the points for each market in the group table',
-    price: 300,
+    price: 600,
   },
   {
     id: 'gp-league',
     category: 'group',
     name: 'Season league',
     description: 'A season-long table just for the group',
-    price: 500,
+    price: 1000,
   },
   {
     id: 'h-shield',
     category: 'help',
     name: 'Streak shield',
     description: 'Keeps your check-in streak alive if you miss a day',
-    price: 120,
+    price: 240,
+    consumable: true,
+  },
+  {
+    id: 'h-double',
+    category: 'help',
+    name: 'Double check-in',
+    description: 'Doubles the coins from your next daily check-in',
+    price: 180,
     consumable: true,
   },
   {
@@ -146,7 +236,7 @@ export const SHOP_ITEMS = [
     category: 'help',
     name: 'Stats pack',
     description: 'Unlocks deep stats on one match. Use it from the match Stats tab',
-    price: 40,
+    price: 80,
     consumable: true,
   },
 ] as const satisfies readonly ShopItem[];
@@ -160,9 +250,12 @@ export const shopItemsIn = (category: ShopCategory): ShopItem[] =>
 
 /** Gifts sent from a private group chat. Paid in coins; the friend gets the moment, not the coins. */
 export const GIFTS = [
-  { id: 'trophy', name: 'You called it trophy', price: 50 },
-  { id: 'boot', name: 'Golden boot', price: 80 },
-  { id: 'spoon', name: 'Wooden spoon', price: 30 },
+  { id: 'trophy', name: 'You called it trophy', price: 90 },
+  { id: 'boot', name: 'Golden boot', price: 140 },
+  { id: 'glove', name: 'Golden glove', price: 120 },
+  { id: 'hattrick', name: 'Hat-trick ball', price: 200 },
+  { id: 'redcard', name: 'Red card', price: 60 },
+  { id: 'spoon', name: 'Wooden spoon', price: 50 },
 ] as const;
 
 export type Gift = (typeof GIFTS)[number];

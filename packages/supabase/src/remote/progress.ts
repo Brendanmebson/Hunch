@@ -1,7 +1,13 @@
 import { marketMapFor, optionLabel } from '@hunch/markets';
 import { divisionName, isDivisionTier, type CalledIt, type DivisionZone } from '@hunch/scoring';
 import type { Fixture } from '@hunch/types';
-import { YOU, type DivisionStanding, type PlayerProgress, type PlayerRun } from '../data-source';
+import {
+  YOU,
+  type DivisionStanding,
+  type HeadToHeadMeeting,
+  type PlayerProgress,
+  type PlayerRun,
+} from '../data-source';
 
 /** What hunch.my_progress() returns, checked before use. */
 
@@ -59,6 +65,17 @@ const pickTextFor = (row: CalledItRow, fixture: Fixture | null): string => {
     : `${row.marketKey}: ${row.optionKey}`;
 };
 
+/** One head-to-head from my_progress: the opponent, if any, and both weekly totals. */
+const toMeeting = (value: unknown, weekStart: string): HeadToHeadMeeting => {
+  const meeting = isRecord(value) ? value : {};
+  return {
+    weekStart,
+    opponent: typeof meeting.opponent === 'string' ? meeting.opponent : null,
+    yourTotal: isCount(meeting.your_total) ? meeting.your_total : 0,
+    theirTotal: isCount(meeting.their_total) ? meeting.their_total : 0,
+  };
+};
+
 export const toPlayerProgress = async (
   value: unknown,
   getFixture: (fixtureId: string) => Promise<Fixture | null>,
@@ -95,13 +112,12 @@ export const toPlayerProgress = async (
     share: row.share,
   }));
 
-  const headToHead = isRecord(value.head_to_head) ? value.head_to_head : {};
   return {
-    headToHead: {
-      opponent: typeof headToHead.opponent === 'string' ? headToHead.opponent : null,
-      yourTotal: isCount(headToHead.your_total) ? headToHead.your_total : 0,
-      theirTotal: isCount(headToHead.their_total) ? headToHead.their_total : 0,
-    },
+    headToHead: toMeeting(value.head_to_head, week_start),
+    headToHeadHistory: (Array.isArray(value.head_to_head_history) ? value.head_to_head_history : []).flatMap(
+      (meeting): HeadToHeadMeeting[] =>
+        isRecord(meeting) && typeof meeting.week_start === 'string' ? [toMeeting(meeting, meeting.week_start)] : [],
+    ),
     division: { tier, name: divisionName(tier), weekStart: week_start, endsAt: ends_at, rows },
     streak: {
       current: isCount(streak.current) ? streak.current : 0,

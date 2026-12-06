@@ -1,16 +1,14 @@
 'use client';
 
-import Link from 'next/link';
 import { RUN_SHOUT_OUT } from '@hunch/scoring';
 import { YOU, type PlayerRun } from '@hunch/supabase';
 import type { ChatMessageBody } from '@hunch/types';
 import { useEffect, useMemo, useRef } from 'react';
 import { PageHeader } from '@/components/page-header';
-import { Button } from '@/components/ui/button';
 import { StreakIcon } from '@/components/progress-icons';
 import { PlayerName } from '@/features/looks/player-name';
-import { useGroupRunsQuery, useGroupsQuery, useMessagesQuery } from '@/lib/data/queries';
-import { useActiveGroup, useActiveGroupStore } from '@/stores/active-group-store';
+import { useGroupRunsQuery, useMessagesQuery } from '@/lib/data/queries';
+import { useActiveGroup } from '@/stores/active-group-store';
 import { useChatReadStore } from '@/stores/chat-read-store';
 import { ChatComposer } from './chat-composer';
 import { ChatMessageItem } from './chat-message';
@@ -73,43 +71,11 @@ const RunCallouts = ({ runs }: { readonly runs: readonly PlayerRun[] }) => {
   );
 };
 
-/** On Global there's no chat to open, so the Chat tab lists your private groups to jump straight into. */
-const PickGroupToChat = () => {
-  const { data: groups } = useGroupsQuery();
-  const selectGroup = useActiveGroupStore((state) => state.selectGroup);
-  const privateGroups = groups?.filter((group) => group.kind === 'private') ?? [];
-  return (
-    <section className="mx-auto max-w-[760px] px-4 pt-8 pb-24 sm:px-6">
-      <PageHeader title="Chat">Chat lives in private groups, so the banter stays between friends.</PageHeader>
-      {privateGroups.length ? (
-        <ul className="grid gap-2.5">
-          {privateGroups.map((group) => (
-            <li key={group.id}>
-              <Button asChild variant="ghost" className="w-full justify-between">
-                <Link href="/chat" onClick={() => selectGroup(group.id)}>
-                  {group.name}
-                  <span className="text-caption text-mute">{group.memberNames.length + 1} members</span>
-                </Link>
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-mute">You’re not in a private group yet.</p>
-      )}
-      <p className="mt-4">
-        <Link href="/groups" className="font-semibold underline underline-offset-2">
-          Create or join a group
-        </Link>
-      </p>
-    </section>
-  );
-};
-
 export const ChatScreen = () => {
   const group = useActiveGroup();
   const isPrivate = group?.kind === 'private';
-  const { data: messages } = useMessagesQuery(isPrivate ? group.id : null);
+  const { data: messages } = useMessagesQuery(group?.id ?? null);
+  // Runs are a private group's own leaderboard, so Global doesn't call them out.
   const { data: runs } = useGroupRunsQuery(isPrivate ? group.id : '');
   const runOf = useMemo(() => new Map((runs ?? []).map((entry) => [entry.playerName, entry.run])), [runs]);
   const endRef = useRef<HTMLDivElement>(null);
@@ -121,8 +87,8 @@ export const ChatScreen = () => {
 
   // Opening the chat marks everything in it as seen, which clears the group's unread count.
   useEffect(() => {
-    if (group && isPrivate && latest) markRead(group.id, latest.sentAt);
-  }, [group, isPrivate, latest, markRead]);
+    if (group && latest) markRead(group.id, latest.sentAt);
+  }, [group, latest, markRead]);
 
   useEffect(() => {
     if (!count) return;
@@ -137,19 +103,19 @@ export const ChatScreen = () => {
       <div className="mx-auto mt-8 h-64 max-w-[760px] animate-pulse rounded-xl bg-surface" aria-busy="true" />
     );
 
-  if (!isPrivate) return <PickGroupToChat />;
-
   return (
     <>
       <section className="mx-auto max-w-[1180px] px-4 pt-8 pb-4 sm:px-6">
-        <PageHeader title={`${group.name} chat`}>
-          {group.memberNames.length + 1} members · banter only, no money talk
+        <PageHeader title={isPrivate ? `${group.name} chat` : 'Global chat'}>
+          {isPrivate
+            ? `${group.memberNames.length + 1} members · banter only, no money talk`
+            : 'Everyone on Hunch · banter only, no money talk'}
         </PageHeader>
         <div className="mx-auto max-w-[760px]">
           <p className="mb-2 text-center text-caption text-mute">Today</p>
           {runs ? <RunCallouts runs={runs} /> : null}
           {messages ? (
-            <ol aria-label={`${group.name} messages`} className="grid gap-2.5">
+            <ol aria-label={`${isPrivate ? group.name : 'Global'} messages`} className="grid gap-2.5">
               {messages.map((message) => (
                 <ChatMessageItem key={message.id} message={message} run={runOf.get(message.author) ?? 0} />
               ))}

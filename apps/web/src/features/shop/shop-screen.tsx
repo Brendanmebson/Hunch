@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  badgesFor,
   COIN_PACK_TAGS,
   COIN_PACKS,
   coinPackBonusPercent,
@@ -20,8 +19,10 @@ import { useId, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { ConfirmButton } from '@/components/ui/confirm-button';
 import { CoinIcon } from '@/components/coin-icon';
+import { CheckInStreak } from '@/components/check-in-streak';
 import { CoinStackArt, ItemArt } from '@/components/shop-art';
 import { Button } from '@/components/ui/button';
+import { useBadges } from '@/features/badges/use-badges';
 import { PlayerFigure } from '@/features/profile/player-figure';
 import { PlayerName } from '@/features/looks/player-name';
 import { cn } from '@/lib/cn';
@@ -43,6 +44,16 @@ import { coinCount, formatNaira, shopErrorMessage } from './shop-copy';
 import { ArtTile, BadgeList, EarnList, ItemCard, ItemGrid, PriceLabel, ShopSection } from './shop-parts';
 
 const onError = (error: unknown) => toast.error(shopErrorMessage(error));
+
+/** How many of a helper the player holds. Each helper keeps its own count. */
+const helperCount = (
+  itemId: string,
+  entitlements: Pick<Entitlements, 'statsPacks' | 'streakShields' | 'doubleCheckIns'>,
+): number => {
+  if (itemId === 'h-stats') return entitlements.statsPacks;
+  if (itemId === 'h-double') return entitlements.doubleCheckIns;
+  return entitlements.streakShields;
+};
 
 type PlanCardProps = {
   readonly title: string;
@@ -190,8 +201,8 @@ const StarterOffer = ({ isBusy, onBuy }: StarterOfferProps) => {
           Starter pack: {coinCount.format(STARTER_PACK.coins)} coins + {frame?.name ?? 'a look'}
         </h2>
         <p className="text-small opacity-85">
-          Worth {formatNaira(STARTER_WORTH_NAIRA)} at the {formatNaira(COIN_PACKS[0].priceNaira)} pack’s
-          rate. The frame is yours to keep.
+          Worth {formatNaira(STARTER_WORTH_NAIRA)} at the {formatNaira(COIN_PACKS[0].priceNaira)} pack’s rate.
+          The frame is yours to keep.
         </p>
       </div>
       <Button
@@ -216,11 +227,12 @@ export const ShopScreen = () => {
   const { data: pass } = useSeasonPassQuery();
   const purchase = usePurchaseMutation();
   const claim = useClaimRewardMutation();
+  const badges = useBadges();
   /** Set once the browser is heading to Paystack, so a second tap can't start a second checkout. */
   const [isLeaving, setIsLeaving] = useState(false);
   const planBusy = purchase.isPending || isLeaving;
 
-  if (!entitlements || balance === undefined || !rewards || !myPicks) {
+  if (!entitlements || balance === undefined || !rewards || !myPicks || !badges) {
     return <div className="h-64 animate-pulse bg-pitch" aria-busy="true" />;
   }
 
@@ -230,11 +242,6 @@ export const ShopScreen = () => {
       ? group.name
       : 'a group'
     : null;
-  const badges = badgesFor({
-    matchesPicked: Object.values(myPicks).filter((picks) => Object.keys(picks).length).length,
-    streakDays: rewards.streakDays,
-    itemsOwned: entitlements.ownedItemIds.length,
-  });
   const earnedBadges = badges.filter((badge) => badge.isEarned).length;
 
   const buyPlan = (request: DemoPurchase, success: string) =>
@@ -257,9 +264,7 @@ export const ShopScreen = () => {
             key={item.id}
             item={item}
             {...(item.category === 'help'
-              ? {
-                  detail: `You have ${item.id === 'h-stats' ? entitlements.statsPacks : entitlements.streakShields}`,
-                }
+              ? { detail: `You have ${helperCount(item.id, entitlements)}` }
               : {})}
             action={<ItemAction item={item} entitlements={entitlements} balance={balance} group={group} />}
           />
@@ -442,7 +447,15 @@ export const ShopScreen = () => {
           </p>
         </ShopSection>
 
-        <ShopSection title="Earn coins">
+        <ShopSection
+          title="Earn coins"
+          note="Check in every day to fill the week. Keep a streak going for 3 days and the streak bonus pays out."
+        >
+          <CheckInStreak
+            streakDays={rewards.streakDays}
+            checkedInToday={rewards.checkedInToday}
+            className="mb-3.5"
+          />
           <EarnList rows={rewards.rows} isClaiming={claim.isPending} onClaim={claimReward} />
         </ShopSection>
 

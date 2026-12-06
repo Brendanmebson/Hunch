@@ -43,6 +43,7 @@ import {
   NotOwnedError,
   YOU,
   type FixtureFeed,
+  type HeadToHeadMeeting,
   type HunchDataSource,
   type OwnMessageBody,
   type SavePicksResult,
@@ -94,6 +95,32 @@ const toInvite = (group: Group | undefined): GroupInvite | null =>
 
 const pickFrom = <T>(items: readonly T[], random: () => number): T | undefined =>
   items[Math.floor(random() * items.length)];
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const HEAD_TO_HEAD_WEEKS = 10;
+/** The share of weeks with an odd division, when you draw the bye. */
+const BYE_SHARE = 0.12;
+
+/**
+ * Sample head-to-heads for the ten weeks before this one, newest first. Each week's
+ * opponent and totals come from a seed, so they read the same on every visit.
+ */
+const pastHeadToHeads = (weekStart: string, names: readonly string[]): HeadToHeadMeeting[] => {
+  const opponents = names.filter((name) => name !== YOU);
+  return Array.from({ length: HEAD_TO_HEAD_WEEKS }, (_, index) => {
+    const past = new Date(Date.parse(`${weekStart}T00:00:00Z`) - (index + 1) * WEEK_MS)
+      .toISOString()
+      .slice(0, 10);
+    const random = seededRandom(hashString(`h2h${past}`));
+    const bye = opponents.length === 0 || random() < BYE_SHARE;
+    return {
+      weekStart: past,
+      opponent: bye ? null : (pickFrom(opponents, random) ?? null),
+      yourTotal: Math.round(random() * 14),
+      theirTotal: bye ? 0 : Math.round(random() * 14),
+    };
+  });
+};
 
 export type SeedDataSourceOptions = {
   readonly storage: KeyValueStorage;
@@ -258,6 +285,13 @@ export const createSeedDataSource = ({
     return group;
   };
 
+  /** Global has its own chat; private groups have theirs. Gifts stay in private groups. */
+  const chatGroup = (groupId: string): Group => {
+    const group = memberGroups().find((candidate) => candidate.id === groupId);
+    if (!group) throw new Error('Chat is only for groups you belong to');
+    return group;
+  };
+
   const checkOwnMessage = (body: OwnMessageBody) => {
     if (body.kind === 'text' && (!body.text.trim() || body.text.length > MAX_MESSAGE_LENGTH)) {
       throw new Error('Messages are 1 to 280 characters');
@@ -378,12 +412,12 @@ export const createSeedDataSource = ({
       toInvite(everyGroup().find((group) => group.inviteCode === normaliseCode(inviteCode))),
 
     listMessages: async (groupId) => {
-      const group = privateGroup(groupId);
+      const group = chatGroup(groupId);
       const banter = seedGroupBanter(group, fixtures(), lagosDate(now()));
       return [...banter, ...(readState().messages[groupId] ?? [])];
     },
     sendMessage: async (groupId, body) => {
-      const group = privateGroup(groupId);
+      const group = chatGroup(groupId);
       checkOwnMessage(body);
       const message = post(
         groupId,
@@ -451,7 +485,8 @@ export const createSeedDataSource = ({
       };
       // The division: the player and 19 Global players, the same 19 all week.
       // The demo's generated handles can repeat; each player appears once.
-      const rivals = weeklyShuffle([...new Set(global?.memberNames ?? [])], week.start)
+      const names = [...new Set(global?.memberNames ?? [])];
+      const rivals = weeklyShuffle(names, week.start)
         .slice(0, DIVISION_SIZE - 1)
         .map(
           (playerName) =>
@@ -475,7 +510,13 @@ export const createSeedDataSource = ({
         rows.find((row) => row.playerName === playerName)?.total ?? 0;
 
       return {
-        headToHead: { opponent: opponent ?? null, yourTotal: totalOf(YOU), theirTotal: totalOf(opponent) },
+        headToHead: {
+          weekStart: week.start,
+          opponent: opponent ?? null,
+          yourTotal: totalOf(YOU),
+          theirTotal: totalOf(opponent),
+        },
+        headToHeadHistory: pastHeadToHeads(week.start, names),
         division: {
           tier: SEED_DIVISION_TIER,
           name: divisionName(SEED_DIVISION_TIER),

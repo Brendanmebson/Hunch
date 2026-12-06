@@ -432,66 +432,112 @@ export const CoinStackArt = ({ packId, className }: ArtProps & { readonly packId
 
 const MEDAL = { cx: 24, cy: 30.5 } as const;
 
+/*
+ * Emblems are drawn around (0, 0) and placed at the medal's centre, and each stays
+ * inside radius ~6.5 so nothing reaches the inner ring (r 8.8) of the medal.
+ */
 const BADGE_EMBLEMS: Readonly<Record<string, ReactNode>> = {
   // First slip: a saved Hunch Slip.
   'first-slip': (
-    <g className="stroke-referee-ink" fill="none" strokeWidth="1.6" strokeLinecap="round">
-      <rect x="19.5" y="25" width="9" height="11.5" rx="1.3" />
-      <path d="M21.5 28.6h5M21.5 31.6h3.5" />
+    <g className="stroke-referee-ink" fill="none" strokeWidth="1.5" strokeLinecap="round">
+      <rect x="-3.5" y="-4.5" width="7" height="9" rx="1.2" />
+      <path d="M-2 -1.5h4M-2 1.5h3" />
     </g>
   ),
   // Regular: a ball, for a run of matchdays.
   regular: (
     <g>
-      <circle
-        cx={MEDAL.cx}
-        cy={MEDAL.cy}
-        r="5.5"
-        fill="none"
-        className="stroke-referee-ink"
-        strokeWidth="1.5"
-      />
-      <path d={pentagon(MEDAL.cx, MEDAL.cy, 2.6)} className="fill-referee-ink" />
+      <circle r="4.6" fill="none" className="stroke-referee-ink" strokeWidth="1.4" />
+      <path d={pentagon(0, 0, 2.2)} className="fill-referee-ink" />
     </g>
   ),
   // On a run: chevrons climbing.
   'on-a-run': (
     <path
-      d="M19.5 33.5 24 29l4.5 4.5M19.5 28.5 24 24l4.5 4.5"
+      d="M-4 -0.5 0 -4.5 4 -0.5M-4 4.5 0 0.5 4 4.5"
       fill="none"
       className="stroke-referee-ink"
-      strokeWidth="2"
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
     />
   ),
   // Collector: a star.
-  collector: <path d={star(MEDAL.cx, MEDAL.cy, 5.8)} className="fill-referee-ink" />,
+  collector: <path d={star(0, 0, 5)} className="fill-referee-ink" />,
   // Season ticket: a matchday ticket with a notch either side.
   'season-ticket': (
     <g>
       <path
-        d="M18 26.5a2 2 0 0 0 0-4v-2h12v2a2 2 0 0 0 0 4v4h-12Z"
+        d="M-5 0.8a1.6 1.6 0 0 0 0-3.2v-1.6h10v1.6a1.6 1.6 0 0 0 0 3.2v3.2h-10Z"
         className="fill-referee-ink"
       />
-      <path d="M24 22.5v7" className="stroke-referee" strokeWidth="1" strokeDasharray="1.4 1.4" />
+      <path d="M0 -3v6.4" className="stroke-referee" strokeWidth="1" strokeDasharray="1.3 1.3" />
     </g>
   ),
   // Streak master: a crown.
   'streak-master': (
+    <path d="M-4.5 3.5h9l1-7-3.5 3L0-4l-2 3.5-3.5-3Z" className="fill-referee-ink" strokeLinejoin="round" />
+  ),
+  // Wardrobe: a shirt.
+  wardrobe: (
     <path
-      d="M18.5 35h11l1.5-10-4 3.5L24 23l-3 5.5-4-3.5Z"
+      d="M-3.4 -1.7 0 -3.8 3.4 -1.7 5.1 0 3.4 1.9 2.4 1.2V4.3h-4.8V1.2L-3.4 1.9-5.1 0Z"
       className="fill-referee-ink"
       strokeLinejoin="round"
     />
   ),
-  // Wardrobe: a shirt on a hanger.
-  wardrobe: (
+  // Hot hand: a flame.
+  'hot-hand': (
     <path
-      d="M20 24.5 24 22l4 2.5 3 2.5-2 2.2-2-1.2V35h-6v-7.2l-2-1.2-2-2.2Z"
+      d="M0-4.5C2.4-2 3.4-0.2 3 1.8 2.7 3.4 1.5 4.4 0 4.4-1.7 4.4-3 3.1-3 1.5-3-0.1-2.1-1.1-1.6-2.4-0.9-1-0.2-1.4 0-4.5Z"
       className="fill-referee-ink"
       strokeLinejoin="round"
     />
+  ),
+  // Unbeaten: a shield.
+  unbeaten: (
+    <path d="M-4.2-4.2H4.2V0.4C4.2 3.2 2.2 4.6 0 5.4-2.2 4.6-4.2 3.2-4.2 0.4Z" className="fill-referee-ink" />
+  ),
+  // Streak legend: a calendar with binder rings.
+  'streak-legend': (
+    <g>
+      <rect x="-4.2" y="-3.6" width="8.4" height="8.2" rx="1.2" className="fill-referee-ink" />
+      <path d="M-4.2-0.8H4.2" className="stroke-referee" strokeWidth="1" />
+      <path
+        d="M-2-4.8v2.4M2-4.8v2.4"
+        className="stroke-referee-ink"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </g>
+  ),
+  // Halfway there: a half-filled circle.
+  halfway: (
+    <g>
+      <circle r="4.4" fill="none" className="stroke-referee-ink" strokeWidth="1.4" />
+      <path d="M0-4.4A4.4 4.4 0 0 1 0 4.4Z" className="fill-referee-ink" />
+    </g>
+  ),
+  // Pass champion: a trophy.
+  'pass-champion': (
+    <g>
+      <path d="M-3.2-4H3.2V-0.6A3.2 3.2 0 0 1-3.2-0.6Z" className="fill-referee-ink" />
+      <path
+        d="M-3.2-3H-4.6c0 2 0.8 2.9 2.2 3M3.2-3H4.6c0 2-0.8 2.9-2.2 3"
+        fill="none"
+        className="stroke-referee-ink"
+        strokeWidth="1.2"
+      />
+      <path d="M-1 2.4H1V3.8H-1Z" className="fill-referee-ink" />
+      <rect x="-2.6" y="3.8" width="5.2" height="1.4" rx="0.5" className="fill-referee-ink" />
+    </g>
+  ),
+  // Pro member: a gem.
+  'pro-member': (
+    <g>
+      <path d="M-2.6-4H2.6L4.6-1.4 0 4.6-4.6-1.4Z" className="fill-referee-ink" strokeLinejoin="round" />
+      <path d="M-4.6-1.4H4.6" className="stroke-referee" strokeWidth="1" />
+    </g>
   ),
 };
 
@@ -513,7 +559,127 @@ export const BadgeMedal = ({
       className="stroke-referee-deep/60"
       strokeWidth="1"
     />
-    {BADGE_EMBLEMS[badgeId] ?? BADGE_EMBLEMS.collector}
+    <g transform={`translate(${MEDAL.cx} ${MEDAL.cy})`}>
+      {BADGE_EMBLEMS[badgeId] ?? BADGE_EMBLEMS.collector}
+    </g>
+  </Art>
+);
+
+/** Wahala: a speech bubble with a shout in it, for the banter that needs a yell. */
+const WahalaBubble = ({ className }: ArtProps) => (
+  <Art className={className}>
+    <path
+      d="M6 9h36a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H19l-7 6v-6H6a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3Z"
+      className="fill-pitch"
+    />
+    <rect x="22.2" y="14" width="3.6" height="10" rx="1.8" className="fill-referee" />
+    <circle cx="24" cy="29" r="2.2" className="fill-referee" />
+  </Art>
+);
+
+/** Terrace: a megaphone with sound coming out of it, for the chants. */
+const Megaphone = ({ className }: ArtProps) => (
+  <Art className={className}>
+    <path
+      d="M7 19h8l16-9v28l-16-9H7Z"
+      className="fill-referee stroke-referee-deep"
+      strokeWidth="1.5"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M38 17q4 7 0 14M42 13q6 11 0 22"
+      fill="none"
+      className="stroke-chalk"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+  </Art>
+);
+
+/** Tactics: a pitch with a run drawn across it. */
+const TacticsArrows = ({ className }: ArtProps) => (
+  <Art className={className}>
+    <rect x="4.5" y="8" width="39" height="32" rx="3.5" className="fill-pitch" />
+    <path d="M24 8v32" className="stroke-chalk/35" strokeWidth="1.4" />
+    <path
+      d="M11 34 22 23 33 23"
+      fill="none"
+      className="stroke-referee"
+      strokeWidth="2"
+      strokeDasharray="2.5 2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M29.5 19.5 35 23l-5.5 3.5"
+      fill="none"
+      className="stroke-referee"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <circle cx="11" cy="34" r="2.6" className="fill-chalk" />
+  </Art>
+);
+
+/** Double check-in: two coins, the back one showing the "2". */
+const DoubleCoin = ({ className }: ArtProps) => (
+  <Art className={className}>
+    <circle cx="18" cy="27" r="9" className="fill-referee stroke-referee-deep" strokeWidth="1.5" />
+    <circle cx="30" cy="20" r="9" className="fill-referee stroke-referee-deep" strokeWidth="1.5" />
+    <text
+      x="30"
+      y="23.5"
+      textAnchor="middle"
+      fontSize="10"
+      fontWeight="800"
+      className="fill-ink font-display"
+    >
+      2
+    </text>
+  </Art>
+);
+
+/** Golden glove: a keeper's glove, raised. */
+const GoldenGlove = ({ className }: ArtProps) => (
+  <Art className={className}>
+    <path
+      d="M14 42V26a4 4 0 0 1 2-3.5V15a2.2 2.2 0 0 1 4.4 0v7.5h.8V11a2.2 2.2 0 0 1 4.4 0v11.5h.8V13a2.2 2.2 0 0 1 4.4 0v10h.8V16a2.2 2.2 0 0 1 4.4 0v15c0 7-4 11-10 11h-3c-3 0-5-2-5-5Z"
+      className="fill-referee stroke-referee-deep"
+      strokeWidth="1.5"
+      strokeLinejoin="round"
+    />
+  </Art>
+);
+
+/** Hat-trick ball: three balls in a row, one for each goal. */
+const HatTrickBalls = ({ className }: ArtProps) => (
+  <Art className={className}>
+    {[12, 24, 36].map((cx) => (
+      <g key={cx}>
+        <circle cx={cx} cy="26" r="6.4" className="fill-surface stroke-ink" strokeWidth="1.4" />
+        <path d={pentagon(cx, 26, 2.4)} className="fill-ink" />
+      </g>
+    ))}
+  </Art>
+);
+
+/** Red card: one card, tilted, for the friend who needs sending off. */
+const RedCard = ({ className }: ArtProps) => (
+  <Art className={className}>
+    <g transform="rotate(-10 24 24)">
+      <rect x="14" y="8" width="20" height="30" rx="2.5" fill="#c8102e" />
+      <rect
+        x="14"
+        y="8"
+        width="20"
+        height="30"
+        rx="2.5"
+        fill="none"
+        className="stroke-referee-deep"
+        strokeWidth="1.2"
+      />
+    </g>
   </Art>
 );
 
@@ -531,6 +697,13 @@ const ITEM_ART: Readonly<Record<string, (props: ArtProps) => ReactNode>> = {
   trophy: Trophy,
   boot: GoldenBoot,
   spoon: WoodenSpoon,
+  'st-wahala': WahalaBubble,
+  'st-terrace': Megaphone,
+  'st-tactics': TacticsArrows,
+  'h-double': DoubleCoin,
+  glove: GoldenGlove,
+  hattrick: HatTrickBalls,
+  redcard: RedCard,
 };
 
 /** The picture for a shop item or gift id, or nothing if it has none (looks draw their own preview). */
@@ -586,11 +759,25 @@ const FrameLook = ({
 );
 
 /** Name: a shirt nameplate with the player's name in their colour. */
-const NameLook = ({ colour, className }: { readonly colour: string; readonly className?: string | undefined }) => (
+const NameLook = ({
+  colour,
+  className,
+}: {
+  readonly colour: string;
+  readonly className?: string | undefined;
+}) => (
   <Art className={className}>
     <rect x="4" y="13" width="40" height="22" rx="4" className="fill-pitch" />
     <path d="M4 30h40" className="stroke-referee" strokeWidth="1.5" />
-    <text x="24" y="27.5" textAnchor="middle" fill={colour} fontSize="12" fontWeight="700" className="font-display">
+    <text
+      x="24"
+      y="27.5"
+      textAnchor="middle"
+      fill={colour}
+      fontSize="12"
+      fontWeight="700"
+      className="font-display"
+    >
       YOU
     </text>
     <path d="M10 40h28" className="stroke-ink/25" strokeWidth="2" strokeLinecap="round" />
@@ -619,11 +806,22 @@ const CrestLook = ({ className }: { readonly className?: string | undefined }) =
 };
 
 /** Slip: a Hunch Slip card, tilted, in the theme colour, with a pencilled pick. */
-const SlipLook = ({ colour, className }: { readonly colour: string; readonly className?: string | undefined }) => (
+const SlipLook = ({
+  colour,
+  className,
+}: {
+  readonly colour: string;
+  readonly className?: string | undefined;
+}) => (
   <Art className={className}>
     <g transform="rotate(-6 24 24)">
       <rect x="11" y="7" width="26" height="34" rx="3" fill={colour} />
-      <path d="M16 15h16M16 20h16M16 25h10" className="stroke-chalk/50" strokeWidth="1.8" strokeLinecap="round" />
+      <path
+        d="M16 15h16M16 20h16M16 25h10"
+        className="stroke-chalk/50"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
       <path
         d="M16 35l3 2.6 6-6"
         fill="none"

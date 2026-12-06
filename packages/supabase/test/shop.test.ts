@@ -48,7 +48,7 @@ describe('rewards', () => {
 
 describe('shop', () => {
   it('buys a look, wears it straight away, and takes it off again', async () => {
-    const data = source();
+    const data = source({ coinLedger: [300] });
     await data.buyItem('fr-gold', null);
     expect(await data.getCoinBalance()).toBe(50);
     expect((await data.getEntitlements()).equipped).toEqual({ frame: 'fr-gold' });
@@ -59,7 +59,7 @@ describe('shop', () => {
 
   it('refuses a purchase the balance can’t cover, and leaves the balance alone', async () => {
     const data = source({ coinLedger: [-300] });
-    await expect(data.buyItem('fr-gold', null)).rejects.toThrow('Needs 300 coins');
+    await expect(data.buyItem('fr-gold', null)).rejects.toThrow('Needs 600 coins');
     expect(await data.getCoinBalance()).toBe(50);
   });
 
@@ -71,7 +71,7 @@ describe('shop', () => {
   });
 
   it('puts group perks on a private group only', async () => {
-    const data = source();
+    const data = source({ coinLedger: [400] });
     await expect(data.buyItem('gp-crest', 'global')).rejects.toThrow('private groups');
     await data.buyItem('gp-crest', 'bab');
     expect(activePerks(await data.getEntitlements(), 'bab')).toEqual(['gp-crest']);

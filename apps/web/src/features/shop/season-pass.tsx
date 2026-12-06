@@ -1,14 +1,17 @@
 'use client';
 
 import {
+  DEFAULT_OUTFIT,
   PASS_MAX_TIER,
   PASS_XP,
   passRewardLabel,
   shopItemById,
+  wearPieceById,
   type PassCell,
   type PassReward,
   type PassTrack,
   type SeasonPassView,
+  type WearSlot,
 } from '@hunch/scoring';
 import { Check, Lock } from 'lucide-react';
 import { useId } from 'react';
@@ -16,6 +19,7 @@ import { toast } from 'sonner';
 import { CoinIcon } from '@/components/coin-icon';
 import { ItemArt, LookArt } from '@/components/shop-art';
 import { Button } from '@/components/ui/button';
+import { AvatarFigure, type AvatarCrop } from '@/features/profile/avatar-figure';
 import { cn } from '@/lib/cn';
 import { useClaimPassRewardMutation } from '@/lib/data/queries';
 import { shopErrorMessage } from './shop-copy';
@@ -25,12 +29,35 @@ const lastDayLabel = (date: string): string =>
     new Date(`${date}T00:00:00Z`),
   );
 
-/** A small picture of a reward: coins, a helper's drawing, or a preview of the look. */
+const WEAR_CROP: Readonly<Record<WearSlot, AvatarCrop>> = {
+  top: 'top',
+  bottom: 'bottom',
+  boots: 'feet',
+  extra: 'upper',
+  backdrop: 'full',
+};
+
+/** A small picture of a reward: coins, a helper's drawing, a look's preview, or a piece of wardrobe on the character. */
 const RewardArt = ({ reward }: { readonly reward: PassReward }) => {
   if (reward.kind === 'coins') return <CoinIcon className="size-8" />;
+  if (reward.kind === 'helper') return <ItemArt id={reward.itemId} className="size-9" />;
   const item = shopItemById(reward.itemId);
-  if (item?.category !== 'look') return <ItemArt id={reward.itemId} className="size-9" />;
-  return <LookArt id={item.id} slot={item.slot} value={item.value} onDark={item.onDark} className="size-9" />;
+  if (item?.category === 'look')
+    return (
+      <LookArt id={item.id} slot={item.slot} value={item.value} onDark={item.onDark} className="size-9" />
+    );
+  if (item) return <ItemArt id={item.id} className="size-9" />;
+  const piece = wearPieceById(reward.itemId);
+  if (!piece) return null;
+  const outfit =
+    piece.slot === 'extra'
+      ? { ...DEFAULT_OUTFIT, extras: [piece.id] }
+      : { ...DEFAULT_OUTFIT, [piece.slot]: piece.id };
+  return (
+    <span className="block size-9 overflow-hidden rounded-md bg-soft">
+      <AvatarFigure outfit={outfit} clubColour="#0d5c3a" crop={WEAR_CROP[piece.slot]} className="size-full" />
+    </span>
+  );
 };
 
 type CellProps = {
@@ -134,7 +161,8 @@ export const SeasonPass = ({ pass, plansHref }: SeasonPassProps) => {
       <div className="mt-3 rounded-xl border border-line bg-surface p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="font-display text-title font-bold">
-            Tier {pass.tier} <span className="font-sans text-small font-medium text-mute">of {PASS_MAX_TIER}</span>
+            Tier {pass.tier}{' '}
+            <span className="font-sans text-small font-medium text-mute">of {PASS_MAX_TIER}</span>
           </p>
           <p id={progressId} className="text-small text-mute tabular-nums">
             {pass.xpIntoTier === null || pass.xpForTier === null

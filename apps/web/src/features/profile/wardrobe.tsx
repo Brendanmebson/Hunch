@@ -4,10 +4,10 @@ import {
   HAIR_COLOURS,
   HAIR_STYLES,
   SKIN_TONES,
+  toggleExtra,
   wearPiecesIn,
   type Outfit,
-  type OutfitKey,
-  type WearPiece,
+  type OutfitChoiceKey,
   type WearSlot,
 } from '@hunch/scoring';
 import { Check, Lock } from 'lucide-react';
@@ -21,7 +21,7 @@ const SLOT_TABS: readonly { readonly slot: WearSlot; readonly label: string; rea
   { slot: 'top', label: 'Tops', crop: 'top' },
   { slot: 'bottom', label: 'Bottoms', crop: 'bottom' },
   { slot: 'boots', label: 'Boots', crop: 'feet' },
-  { slot: 'extra', label: 'Extras', crop: 'upper' },
+  { slot: 'extra', label: 'Accessories', crop: 'upper' },
   { slot: 'backdrop', label: 'Backdrops', crop: 'full' },
 ];
 
@@ -29,14 +29,15 @@ type WardrobeProps = {
   readonly outfit: Outfit;
   readonly ownedItemIds: readonly string[];
   readonly clubColour: string;
-  readonly onTry: (key: OutfitKey, value: string) => void;
+  readonly onTry: (key: OutfitChoiceKey, value: string) => void;
+  readonly onToggleExtra: (id: string) => void;
 };
 
 /**
  * The dressing room. Every tile shows the player's own character wearing that
  * piece. Paid pieces can be tried on freely; they're bought when the look is saved.
  */
-export const Wardrobe = ({ outfit, ownedItemIds, clubColour, onTry }: WardrobeProps) => (
+export const Wardrobe = ({ outfit, ownedItemIds, clubColour, onTry, onToggleExtra }: WardrobeProps) => (
   <Tabs defaultValue="body">
     <TabsList
       aria-label="Wardrobe"
@@ -62,18 +63,22 @@ export const Wardrobe = ({ outfit, ownedItemIds, clubColour, onTry }: WardrobePr
       <div>
         <h3 className="text-small font-semibold">Hair</h3>
         <TileGrid>
-          {HAIR_STYLES.map((style) => (
-            <Tile
-              key={style.id}
-              isWorn={outfit.hair === style.id}
-              title={style.name}
-              note="Free"
-              onClick={() => onTry('hair', style.id)}
-              art={
-                <AvatarFigure outfit={{ ...outfit, hair: style.id }} clubColour={clubColour} crop="head" />
-              }
-            />
-          ))}
+          {HAIR_STYLES.map((style) => {
+            const isOwned = ownedItemIds.includes(style.id);
+            return (
+              <Tile
+                key={style.id}
+                isWorn={outfit.hair === style.id}
+                title={style.name}
+                note={<PriceNote price={style.price} isOwned={isOwned} />}
+                isLocked={style.price > 0 && !isOwned}
+                onClick={() => onTry('hair', style.id)}
+                art={
+                  <AvatarFigure outfit={{ ...outfit, hair: style.id }} clubColour={clubColour} crop="head" />
+                }
+              />
+            );
+          })}
         </TileGrid>
       </div>
       <SwatchRow
@@ -86,37 +91,48 @@ export const Wardrobe = ({ outfit, ownedItemIds, clubColour, onTry }: WardrobePr
 
     {SLOT_TABS.map((tab) => (
       <TabsContent key={tab.slot} value={tab.slot}>
+        {tab.slot === 'extra' ? (
+          <p className="mb-1 text-caption text-mute">
+            Wear as many as you like, one per spot. Picking a hat swaps out a headband, and so on.
+          </p>
+        ) : null}
         <TileGrid>
-          {wearPiecesIn(tab.slot).map((piece) => (
-            <Tile
-              key={piece.id}
-              isWorn={outfit[tab.slot] === piece.id}
-              title={piece.name}
-              note={<PieceNote piece={piece} isOwned={ownedItemIds.includes(piece.id)} />}
-              isLocked={piece.price > 0 && !ownedItemIds.includes(piece.id)}
-              onClick={() => onTry(tab.slot, piece.id)}
-              art={
-                <AvatarFigure
-                  outfit={{ ...outfit, [tab.slot]: piece.id }}
-                  clubColour={clubColour}
-                  crop={tab.crop}
-                />
-              }
-            />
-          ))}
+          {wearPiecesIn(tab.slot).map((piece) => {
+            const isOwned = ownedItemIds.includes(piece.id);
+            const isWorn = isWearing(outfit, tab.slot, piece.id);
+            const preview =
+              tab.slot === 'extra'
+                ? { ...outfit, extras: toggleExtra(outfit.extras, piece.id) }
+                : { ...outfit, [tab.slot]: piece.id };
+            return (
+              <Tile
+                key={piece.id}
+                isWorn={isWorn}
+                title={piece.name}
+                note={<PriceNote price={piece.price} isOwned={isOwned} />}
+                isLocked={piece.price > 0 && !isOwned}
+                onClick={() => (tab.slot === 'extra' ? onToggleExtra(piece.id) : onTry(tab.slot, piece.id))}
+                art={<AvatarFigure outfit={preview} clubColour={clubColour} crop={tab.crop} />}
+              />
+            );
+          })}
         </TileGrid>
       </TabsContent>
     ))}
   </Tabs>
 );
 
-const PieceNote = ({ piece, isOwned }: { readonly piece: WearPiece; readonly isOwned: boolean }) => {
-  if (piece.price === 0) return 'Free';
+/** Whether the piece is on the character right now, whatever its slot. */
+const isWearing = (outfit: Outfit, slot: WearSlot, id: string): boolean =>
+  slot === 'extra' ? outfit.extras.includes(id) : outfit[slot] === id;
+
+const PriceNote = ({ price, isOwned }: { readonly price: number; readonly isOwned: boolean }) => {
+  if (price === 0) return 'Free';
   if (isOwned) return 'Owned';
   return (
     <span className="inline-flex items-center gap-1 font-semibold text-ink tabular-nums">
       <CoinIcon className="size-4" />
-      {piece.price}
+      {price}
     </span>
   );
 };

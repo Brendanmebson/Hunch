@@ -14,6 +14,8 @@ export type SeedPlayerState = {
   readonly ownedItemIds: readonly string[];
   readonly statsPacks: number;
   readonly streakShields: number;
+  /** Double check-in helpers left: each one doubles the next daily check-in. */
+  readonly doubleCheckIns: number;
   readonly isPro: boolean;
   readonly groupProGroupId: string | null;
   readonly equipped: Readonly<Partial<Record<LookSlot, string>>>;
@@ -40,9 +42,17 @@ export type SeedPlayerState = {
 
 export const SEED_STATE_KEY = 'hunch-seed-v1';
 
-/** The prototype starts the player with picks on the finished Chelsea match, so settlement has something to show. */
+/**
+ * The sample slips a new player starts with: finished matches to settle, a live one and
+ * the matches still to play, so the Hunch Slips page shows every state.
+ */
 const STARTER_PICKS: Readonly<Record<string, PickSet>> = {
   'che-avl': { '1x2': 'H', 'ou1.5': 'O', btts: 'Y', any: 'H0' },
+  'get-sev': { '1x2': 'D', btts: 'N' },
+  'tor-laz': { '1x2': 'H', 'ou1.5': 'O' },
+  'fre-wol': { '1x2': 'A', btts: 'Y' },
+  'bvb-rbl': { '1x2': 'H', 'ou2.5': 'O' },
+  'int-nap': { '1x2': 'A' },
 };
 
 export const DEFAULT_STATE: SeedPlayerState = {
@@ -56,6 +66,7 @@ export const DEFAULT_STATE: SeedPlayerState = {
   ownedItemIds: [],
   statsPacks: 0,
   streakShields: 0,
+  doubleCheckIns: 0,
   isPro: false,
   groupProGroupId: null,
   equipped: {},
@@ -185,6 +196,7 @@ export const parseSeedState = (raw: string | null): SeedPlayerState => {
     ownedItemIds: field(parsed, 'ownedItemIds', isStringArray, DEFAULT_STATE.ownedItemIds),
     statsPacks: field(parsed, 'statsPacks', isCount, DEFAULT_STATE.statsPacks),
     streakShields: field(parsed, 'streakShields', isCount, DEFAULT_STATE.streakShields),
+    doubleCheckIns: field(parsed, 'doubleCheckIns', isCount, DEFAULT_STATE.doubleCheckIns),
     isPro: parsed.isPro === true,
     groupProGroupId: field(parsed, 'groupProGroupId', isNullableString, DEFAULT_STATE.groupProGroupId),
     equipped: field(parsed, 'equipped', isEquipped, DEFAULT_STATE.equipped),

@@ -168,6 +168,7 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
       groupProGroupId: myPlans.find((plan) => plan.plan === 'group_pro')?.group_id ?? null,
       statsPacks: quantity('h-stats'),
       streakShields: quantity('h-shield'),
+      doubleCheckIns: quantity('h-double'),
       deepStatsFixtureIds: (orThrow(unlocks) ?? []).map((row) => row.fixture_id),
       ownedItemIds: (orThrow(owned) ?? []).map((row) => row.item_id),
       equipped: equippedSlots,
@@ -409,17 +410,19 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
     },
     getRewards: async () => {
       const me = await myId();
-      const [profile, claims, settled] = await Promise.all([
+      const [profile, claims, settled, double] = await Promise.all([
         supabase.from('profiles').select('streak_days, last_check_in').eq('id', me).single(),
         supabase
           .from('coin_ledger')
           .select('reason, reference')
           .in('reason', ['right_picks_reward', 'streak_bonus']),
         supabase.from('settlements').select('fixture_id, verdict').eq('user_id', me),
+        supabase.from('inventory').select('quantity').eq('user_id', me).eq('item_id', 'h-double').maybeSingle(),
       ]);
       const profileRow = orThrow(profile);
       if (!profileRow) throw new Error('profile_missing');
       const streakDays: number = profileRow.streak_days;
+      const doubleCheckIns = orThrow(double)?.quantity ?? 0;
       const claimedIds = (orThrow(claims) ?? []).map((row) =>
         row.reason === 'streak_bonus' ? 'streak-bonus' : `right-${row.reference}`,
       );
@@ -450,11 +453,13 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
             ]
           : [],
       );
+      const checkedInToday = profileRow.last_check_in === lagosToday();
       const rows = rewardRows({
-        checkedInToday: profileRow.last_check_in === lagosToday(),
+        checkedInToday,
         streakDays,
         claimedIds,
         settledMatches,
+        doubleCheckIn: doubleCheckIns > 0,
       }).map((row): RewardRow =>
         row.id === 'invite'
           ? {
@@ -465,7 +470,7 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
             }
           : row,
       );
-      return { rows, streakDays };
+      return { rows, streakDays, checkedInToday };
     },
     getSeasonPass: async () => {
       const me = await myId();

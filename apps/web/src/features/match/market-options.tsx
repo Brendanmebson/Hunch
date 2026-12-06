@@ -42,6 +42,7 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
     <OptionButton
       key={option.key}
       option={option}
+      crest={teamFor(fixture, option)}
       isPicked={picked === option.key}
       isLocked={isLocked}
       isBlocked={blockedKeys.has(option.key)}
@@ -105,8 +106,17 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
 
   return (
     <>
-      <div className="flex flex-wrap gap-1.5">{market.options.map((option) => renderOption(option))}</div>
+      <div className="flex flex-wrap gap-2">
+        {market.options.map((option) => renderOption(option, 'min-h-14 flex-[1_1_9rem] text-body'))}
+      </div>
       {blockedNote}
     </>
   );
+};
+
+/** A team option ("Liverpool", "Man City") shows that club's crest; other options show none. */
+const teamFor = (fixture: MarketFixture, option: MarketOption) => {
+  if (option.label === fixture.home.name) return fixture.home;
+  if (option.label === fixture.away.name) return fixture.away;
+  return undefined;
 };

@@ -81,7 +81,19 @@ describe('badgesFor', () => {
       ['season-ticket', 2, false],
       ['streak-master', 3, false],
       ['wardrobe', 7, false],
+      ['hot-hand', 0, false],
+      ['unbeaten', 0, false],
+      ['streak-legend', 3, false],
+      ['halfway', 0, false],
+      ['pass-champion', 0, false],
+      ['pro-member', 0, false],
     ]);
+  });
+
+  it('counts runs, pass tiers and Pro for the newer badges', () => {
+    const badges = badgesFor({ matchesPicked: 0, streakDays: 0, itemsOwned: 0, bestRun: 6, passTier: 10, isPro: true });
+    const earned = badges.filter((badge) => badge.isEarned).map((badge) => badge.id);
+    expect(earned).toEqual(['hot-hand', 'halfway', 'pass-champion', 'pro-member']);
   });
 });
 

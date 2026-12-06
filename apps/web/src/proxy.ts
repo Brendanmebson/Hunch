@@ -68,8 +68,10 @@ export const config = {
     '/login',
     '/welcome',
     '/today/:path*',
+    '/live',
     '/home/:path*',
-    '/leagues/:path*',
+    // Only the page itself: /leagues/<logo>.png lives in public/ and must not be redirected to login.
+    '/leagues',
     '/match/:path*',
     '/season/:path*',
     '/chat/:path*',
