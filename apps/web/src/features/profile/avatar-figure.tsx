@@ -63,7 +63,7 @@ type TopStyle = {
   readonly isKit: boolean;
 };
 
-const topStyle = (id: string, club: string): TopStyle => {
+export const topStyle = (id: string, club: string): TopStyle => {
   const clubTrim = isLight(club) ? '#1f2a44' : '#ffffff';
   switch (id) {
     case 'top-tee':
@@ -165,7 +165,7 @@ const topStyle = (id: string, club: string): TopStyle => {
 
 type BootStyle = { readonly base: string; readonly sole: string; readonly flash: string };
 
-const BOOTS: Readonly<Record<string, BootStyle>> = {
+export const BOOTS: Readonly<Record<string, BootStyle>> = {
   'boot-black': { base: '#1b1b1b', sole: '#000000', flash: '#ffffff' },
   'boot-white': { base: '#f6f6f6', sole: '#c4c4c4', flash: '#1f2a44' },
   'boot-neon': { base: '#c6f432', sole: '#5b7310', flash: '#ff3d8b' },
