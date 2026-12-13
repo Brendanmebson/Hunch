@@ -53,8 +53,8 @@ describe('markGroupCalls', () => {
 });
 
 describe('rewards', () => {
-  it('pays 10 coins per right pick, never negative', () => {
-    expect(rightPicksReward(3)).toBe(30);
+  it('pays 3 coins per right pick, never negative', () => {
+    expect(rightPicksReward(3)).toBe(9);
     expect(rightPicksReward(-2)).toBe(0);
   });
 

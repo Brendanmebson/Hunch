@@ -59,42 +59,50 @@ const ClosingSoonNudge = ({
       </p>
       <p className="text-mute">
         You haven’t called it yet.
-        {othersUnpicked > 0 ? ` ${plural(othersUnpicked, 'other match', 'other matches')} still open too.` : ''}
+        {othersUnpicked > 0
+          ? ` ${plural(othersUnpicked, 'other match', 'other matches')} still open too.`
+          : ''}
       </p>
     </NudgeCard>
   );
 };
 
-/** Shown while today's check-in is still open and there's a streak to lose. */
+/** Shown until today's check-in is in and there's a streak to lose. It opens once the player has done something. */
 const StreakNudge = () => {
   const { data: rewards } = useRewardsQuery();
   const { data: entitlements } = useEntitlementsQuery();
   const claim = useClaimRewardMutation();
   const checkIn = rewards?.rows.find((row) => row.id === 'check-in');
-  if (!rewards || !entitlements || checkIn?.status !== 'available' || rewards.streakDays < 1) return null;
+  if (!rewards || !entitlements || !checkIn || rewards.checkedInToday || rewards.streakDays < 1) return null;
   const shields = entitlements.streakShields;
+  const isUnlocked = checkIn.status === 'available';
   return (
     <NudgeCard
       icon={<Flame aria-hidden="true" className="size-5" />}
       action={
-        <Button
-          disabled={claim.isPending}
-          onClick={() =>
-            claim.mutate('check-in', {
-              onSuccess: (coins) =>
-                toast.success(`Streak kept: ${rewards.streakDays + 1} days. +${coins} coins`),
-              onError: (error) => toast.error(shopErrorMessage(error)),
-            })
-          }
-        >
-          Check in · +{checkIn.coins}
-        </Button>
+        isUnlocked ? (
+          <Button
+            disabled={claim.isPending}
+            onClick={() =>
+              claim.mutate('check-in', {
+                onSuccess: (coins) =>
+                  toast.success(`Streak kept: ${rewards.streakDays + 1} days. +${coins} coins`),
+                onError: (error) => toast.error(shopErrorMessage(error)),
+              })
+            }
+          >
+            Check in · +{checkIn.coins}
+          </Button>
+        ) : (
+          <Button asChild>
+            <Link href="/missions#games">Play to keep it</Link>
+          </Button>
+        )
       }
     >
-      <p className="font-display text-title font-bold">
-        Keep your {rewards.streakDays}-day streak going
-      </p>
+      <p className="font-display text-title font-bold">Keep your {rewards.streakDays}-day streak going</p>
       <p className="text-mute">
+        {isUnlocked ? null : 'Call a match or play a game, then check in. '}
         {shields > 0 ? (
           `Miss a day and one of your ${plural(shields, 'streak shield')} covers it.`
         ) : (

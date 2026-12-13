@@ -5,13 +5,14 @@ import { PASS_SEASON, PASS_TIER_XP, PASS_TIERS, PASS_XP, type PassReward } from 
 
 /**
  * The database decides every pass claim with its own copy of the rewards and XP rules.
- * The XP rules are in the season pass migration; the tiers are in the economy migration,
- * which replaced the first set of rewards. This fails if they drift: change one, change
- * the other, and add a new migration for the database.
+ * The XP rules are in the season pass migration; the tiers are in the latest migration
+ * that replaces claim_pass_reward (the tighter economy one). This fails if they drift:
+ * change one, change the other, and add a new migration for the database.
  */
-const read = (file: string) => readFileSync(new URL(`../../../supabase/migrations/${file}`, import.meta.url), 'utf8');
+const read = (file: string) =>
+  readFileSync(new URL(`../../../supabase/migrations/${file}`, import.meta.url), 'utf8');
 const sql = read('20261203000100_season_pass.sql');
-const rewardsSql = read('20261205000000_economy_and_wardrobe.sql');
+const rewardsSql = read('20261208000000_tighter_economy.sql');
 
 const sqlValue = (reward: PassReward): [string, string] =>
   reward.kind === 'coins' ? ['coins', String(reward.coins)] : [reward.kind, reward.itemId];

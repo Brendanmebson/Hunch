@@ -2,6 +2,15 @@ import { settlePicks } from '@hunch/markets';
 import {
   coinPackById,
   COIN_REWARDS,
+  countsForStreak,
+  GAME_IDS,
+  GAME_REWARD_COINS,
+  GAME_RULES,
+  MISSION_PREFIX,
+  missionRows,
+  weekStartOf,
+  type GameId,
+  type MissionRow,
   nextStreak,
   passClaimId,
   passItemRefund,
@@ -17,7 +26,7 @@ import {
   shopItemsIn,
 } from '@hunch/scoring';
 import type { Entitlements, Fixture, Group, Outcome } from '@hunch/types';
-import { InsufficientCoinsError, ShopRuleError, type DemoPurchase, type Rewards } from '../data-source';
+import { InsufficientCoinsError, ShopRuleError, YOU, type DemoPurchase, type Rewards } from '../data-source';
 import type { SeedPlayerState } from './state';
 
 type ShopDeps = {
@@ -28,6 +37,8 @@ type ShopDeps = {
   readonly fixtures: () => readonly Fixture[];
   readonly outcomeOf: (fixtureId: string) => Outcome | null;
   readonly memberGroups: () => readonly Group[];
+  /** The Lagos date of a moment, YYYY-MM-DD. */
+  readonly dateOf: (moment: string) => string;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -59,6 +70,7 @@ export const createSeedShop = ({
   fixtures,
   outcomeOf,
   memberGroups,
+  dateOf,
 }: ShopDeps) => {
   const entitlements = (): Entitlements => {
     const state = readState();
@@ -86,9 +98,24 @@ export const createSeedShop = ({
           fixtureId: fixture.id,
           title: `${fixture.home.name} v ${fixture.away.name}`,
           rightPicks: settlePicks(fixture, outcome, picks).right,
+          kickoffAt: fixture.kickoffAt,
         },
       ];
     });
+
+  /** A match called today, or a game finished today. */
+  const hasPlayedToday = (state: SeedPlayerState): boolean => {
+    const date = today();
+    return (
+      Object.entries(state.pickDates).some(
+        ([fixtureId, day]) => day === date && Object.keys(state.myPicks[fixtureId] ?? {}).length > 0,
+      ) ||
+      GAME_IDS.some((game) => {
+        const best = state.gamePlays[`${date}|${game}`];
+        return best !== undefined && countsForStreak(game, best);
+      })
+    );
+  };
 
   const rewards = (): Rewards => {
     const state = readState();
@@ -96,6 +123,7 @@ export const createSeedShop = ({
     const checkedInToday = state.lastCheckInDate === today();
     const rows = rewardRows({
       checkedInToday,
+      playedToday: hasPlayedToday(state),
       streakDays: state.streakDays,
       claimedIds: state.claimedRewardIds,
       settledMatches,
@@ -122,7 +150,84 @@ export const createSeedShop = ({
     };
   };
 
+  const missions = (): MissionRow[] => {
+    const state = readState();
+    const date = today();
+    const monday = weekStartOf(date);
+    const isThisWeek = (day: string) => day >= monday && day <= date;
+    const pickDates = Object.entries(state.pickDates)
+      .filter(([fixtureId]) => Object.keys(state.myPicks[fixtureId] ?? {}).length)
+      .map(([, day]) => day);
+    const plays = Object.entries(state.gamePlays).map(([key, best]) => {
+      const [day = '', game = ''] = key.split('|');
+      return { day, game, best };
+    });
+    const bestAt = (game: GameId) =>
+      plays.reduce((best, play) => (play.game === game ? Math.max(best, play.best) : best), 0);
+    return missionRows({
+      today: date,
+      claimedIds: state.claimedRewardIds,
+      counts: {
+        today: {
+          matchesPicked: pickDates.filter((day) => day === date).length,
+          messagesSent: Object.values(state.messages)
+            .flat()
+            .filter((message) => message.author === YOU && dateOf(message.sentAt) === date).length,
+          gamesPlayed: plays.filter((play) => play.day === date).length,
+        },
+        week: {
+          matchesPicked: pickDates.filter(isThisWeek).length,
+          rightPicks: settledMatchesOf(state)
+            .filter((match) => isThisWeek(dateOf(match.kickoffAt)))
+            .reduce((sum, match) => sum + match.rightPicks, 0),
+          gameDays: new Set(plays.filter((play) => isThisWeek(play.day)).map((play) => play.day)).size,
+        },
+        ever: {
+          matchesPicked: Object.values(state.myPicks).filter((picks) => Object.keys(picks).length).length,
+          privateGroups:
+            state.createdGroups.length +
+            memberGroups().filter((group) => state.joinedGroupIds.includes(group.id)).length,
+          seasonPicks: Object.keys(state.seasonPicks).length,
+          hasClub: state.favouriteClub ? 1 : 0,
+          bestPenalties: bestAt('penalties'),
+          bestKeepyUps: bestAt('keepy-ups'),
+        },
+      },
+    });
+  };
+
+  const recordGamePlay = async (game: GameId, score: number): Promise<number> => {
+    const { max, coinTarget } = GAME_RULES[game];
+    if (!Number.isInteger(score) || score < 0 || score > max)
+      throw new ShopRuleError('That score can’t be saved');
+    const key = `${today()}|${game}`;
+    const rewardId = `game:${key}`;
+    const earned =
+      score >= coinTarget && !readState().claimedRewardIds.includes(rewardId) ? GAME_REWARD_COINS : 0;
+    writeState((state) => {
+      const next = {
+        ...state,
+        gamePlays: { ...state.gamePlays, [key]: Math.max(score, state.gamePlays[key] ?? 0) },
+      };
+      return earned
+        ? { ...withLedger(next, earned), claimedRewardIds: [...next.claimedRewardIds, rewardId] }
+        : next;
+    });
+    return earned;
+  };
+
+  const claimMission = (claimId: string): number => {
+    const row = missions().find((candidate) => candidate.claimId === claimId);
+    if (!row || row.status !== 'available') throw new ShopRuleError('That reward isn’t ready to claim');
+    writeState((state) => ({
+      ...withLedger(state, row.coins),
+      claimedRewardIds: [...state.claimedRewardIds, claimId],
+    }));
+    return row.coins;
+  };
+
   const claimReward = async (rewardId: string): Promise<number> => {
+    if (rewardId.startsWith(MISSION_PREFIX)) return claimMission(rewardId);
     const row = rewards().rows.find((candidate) => candidate.id === rewardId);
     if (!row || row.status !== 'available') throw new ShopRuleError('That reward isn’t ready to claim');
     writeState((state) =>
@@ -292,6 +397,8 @@ export const createSeedShop = ({
     getSeasonPass: async () => seasonPass(),
     claimPassReward,
     claimReward,
+    getMissions: async () => missions(),
+    recordGamePlay,
     buyItem,
     toggleLook,
     applyDemoPurchase,

@@ -1,15 +1,51 @@
+export { isRulePoints, MAX_RULE_POINTS, type ScoringRules } from './group-scoring';
+export {
+  CREST_COLOURS,
+  CREST_SHAPES,
+  crestLetters,
+  isCrestLetters,
+  isGroupCrest,
+  type CrestColour,
+  type CrestShape,
+  type GroupCrest,
+} from './group-crest';
 export { buildTable, visibleTableRows, type FinishedFixture, type TableRow } from './table';
 export { markGroupCalls, type CallRecord, type MarkedCall } from './call-record';
 export {
   COIN_REWARDS,
+  FIRST_PICK_COINS,
   coinPackBonusPercent,
   FREE_PRIVATE_GROUP_LIMIT,
+  INVITE_WELCOME_COINS,
   isStreakBonusDue,
   rightPicksReward,
   STARTING_COINS,
   STATS_PACK_PRICE,
   STREAK_BONUS_DAYS,
 } from './rewards';
+export {
+  countsForStreak,
+  GAME_IDS,
+  GAME_REWARD_COINS,
+  GAME_RULES,
+  MISSION_PREFIX,
+  missionRows,
+  MISSIONS,
+  weekStartOf,
+  type GameId,
+  type MissionCounts,
+  type MissionKind,
+  type MissionRow,
+  type MissionStatus,
+} from './missions';
+export {
+  buildGameBoard,
+  GAME_BOARD_SIZE,
+  GAME_HISTORY_SIZE,
+  type GameBoard,
+  type GameBoardRow,
+  type GamePlay,
+} from './game-board';
 export { isPickWindowOpen, pickDeadline } from './pick-window';
 export {
   GIFTS,

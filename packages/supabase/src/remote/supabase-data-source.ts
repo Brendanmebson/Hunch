@@ -1,6 +1,10 @@
 import {
   clubByName,
   GIFTS,
+  isRulePoints,
+  isGroupCrest,
+  MISSION_PREFIX,
+  missionRows,
   parseOutfit,
   PASS_SEASON,
   passRewardAt,
@@ -19,6 +23,8 @@ import type {
 } from '@hunch/types';
 import { HUNCH_DB_SCHEMA, type HunchSupabaseClient } from '../config';
 import {
+  type CodeCheckResult,
+  type CodeSendResult,
   NotOwnedError,
   ShopRuleError,
   YOU,
@@ -410,14 +416,20 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
     },
     getRewards: async () => {
       const me = await myId();
-      const [profile, claims, settled, double] = await Promise.all([
+      const [profile, claims, settled, double, played] = await Promise.all([
         supabase.from('profiles').select('streak_days, last_check_in').eq('id', me).single(),
         supabase
           .from('coin_ledger')
           .select('reason, reference')
           .in('reason', ['right_picks_reward', 'streak_bonus']),
         supabase.from('settlements').select('fixture_id, verdict').eq('user_id', me),
-        supabase.from('inventory').select('quantity').eq('user_id', me).eq('item_id', 'h-double').maybeSingle(),
+        supabase
+          .from('inventory')
+          .select('quantity')
+          .eq('user_id', me)
+          .eq('item_id', 'h-double')
+          .maybeSingle(),
+        supabase.rpc('has_played_today'),
       ]);
       const profileRow = orThrow(profile);
       if (!profileRow) throw new Error('profile_missing');
@@ -456,6 +468,7 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
       const checkedInToday = profileRow.last_check_in === lagosToday();
       const rows = rewardRows({
         checkedInToday,
+        playedToday: orThrow(played) === true,
         streakDays,
         claimedIds,
         settledMatches,
@@ -491,7 +504,56 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
       orThrow(await supabase.rpc('claim_pass_reward', { p_track: track, p_tier: tier }));
       return reward;
     },
-    claimReward: async (rewardId) => orThrow(await supabase.rpc('claim_reward', { p_reward_id: rewardId })),
+    claimReward: async (rewardId) =>
+      orThrow(
+        rewardId.startsWith(MISSION_PREFIX)
+          ? await supabase.rpc('claim_mission', { p_claim_id: rewardId })
+          : await supabase.rpc('claim_reward', { p_reward_id: rewardId }),
+      ),
+    getGameBoard: async (groupId, game, range) => {
+      const me = await myId();
+      type Named = { user_id: string; display_name: string };
+      const board: {
+        rows: (Named & { rank: number; best: number; days: number })[];
+        history: (Named & { played_on: string; best: number })[];
+      } = orThrow(
+        await supabase.rpc('group_game_board', {
+          p_group_id: groupId,
+          p_game: game,
+          p_week_only: range === 'week',
+        }),
+      );
+      const nameOf = (row: Named) => (row.user_id === me ? YOU : row.display_name);
+      return {
+        rows: board.rows.map((row) => ({
+          playerName: nameOf(row),
+          rank: row.rank,
+          best: row.best,
+          days: row.days,
+        })),
+        history: board.history.map((row) => ({
+          playerName: nameOf(row),
+          date: row.played_on,
+          score: row.best,
+        })),
+      };
+    },
+    getMissions: async () => {
+      await myId();
+      const [counts, claimed] = await Promise.all([
+        supabase.rpc('mission_counts'),
+        supabase.rpc('claimed_missions'),
+      ]);
+      return missionRows({
+        counts: orThrow(counts),
+        claimedIds: orThrow(claimed) ?? [],
+        today: lagosToday(),
+      });
+    },
+    recordGamePlay: async (game, score) => {
+      await myId();
+      return orThrow(await supabase.rpc('record_game_play', { p_game: game, p_score: score })) ?? 0;
+    },
     buyItem: async (itemId, groupId) => {
       orThrow(await supabase.rpc('buy_item', { p_item_id: itemId, p_group_id: groupId }));
     },
@@ -511,6 +573,133 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
         outfit: parseOutfit(row?.avatar),
         photo: row?.photo ?? null,
       };
+    },
+    getWeekRecap: async (groupId) => {
+      const me = await myId();
+      const rows: { user_id: string; display_name: string; right_picks: number; points: number }[] =
+        orThrow(await supabase.rpc('group_recap', { p_group_id: groupId })) ?? [];
+      return rows.map((row) => ({
+        playerName: row.user_id === me ? YOU : row.display_name,
+        right: row.right_picks,
+        points: row.points,
+      }));
+    },
+    getWhatsApp: async () => {
+      await myId();
+      return orThrow(await supabase.rpc('get_whatsapp')) ?? null;
+    },
+    startWhatsAppVerification: async (phone) => {
+      await myId();
+      const { data, error } = await supabase.functions.invoke<CodeSendResult>('send-whatsapp-code', {
+        body: { phone },
+      });
+      if (error || !data) throw new Error('code_send_failed');
+      return data;
+    },
+    confirmWhatsApp: async (code) => {
+      await myId();
+      return orThrow(await supabase.rpc('confirm_whatsapp', { p_code: code })) as CodeCheckResult;
+    },
+    removeWhatsApp: async () => {
+      await myId();
+      orThrow(await supabase.rpc('remove_whatsapp'));
+    },
+    getMyCalls: async () => {
+      const me = await myId();
+      const rows: { market_key: string; verdict: string }[] =
+        orThrow(
+          await supabase
+            .from('settlements')
+            .select('market_key, verdict')
+            .eq('user_id', me)
+            .neq('verdict', 'void')
+            .order('settled_at', { ascending: false })
+            .limit(1000),
+        ) ?? [];
+      return rows.map((row) => ({ marketKey: row.market_key, isRight: row.verdict === 'right' }));
+    },
+    getGroupScoring: async (groupId) => {
+      await myId();
+      const found = orThrow(await supabase.rpc('get_group_scoring', { p_group_id: groupId }));
+      const rules = Object.fromEntries(
+        Object.entries(found?.rules ?? {}).filter((entry): entry is [string, number] =>
+          isRulePoints(entry[1]),
+        ),
+      );
+      return { rules, isUnlocked: found?.is_unlocked === true, canEdit: found?.can_edit === true };
+    },
+    setGroupScoring: async (groupId, rules) => {
+      await myId();
+      orThrow(await supabase.rpc('set_group_scoring', { p_group_id: groupId, p_points: rules }));
+    },
+    getGroupCrest: async (groupId) => {
+      await myId();
+      const found = orThrow(await supabase.rpc('get_group_crest', { p_group_id: groupId }));
+      return {
+        crest: isGroupCrest(found?.crest) ? found.crest : null,
+        isUnlocked: found?.is_unlocked === true,
+        canEdit: found?.can_edit === true,
+      };
+    },
+    setGroupCrest: async (groupId, crest) => {
+      await myId();
+      orThrow(
+        await supabase.rpc('set_group_crest', {
+          p_group_id: groupId,
+          p_shape: crest?.shape ?? null,
+          p_colour: crest?.colour ?? null,
+          p_letters: crest?.letters ?? null,
+        }),
+      );
+    },
+    getSeasonTable: async (groupId) => {
+      const me = await myId();
+      // The table call returns nothing without the perk, so these say whether it's unlocked.
+      const perks =
+        orThrow(await supabase.from('group_perks').select('item_id').eq('group_id', groupId)) ?? [];
+      const groupPro =
+        orThrow(
+          await supabase
+            .from('subscriptions')
+            .select('plan')
+            .eq('group_id', groupId)
+            .eq('plan', 'group_pro')
+            .neq('status', 'cancelled'),
+        ) ?? [];
+      const found: {
+        user_id: string;
+        display_name: string;
+        picks: number;
+        right_picks: number;
+        points: number;
+      }[] = orThrow(await supabase.rpc('group_season_table', { p_group_id: groupId })) ?? [];
+      return {
+        isUnlocked:
+          found.length > 0 || perks.some((perk) => perk.item_id === 'gp-league') || groupPro.length > 0,
+        rows: found.map((row, index) => ({
+          playerName: row.user_id === me ? YOU : row.display_name,
+          rank: index + 1,
+          picks: row.picks,
+          right: row.right_picks,
+          points: row.points,
+        })),
+      };
+    },
+    getReminders: async () => {
+      const me = await myId();
+      const row = orThrow(await supabase.from('profiles').select('reminders').eq('id', me).single());
+      return row?.reminders !== false;
+    },
+    setReminders: async (on) => {
+      await myId();
+      orThrow(await supabase.rpc('set_reminders', { p_on: on }));
+    },
+    trackEvent: async (name) => {
+      try {
+        await supabase.rpc('track_event', { p_name: name });
+      } catch {
+        // Measuring must never get in the player's way.
+      }
     },
     saveOutfit: async (outfit) => {
       await myId();

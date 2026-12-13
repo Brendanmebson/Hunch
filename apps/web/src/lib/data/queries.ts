@@ -1,8 +1,8 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { PassTrack } from '@hunch/scoring';
-import type { DemoPurchase, OwnMessageBody, Slip } from '@hunch/supabase';
+import type { GroupCrest, PassTrack, ScoringRules, GameId } from '@hunch/scoring';
+import type { DemoPurchase, GrowthEvent, OwnMessageBody, Slip, GameRange } from '@hunch/supabase';
 import { fetchLeagueTable } from '@/lib/football/http-feed';
 import { startPurchase } from '@/lib/payments/start-purchase';
 import type { ChatMessage, SeasonPicks } from '@hunch/types';
@@ -27,11 +27,16 @@ export const queryKeys = {
   groupByCode: (code: string) => ['group-by-code', code] as const,
   messages: (groupId: string) => ['messages', groupId] as const,
   rewards: ['rewards'] as const,
+  missions: ['missions'] as const,
+  gameBoards: ['game-board'] as const,
+  gameBoard: (groupId: string, game: GameId, range: GameRange) =>
+    ['game-board', groupId, game, range] as const,
   seasonPass: ['season-pass'] as const,
   progress: ['progress'] as const,
   groupRuns: (groupId: string) => ['group-runs', groupId] as const,
   leagueTable: (leagueId: number) => ['league-table', leagueId] as const,
   profile: ['profile'] as const,
+  reminders: ['reminders'] as const,
 };
 
 /** The week's division, called-it streak and called-it picks. Settles at full time, so a minute's staleness is fine. */
@@ -128,6 +133,10 @@ export const useSavePicksMutation = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.myPicks });
       void queryClient.invalidateQueries({ queryKey: queryKeys.allGroupPicks });
       void queryClient.invalidateQueries({ queryKey: queryKeys.seasonPass });
+      // A call unlocks the day's check-in.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.rewards });
+      // The first pick pays a bonus.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.coinBalance });
     },
   });
 };
@@ -260,7 +269,12 @@ const useInvalidateWallet = () => {
       queryKeys.coinBalance,
       queryKeys.entitlements,
       queryKeys.rewards,
+      queryKeys.missions,
       queryKeys.seasonPass,
+      // Buying a group perk unlocks these.
+      ['group-scoring'],
+      ['group-crest'],
+      ['season-table'],
     ]) {
       void queryClient.invalidateQueries({ queryKey });
     }
@@ -280,6 +294,38 @@ export const useClaimPassRewardMutation = () => {
     mutationFn: ({ track, tier }: { readonly track: PassTrack; readonly tier: number }) =>
       dataSource.claimPassReward(track, tier),
     onSuccess: invalidate,
+  });
+};
+
+/** Picks, chat and games all move missions, so they're re-read whenever they're shown. */
+export const useMissionsQuery = () => {
+  const dataSource = useDataSource();
+  return useQuery({ queryKey: queryKeys.missions, queryFn: dataSource.getMissions, staleTime: 0 });
+};
+
+export const useGameBoardQuery = (groupId: string | undefined, game: GameId, range: GameRange) => {
+  const dataSource = useDataSource();
+  return useQuery({
+    queryKey: queryKeys.gameBoard(groupId ?? '', game, range),
+    queryFn: () => dataSource.getGameBoard(groupId ?? '', game, range),
+    enabled: groupId !== undefined,
+    staleTime: 0,
+  });
+};
+
+export const useRecordGamePlayMutation = () => {
+  const dataSource = useDataSource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ game, score }: { readonly game: GameId; readonly score: number }) =>
+      dataSource.recordGamePlay(game, score),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.missions });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.gameBoards });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.coinBalance });
+      // A finished game unlocks the day's check-in.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.rewards });
+    },
   });
 };
 
@@ -329,6 +375,111 @@ export const usePurchaseMutation = () => {
 export const useProfileQuery = () => {
   const dataSource = useDataSource();
   return useQuery({ queryKey: queryKeys.profile, queryFn: dataSource.getProfile });
+};
+
+export const useWeekRecapQuery = (groupId: string) => {
+  const dataSource = useDataSource();
+  return useQuery({
+    queryKey: ['week-recap', groupId],
+    queryFn: () => dataSource.getWeekRecap(groupId),
+  });
+};
+
+export const useMyCallsQuery = () => {
+  const dataSource = useDataSource();
+  return useQuery({ queryKey: ['my-calls'], queryFn: dataSource.getMyCalls });
+};
+
+export const useWhatsAppQuery = () => {
+  const dataSource = useDataSource();
+  return useQuery({ queryKey: ['whatsapp'], queryFn: dataSource.getWhatsApp });
+};
+
+export const useStartWhatsAppMutation = () => {
+  const dataSource = useDataSource();
+  return useMutation({ mutationFn: dataSource.startWhatsAppVerification });
+};
+
+export const useConfirmWhatsAppMutation = () => {
+  const dataSource = useDataSource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: dataSource.confirmWhatsApp,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['whatsapp'] }),
+  });
+};
+
+export const useRemoveWhatsAppMutation = () => {
+  const dataSource = useDataSource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: dataSource.removeWhatsApp,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['whatsapp'] }),
+  });
+};
+
+export const useGroupScoringQuery = (groupId: string) => {
+  const dataSource = useDataSource();
+  return useQuery({
+    queryKey: ['group-scoring', groupId],
+    queryFn: () => dataSource.getGroupScoring(groupId),
+    enabled: Boolean(groupId),
+  });
+};
+
+export const useSetGroupScoringMutation = (groupId: string) => {
+  const dataSource = useDataSource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (rules: ScoringRules) => dataSource.setGroupScoring(groupId, rules),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['group-scoring', groupId] });
+      void queryClient.invalidateQueries({ queryKey: ['week-recap', groupId] });
+    },
+  });
+};
+
+export const useGroupCrestQuery = (groupId: string) => {
+  const dataSource = useDataSource();
+  return useQuery({
+    queryKey: ['group-crest', groupId],
+    queryFn: () => dataSource.getGroupCrest(groupId),
+    enabled: Boolean(groupId),
+  });
+};
+
+export const useSetGroupCrestMutation = (groupId: string) => {
+  const dataSource = useDataSource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (crest: GroupCrest | null) => dataSource.setGroupCrest(groupId, crest),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['group-crest', groupId] }),
+  });
+};
+
+export const useSeasonTableQuery = (groupId: string) => {
+  const dataSource = useDataSource();
+  return useQuery({ queryKey: ['season-table', groupId], queryFn: () => dataSource.getSeasonTable(groupId) });
+};
+
+export const useRemindersQuery = () => {
+  const dataSource = useDataSource();
+  return useQuery({ queryKey: queryKeys.reminders, queryFn: dataSource.getReminders });
+};
+
+export const useSetRemindersMutation = () => {
+  const dataSource = useDataSource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: dataSource.setReminders,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.reminders }),
+  });
+};
+
+/** Fire and forget: measuring never gets in the way of what the player is doing. */
+export const useTrackEvent = () => {
+  const dataSource = useDataSource();
+  return (name: GrowthEvent) => void dataSource.trackEvent(name).catch(() => undefined);
 };
 
 export const useSaveOutfitMutation = () => {

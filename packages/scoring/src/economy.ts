@@ -11,15 +11,15 @@ export const COIN_PACKS = [
 export type CoinPack = (typeof COIN_PACKS)[number];
 
 /**
- * One time only, and only before the player's first payment: four times the
- * coins of the ₦200 pack, plus the Gold frame. Getting a first payment is worth
- * more than the margin on it, because players who've paid once pay again.
+ * One time only, and only before the player's first payment: a little over the
+ * regular rate (1.25 coins a naira), plus the Gold frame. It's a small nudge to
+ * pay once, not a discount on the coins.
  */
 export const STARTER_PACK = {
   id: 'pack-starter',
-  coins: 1000,
+  coins: 400,
   priceNaira: 300,
-  itemId: 'fr-gold',
+  itemId: 'fr-chalk',
 } as const;
 
 /** The labels on the coin packs: one marked as the usual pick, the biggest as the best deal. */
@@ -44,7 +44,6 @@ export const PLANS = {
       'Deep stats on every match',
       'Your call accuracy history',
       'Unlimited private groups',
-      'No ads',
       'PRO tag on your name',
     ],
   },
@@ -55,7 +54,6 @@ export const PLANS = {
       'Pro for everyone in one private group',
       'All four group perks for that group',
       '600 coins a month for you',
-      'Season-long group league with custom scoring',
     ],
   },
 } as const;
@@ -203,6 +201,8 @@ export type RewardRow = {
 
 export type RewardInput = {
   readonly checkedInToday: boolean;
+  /** Whether the player has called a match or finished a game today. The check-in waits for it. */
+  readonly playedToday: boolean;
   readonly streakDays: number;
   /** A Double check-in helper is in the player's pack: the next check-in pays twice. */
   readonly doubleCheckIn?: boolean;
@@ -224,6 +224,7 @@ const statusOf = (id: string, canClaim: boolean, claimedIds: readonly string[]):
  */
 export const rewardRows = ({
   checkedInToday,
+  playedToday,
   streakDays,
   claimedIds,
   settledMatches,
@@ -232,12 +233,16 @@ export const rewardRows = ({
   {
     id: 'check-in',
     title: 'Daily check-in',
-    detail: doubleCheckIn
-      ? `Doubled by a Double check-in · Streak: ${streakDays} ${streakDays === 1 ? 'day' : 'days'}`
-      : `Streak: ${streakDays} ${streakDays === 1 ? 'day' : 'days'}`,
+    detail: [
+      checkedInToday || playedToday ? null : 'Call a match or play a game first',
+      doubleCheckIn ? 'Doubled by a Double check-in' : null,
+      `Streak: ${streakDays} ${streakDays === 1 ? 'day' : 'days'}`,
+    ]
+      .filter(Boolean)
+      .join(' · '),
     coins: doubleCheckIn ? COIN_REWARDS.dailyCheckIn * 2 : COIN_REWARDS.dailyCheckIn,
-    status: checkedInToday ? 'not_yet' : 'available',
-    note: checkedInToday ? 'Back tomorrow' : null,
+    status: checkedInToday || !playedToday ? 'not_yet' : 'available',
+    note: checkedInToday ? 'Back tomorrow' : playedToday ? null : 'Play first',
   },
   ...settledMatches.map(({ fixtureId, title, rightPicks }): RewardRow => {
     const id = `right-${fixtureId}`;
@@ -261,7 +266,8 @@ export const rewardRows = ({
   {
     id: 'invite',
     title: 'Invite a friend',
-    detail: 'Paid when a friend joins with your code. In this demo, tap to simulate one joining',
+    detail:
+      'Paid when a friend joins with your code and makes their first pick. They get coins too. In this demo, tap to simulate it',
     coins: COIN_REWARDS.inviteFriend,
     status: statusOf('invite', true, claimedIds),
     note: null,

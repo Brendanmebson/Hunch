@@ -23,11 +23,15 @@ import { getAuthService } from '@/features/auth/get-auth-service';
 import { BadgeList } from '@/features/shop/shop-parts';
 import { coinCount, shopErrorMessage } from '@/features/shop/shop-copy';
 import { cn } from '@/lib/cn';
+import { AccuracyBreakdown } from './accuracy-breakdown';
+import { WhatsAppField } from './whatsapp-field';
 import {
   queryKeys,
   useBuyWearMutation,
   useCoinBalanceQuery,
   useEntitlementsQuery,
+  useRemindersQuery,
+  useSetRemindersMutation,
   useMyPicksQuery,
   useProfileQuery,
   useProgressQuery,
@@ -83,6 +87,9 @@ export const ProfileScreen = () => {
       <ProfileHero profile={profile} outfit={outfit} clubColour={clubColour} name={name} />
       <div className="mx-auto max-w-[1180px] px-4 pb-24 sm:px-6">
         <StatsSection />
+        <Section id="accuracy" title="Your accuracy">
+          <AccuracyBreakdown hasPro={entitlements.isPro || entitlements.groupProGroupId !== null} />
+        </Section>
         <AchievementsSection itemsOwned={entitlements.ownedItemIds.length} isPro={entitlements.isPro} />
         <Section
           id="wardrobe"
@@ -108,8 +115,36 @@ export const ProfileScreen = () => {
             />
           </div>
         </Section>
+        <ReminderSection />
       </div>
     </>
+  );
+};
+
+/** One switch: an email before picks lock on matches you haven't called. */
+const ReminderSection = () => {
+  const { data: on } = useRemindersQuery();
+  const setReminders = useSetRemindersMutation();
+  return (
+    <Section id="reminders" title="Reminders" note="Only when you haven’t called a match.">
+      <label className="flex min-h-11 items-center gap-3 text-body font-medium">
+        <input
+          type="checkbox"
+          className="size-5 accent-pitch"
+          checked={on ?? true}
+          disabled={on === undefined || setReminders.isPending}
+          onChange={(event) => setReminders.mutate(event.target.checked)}
+        />
+        Remind me before picks lock
+      </label>
+      <p className="text-caption text-mute">By email, or on WhatsApp if you add a number.</p>
+      {on === false ? null : <WhatsAppField />}
+      {setReminders.isError ? (
+        <p role="alert" className="mt-2 text-small text-danger">
+          Couldn’t save that. Try again.
+        </p>
+      ) : null}
+    </Section>
   );
 };
 

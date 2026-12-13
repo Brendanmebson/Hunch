@@ -7,7 +7,7 @@ export type SeedSquadPlayer = SquadPlayer & { readonly position: string | null }
 
 /** Keyed by the club name the sample fixtures use. */
 export const SEED_SQUADS: Readonly<Record<string, readonly SeedSquadPlayer[]>> = {
-  'Arsenal': [
+  Arsenal: [
     { id: '3189', name: 'Kepa Arrizabalaga', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '4832', name: 'David Raya', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '74831', name: 'Illan Meslier', shirt: null, photoUrl: null, position: 'Goalkeeper' },
@@ -60,11 +60,11 @@ export const SEED_SQUADS: Readonly<Record<string, readonly SeedSquadPlayer[]>> =
     { id: '152515', name: 'Nicolas Jackson', shirt: null, photoUrl: null, position: 'Attacker' },
     { id: '181901', name: 'Alejandro Garnacho', shirt: null, photoUrl: null, position: 'Attacker' },
     { id: '260718', name: 'Alysson', shirt: null, photoUrl: null, position: 'Attacker' },
-    { id: '265040', name: 'Ibrahim M\'Baye', shirt: null, photoUrl: null, position: 'Attacker' },
+    { id: '265040', name: "Ibrahim M'Baye", shirt: null, photoUrl: null, position: 'Attacker' },
     { id: '280446', name: 'Brian Madjo', shirt: null, photoUrl: null, position: 'Attacker' },
     { id: '289528', name: 'George Hemmings', shirt: null, photoUrl: null, position: 'Attacker' },
   ],
-  'Bournemouth': [
+  Bournemouth: [
     { id: '8079', name: 'Fraser Forster', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '41381', name: 'Michele Di Gregorio', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '121765', name: 'Đorđe Petrović', shirt: null, photoUrl: null, position: 'Goalkeeper' },
@@ -94,7 +94,7 @@ export const SEED_SQUADS: Readonly<Record<string, readonly SeedSquadPlayer[]>> =
     { id: '203356', name: 'Rayan', shirt: null, photoUrl: null, position: 'Attacker' },
     { id: '204241', name: 'Eli Kroupi', shirt: null, photoUrl: null, position: 'Attacker' },
   ],
-  'Brentford': [
+  Brentford: [
     { id: '4419', name: 'Ellery Balcombe', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '102046', name: 'Caoimhin Kelleher', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '144530', name: 'Hákon Rafn Valdimarsson', shirt: null, photoUrl: null, position: 'Goalkeeper' },
@@ -125,7 +125,7 @@ export const SEED_SQUADS: Readonly<Record<string, readonly SeedSquadPlayer[]>> =
     { id: '213296', name: 'Gustavo Gomes', shirt: null, photoUrl: null, position: 'Attacker' },
     { id: '213518', name: 'Kaye Furo', shirt: null, photoUrl: null, position: 'Attacker' },
   ],
-  'Brighton': [
+  Brighton: [
     { id: '4040', name: 'Jason Steele', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '126870', name: 'Bart Verbruggen', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '140203', name: 'Thomas McGill', shirt: null, photoUrl: null, position: 'Goalkeeper' },
@@ -139,7 +139,7 @@ export const SEED_SQUADS: Readonly<Record<string, readonly SeedSquadPlayer[]>> =
     { id: '147891', name: 'Jaouen Hadjam', shirt: null, photoUrl: null, position: 'Defender' },
     { id: '185116', name: 'Costinha', shirt: null, photoUrl: null, position: 'Defender' },
     { id: '216835', name: 'Luka Vušković', shirt: null, photoUrl: null, position: 'Defender' },
-    { id: '3974', name: 'Matt O\'Riley', shirt: null, photoUrl: null, position: 'Midfielder' },
+    { id: '3974', name: "Matt O'Riley", shirt: null, photoUrl: null, position: 'Midfielder' },
     { id: '8273', name: 'Pascal Groß', shirt: null, photoUrl: null, position: 'Midfielder' },
     { id: '145613', name: 'Yasin Ayari', shirt: null, photoUrl: null, position: 'Midfielder' },
     { id: '178951', name: 'Diego Gómez', shirt: null, photoUrl: null, position: 'Midfielder' },
@@ -157,7 +157,7 @@ export const SEED_SQUADS: Readonly<Record<string, readonly SeedSquadPlayer[]>> =
     { id: '264300', name: 'Charalampos Kostoulas', shirt: null, photoUrl: null, position: 'Attacker' },
     { id: '279784', name: 'Zadok Yohanna', shirt: null, photoUrl: null, position: 'Attacker' },
   ],
-  'Chelsea': [
+  Chelsea: [
     { id: '3141', name: 'Emiliano Martínez', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '137544', name: 'Gabriel Slonina', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '175910', name: 'Teddy Sharman-Lowe', shirt: null, photoUrl: null, position: 'Goalkeeper' },
@@ -250,7 +250,7 @@ export const SEED_SQUADS: Readonly<Record<string, readonly SeedSquadPlayer[]>> =
     { id: '224618', name: 'Zavier Gozo', shirt: null, photoUrl: null, position: 'Attacker' },
     { id: '304343', name: 'Charlie Walker-Smith', shirt: null, photoUrl: null, position: null },
   ],
-  'Everton': [
+  Everton: [
     { id: '3309', name: 'Jordan Pickford', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '6180', name: 'Thomas King', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '82135', name: 'Mark Travers', shirt: null, photoUrl: null, position: 'Goalkeeper' },
@@ -259,7 +259,7 @@ export const SEED_SQUADS: Readonly<Record<string, readonly SeedSquadPlayer[]>> =
     { id: '7829', name: 'Michael Keane', shirt: null, photoUrl: null, position: 'Defender' },
     { id: '16165', name: 'Vitalii Mykolenko', shirt: null, photoUrl: null, position: 'Defender' },
     { id: '114120', name: 'Jarrad Branthwaite', shirt: null, photoUrl: null, position: 'Defender' },
-    { id: '131569', name: 'Jake O\'Brien', shirt: null, photoUrl: null, position: 'Defender' },
+    { id: '131569', name: "Jake O'Brien", shirt: null, photoUrl: null, position: 'Defender' },
     { id: '24102', name: 'Christian Nørgaard', shirt: null, photoUrl: null, position: 'Midfielder' },
     { id: '101076', name: 'James Garner', shirt: null, photoUrl: null, position: 'Midfielder' },
     { id: '136284', name: 'Hayden Hackney', shirt: null, photoUrl: null, position: 'Midfielder' },
@@ -274,7 +274,7 @@ export const SEED_SQUADS: Readonly<Record<string, readonly SeedSquadPlayer[]>> =
     { id: '244747', name: 'Briaden Graham', shirt: null, photoUrl: null, position: 'Attacker' },
     { id: '250436', name: 'Tyrique George', shirt: null, photoUrl: null, position: 'Attacker' },
   ],
-  'Fulham': [
+  Fulham: [
     { id: '3174', name: 'Bernd Leno', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '8366', name: 'Benjamin Lecomte', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '300279', name: 'Alex Borto', shirt: null, photoUrl: null, position: 'Goalkeeper' },
@@ -344,7 +344,7 @@ export const SEED_SQUADS: Readonly<Record<string, readonly SeedSquadPlayer[]>> =
     { id: '9814', name: 'Kjell Scherpen', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '4017', name: 'Darnell Furlong', shirt: null, photoUrl: null, position: 'Defender' },
     { id: '8296', name: 'Issa Diop', shirt: null, photoUrl: null, position: 'Defender' },
-    { id: '25650', name: 'Dara O\'Shea', shirt: null, photoUrl: null, position: 'Defender' },
+    { id: '25650', name: "Dara O'Shea", shirt: null, photoUrl: null, position: 'Defender' },
     { id: '34871', name: 'Cédric Kipré', shirt: null, photoUrl: null, position: 'Defender' },
     { id: '99120', name: 'Leif Davis', shirt: null, photoUrl: null, position: 'Defender' },
     { id: '125651', name: 'Jacob Greaves', shirt: null, photoUrl: null, position: 'Defender' },
@@ -393,7 +393,7 @@ export const SEED_SQUADS: Readonly<Record<string, readonly SeedSquadPlayer[]>> =
     { id: '185178', name: 'Mateo Fernandez', shirt: null, photoUrl: null, position: 'Attacker' },
     { id: '185882', name: 'Jean Bahoya', shirt: null, photoUrl: null, position: 'Attacker' },
   ],
-  'Liverpool': [
+  Liverpool: [
     { id: '1795', name: 'Alisson Becker', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '11629', name: 'Freddie Woodman', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '84506', name: 'Giorgi Mamardashvili', shirt: null, photoUrl: null, position: 'Goalkeeper' },
@@ -435,7 +435,7 @@ export const SEED_SQUADS: Readonly<Record<string, readonly SeedSquadPlayer[]>> =
     { id: '118489', name: 'Marc Guéhi', shirt: null, photoUrl: null, position: 'Defender' },
     { id: '122266', name: 'Joško Gvardiol', shirt: null, photoUrl: null, position: 'Defender' },
     { id: '187202', name: 'Rico Lewis', shirt: null, photoUrl: null, position: 'Defender' },
-    { id: '206743', name: 'Nico O\'Reilly', shirt: null, photoUrl: null, position: 'Defender' },
+    { id: '206743', name: "Nico O'Reilly", shirt: null, photoUrl: null, position: 'Defender' },
     { id: '212868', name: 'Abdukodir Khusanov', shirt: null, photoUrl: null, position: 'Defender' },
     { id: '249196', name: 'Vitor Reis', shirt: null, photoUrl: null, position: 'Defender' },
     { id: '65', name: 'Mateo Kovačić', shirt: null, photoUrl: null, position: 'Midfielder' },
@@ -483,7 +483,7 @@ export const SEED_SQUADS: Readonly<Record<string, readonly SeedSquadPlayer[]>> =
     { id: '289557', name: 'Shea Lacey', shirt: null, photoUrl: null, position: 'Attacker' },
     { id: '302252', name: 'Daniel Armer', shirt: null, photoUrl: null, position: null },
   ],
-  'Newcastle': [
+  Newcastle: [
     { id: '3310', name: 'Nick Pope', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '5048', name: 'Mark Gillespie', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '146753', name: 'Lukáš Horníček', shirt: null, photoUrl: null, position: 'Goalkeeper' },
@@ -535,12 +535,12 @@ export const SEED_SQUADS: Readonly<Record<string, readonly SeedSquadPlayer[]>> =
     { id: '151095', name: 'Liam Delap', shirt: null, photoUrl: null, position: 'Attacker' },
     { id: '256339', name: 'Igor Jesus', shirt: null, photoUrl: null, position: 'Attacker' },
   ],
-  'Sunderland': [
+  Sunderland: [
     { id: '4292', name: 'Simon Moore', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '137691', name: 'Robin Roefs', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '150893', name: 'Melker Ellborg', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '3650', name: 'Thomas Meunier', shirt: null, photoUrl: null, position: 'Defender' },
-    { id: '6259', name: 'Luke O\'Nien', shirt: null, photoUrl: null, position: 'Defender' },
+    { id: '6259', name: "Luke O'Nien", shirt: null, photoUrl: null, position: 'Defender' },
     { id: '6655', name: 'Kevin Danso', shirt: null, photoUrl: null, position: 'Defender' },
     { id: '8371', name: 'Nordi Mukiele', shirt: null, photoUrl: null, position: 'Defender' },
     { id: '37094', name: 'Reinildo', shirt: null, photoUrl: null, position: 'Defender' },
@@ -566,7 +566,7 @@ export const SEED_SQUADS: Readonly<Record<string, readonly SeedSquadPlayer[]>> =
     { id: '290809', name: 'Jocelin Bi', shirt: null, photoUrl: null, position: 'Attacker' },
     { id: '304337', name: 'Joe Cowan', shirt: null, photoUrl: null, position: null },
   ],
-  'Tottenham': [
+  Tottenham: [
     { id: '7914', name: 'Martin Dúbravka', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '133229', name: 'Brandon Austin', shirt: null, photoUrl: null, position: 'Goalkeeper' },
     { id: '255239', name: 'Antonín Kinský', shirt: null, photoUrl: null, position: 'Goalkeeper' },

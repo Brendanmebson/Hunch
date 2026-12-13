@@ -36,8 +36,6 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
         .map((option) => option.key),
     );
   }, [isLocked, fixture, market, draft, saved]);
-  const anyBlocked = blockedKeys.size > 0;
-
   const renderOption = (option: MarketOption, className?: string) => (
     <OptionButton
       key={option.key}
@@ -51,12 +49,6 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
       {...(className === undefined ? {} : { className })}
     />
   );
-
-  const blockedNote = anyBlocked ? (
-    <p className="mt-1.5 text-caption text-mute">
-      Greyed options can’t happen with your other picks on this match.
-    </p>
-  ) : null;
 
   if (market.grid) {
     const cells = market.options.filter((option) => option.key !== 'oth');
@@ -73,7 +65,6 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
           {cells.map((option) => renderOption(option, 'px-0 tabular-nums'))}
         </div>
         {other ? <div className="mt-1.5 flex">{renderOption(other)}</div> : null}
-        {blockedNote}
       </>
     );
   }
@@ -99,7 +90,6 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
           ))}
         </div>
         {none ? <div className="mt-1.5 flex">{renderOption(none)}</div> : null}
-        {blockedNote}
       </>
     );
   }
@@ -109,7 +99,6 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
       <div className="flex flex-wrap gap-2">
         {market.options.map((option) => renderOption(option, 'min-h-14 flex-[1_1_9rem] text-body'))}
       </div>
-      {blockedNote}
     </>
   );
 };

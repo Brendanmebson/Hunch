@@ -37,9 +37,18 @@ const FLAG_ART: Readonly<Record<Exclude<CountryCode, 'INTL'>, ReactNode>> = {
       <rect width="60" height="20" fill="#de3831" />
       <rect y="20" width="60" height="20" fill="#002395" />
       <polygon points="0,0 12,0 30,17 48,0 60,0 36,20 60,40 48,40 30,23 12,40 0,40 24,20" fill="#ffffff" />
-      <polygon points="0,4 9.5,4 30,21 50.5,4 60,4 60,8 37,20 60,32 60,36 50.5,36 30,19 9.5,36 0,36 0,32 23,20 0,8" fill="#000000" />
-      <polygon points="0,7 6.5,7 30,20 53.5,7 60,7 60,9 40,20 60,31 60,33 53.5,33 30,20 6.5,33 0,33 0,31 20,20 0,9" fill="#ffb612" />
-      <polygon points="0,9 4,9 30,20 56,9 60,9 60,11 36,20 60,29 60,31 56,31 30,20 4,31 0,31 0,29 24,20 0,11" fill="#007a4d" />
+      <polygon
+        points="0,4 9.5,4 30,21 50.5,4 60,4 60,8 37,20 60,32 60,36 50.5,36 30,19 9.5,36 0,36 0,32 23,20 0,8"
+        fill="#000000"
+      />
+      <polygon
+        points="0,7 6.5,7 30,20 53.5,7 60,7 60,9 40,20 60,31 60,33 53.5,33 30,20 6.5,33 0,33 0,31 20,20 0,9"
+        fill="#ffb612"
+      />
+      <polygon
+        points="0,9 4,9 30,20 56,9 60,9 60,11 36,20 60,29 60,31 56,31 30,20 4,31 0,31 0,29 24,20 0,11"
+        fill="#007a4d"
+      />
     </>
   ),
   GB: (
@@ -49,12 +58,7 @@ const FLAG_ART: Readonly<Record<Exclude<CountryCode, 'INTL'>, ReactNode>> = {
       </clipPath>
       <rect width="60" height="30" fill="#012169" />
       <path d="M0 0 60 30M60 0 0 30" stroke="#ffffff" strokeWidth="6" />
-      <path
-        d="M0 0 60 30M60 0 0 30"
-        stroke="#c8102e"
-        strokeWidth="4"
-        clipPath="url(#hunch-flag-gb-cross)"
-      />
+      <path d="M0 0 60 30M60 0 0 30" stroke="#c8102e" strokeWidth="4" clipPath="url(#hunch-flag-gb-cross)" />
       <path d="M30 0v30M0 15h60" stroke="#ffffff" strokeWidth="10" />
       <path d="M30 0v30M0 15h60" stroke="#c8102e" strokeWidth="6" />
     </g>
@@ -62,7 +66,13 @@ const FLAG_ART: Readonly<Record<Exclude<CountryCode, 'INTL'>, ReactNode>> = {
   US: (
     <>
       {Array.from({ length: 13 }, (_, stripe) => (
-        <rect key={stripe} y={stripe * (40 / 13)} width="60" height={40 / 13} fill={stripe % 2 ? '#ffffff' : '#b22234'} />
+        <rect
+          key={stripe}
+          y={stripe * (40 / 13)}
+          width="60"
+          height={40 / 13}
+          fill={stripe % 2 ? '#ffffff' : '#b22234'}
+        />
       ))}
       <rect width="26" height="21.5" fill="#3c3b6e" />
       {Array.from({ length: 15 }, (_, dot) => (

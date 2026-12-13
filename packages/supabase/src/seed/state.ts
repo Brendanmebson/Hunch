@@ -1,3 +1,4 @@
+import { isGroupCrest, isRulePoints, type GroupCrest } from '@hunch/scoring';
 import type { ChatMessage, ChatMessageBody, Group, LookSlot, PickSet, SeasonPicks } from '@hunch/types';
 
 /** The player's own seed state, stored as JSON under one key like the prototype's "hunch-v2". */
@@ -38,6 +39,20 @@ export type SeedPlayerState = {
   readonly outfit: unknown;
   /** The player's own photo, a cropped square JPEG data URL. Null shows the character. */
   readonly photo: string | null;
+  /** Whether pick reminders are on. */
+  readonly reminders: boolean;
+  /** Verified WhatsApp number for reminders, or null. */
+  readonly whatsapp: string | null;
+  /** A number waiting for its code. */
+  readonly whatsappPending: string | null;
+  /** Lagos date each fixture's picks were last saved, for missions. */
+  readonly pickDates: Readonly<Record<string, string>>;
+  /** Best score per day and mini game, keyed "YYYY-MM-DD|game". */
+  readonly gamePlays: Readonly<Record<string, number>>;
+  /** Custom scoring per group id: market type to points. */
+  readonly groupScoring: Readonly<Record<string, Readonly<Record<string, number>>>>;
+  /** Custom crest per group id. */
+  readonly groupCrests: Readonly<Record<string, GroupCrest>>;
 };
 
 export const SEED_STATE_KEY = 'hunch-seed-v1';
@@ -82,6 +97,13 @@ export const DEFAULT_STATE: SeedPlayerState = {
   favouriteClub: null,
   outfit: null,
   photo: null,
+  reminders: true,
+  whatsapp: null,
+  whatsappPending: null,
+  groupScoring: {},
+  groupCrests: {},
+  pickDates: {},
+  gamePlays: {},
 };
 
 type Guard<T> = (value: unknown) => value is T;
@@ -211,5 +233,12 @@ export const parseSeedState = (raw: string | null): SeedPlayerState => {
     favouriteClub: field(parsed, 'favouriteClub', isNullableString, DEFAULT_STATE.favouriteClub),
     outfit: parsed.outfit ?? null,
     photo: field(parsed, 'photo', isNullableString, DEFAULT_STATE.photo),
+    reminders: parsed.reminders !== false,
+    whatsapp: field(parsed, 'whatsapp', isNullableString, DEFAULT_STATE.whatsapp),
+    whatsappPending: field(parsed, 'whatsappPending', isNullableString, DEFAULT_STATE.whatsappPending),
+    pickDates: field(parsed, 'pickDates', recordOf(isString), DEFAULT_STATE.pickDates),
+    gamePlays: field(parsed, 'gamePlays', recordOf(isCount), DEFAULT_STATE.gamePlays),
+    groupCrests: field(parsed, 'groupCrests', recordOf(isGroupCrest), DEFAULT_STATE.groupCrests),
+    groupScoring: field(parsed, 'groupScoring', recordOf(recordOf(isRulePoints)), DEFAULT_STATE.groupScoring),
   };
 };

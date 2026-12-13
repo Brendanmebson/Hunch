@@ -66,7 +66,9 @@ export const PhotoCropper = ({ file, isSaving, onCancel, onSave }: PhotoCropperP
   const [frame, setFrame] = useState<Frame>({ zoom: 1, x: 0, y: 0 });
   const [failed, setFailed] = useState(false);
   const imageRef = useRef<HTMLImageElement>(null);
-  const drag = useRef<{ pointerId: number; startX: number; startY: number; x: number; y: number } | null>(null);
+  const drag = useRef<{ pointerId: number; startX: number; startY: number; x: number; y: number } | null>(
+    null,
+  );
 
   useEffect(() => {
     const objectUrl = URL.createObjectURL(file);
@@ -78,7 +80,13 @@ export const PhotoCropper = ({ file, isSaving, onCancel, onSave }: PhotoCropperP
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, x: frame.x, y: frame.y };
+    drag.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      x: frame.x,
+      y: frame.y,
+    };
   };
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -137,7 +145,10 @@ export const PhotoCropper = ({ file, isSaving, onCancel, onSave }: PhotoCropperP
             alt=""
             draggable={false}
             onLoad={(event) =>
-              setNatural({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })
+              setNatural({
+                width: event.currentTarget.naturalWidth,
+                height: event.currentTarget.naturalHeight,
+              })
             }
             onError={() => setFailed(true)}
             className="pointer-events-none absolute max-w-none select-none"
@@ -164,10 +175,20 @@ export const PhotoCropper = ({ file, isSaving, onCancel, onSave }: PhotoCropperP
       </label>
       <p className="text-caption opacity-75">It’s shown in a circle everywhere your picture appears.</p>
       <div className="flex flex-wrap gap-2">
-        <Button variant="contrast" className="bg-referee text-referee-ink hover:bg-referee/90" disabled={!natural || isSaving} onClick={save}>
+        <Button
+          variant="contrast"
+          className="bg-referee text-referee-ink hover:bg-referee/90"
+          disabled={!natural || isSaving}
+          onClick={save}
+        >
           {isSaving ? 'Saving…' : 'Use this photo'}
         </Button>
-        <Button variant="ghost" className="border-chalk/40 text-chalk hover:bg-chalk/10" disabled={isSaving} onClick={onCancel}>
+        <Button
+          variant="ghost"
+          className="border-chalk/40 text-chalk hover:bg-chalk/10"
+          disabled={isSaving}
+          onClick={onCancel}
+        >
           Cancel
         </Button>
       </div>

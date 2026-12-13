@@ -4,7 +4,7 @@ import { FOOTER_COLUMNS, FOOTER_NOTE, FOOTER_TRADEMARKS } from './content';
 
 export const SiteFooter = () => (
   <footer className="border-t border-line px-4 pt-12 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6">
-    <div className="mx-auto grid max-w-[64rem] gap-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+    <div className="mx-auto grid max-w-[64rem] gap-10 md:grid-cols-[1.4fr_repeat(4,1fr)]">
       <div>
         <HunchWordmark className="text-heading text-ink" />
         <p className="mt-3 max-w-[22rem] text-small text-mute">{FOOTER_NOTE}</p>

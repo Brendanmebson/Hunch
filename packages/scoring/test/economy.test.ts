@@ -4,6 +4,7 @@ import { badgesFor, COIN_PACKS, coinPackBonusPercent, nextStreak, rewardRows } f
 describe('rewardRows', () => {
   const rows = rewardRows({
     checkedInToday: false,
+    playedToday: true,
     streakDays: 2,
     claimedIds: ['right-get-sev'],
     settledMatches: [
@@ -25,8 +26,8 @@ describe('rewardRows', () => {
     ]);
   });
 
-  it('pays 10 coins a right pick and only once', () => {
-    expect(rows.find((row) => row.id === 'right-che-avl')).toMatchObject({ coins: 40, status: 'available' });
+  it('pays 3 coins a right pick and only once', () => {
+    expect(rows.find((row) => row.id === 'right-che-avl')).toMatchObject({ coins: 12, status: 'available' });
     expect(rows.find((row) => row.id === 'right-get-sev')?.status).toBe('claimed');
     expect(rows.find((row) => row.id === 'right-xyz')?.status).toBe('not_yet');
   });
@@ -38,7 +39,13 @@ describe('rewardRows', () => {
 
   it('says "Back tomorrow" after checking in', () => {
     expect(
-      rewardRows({ checkedInToday: true, streakDays: 3, claimedIds: [], settledMatches: [] })[0],
+      rewardRows({
+        checkedInToday: true,
+        playedToday: true,
+        streakDays: 3,
+        claimedIds: [],
+        settledMatches: [],
+      })[0],
     ).toMatchObject({
       status: 'not_yet',
       note: 'Back tomorrow',
@@ -91,7 +98,14 @@ describe('badgesFor', () => {
   });
 
   it('counts runs, pass tiers and Pro for the newer badges', () => {
-    const badges = badgesFor({ matchesPicked: 0, streakDays: 0, itemsOwned: 0, bestRun: 6, passTier: 10, isPro: true });
+    const badges = badgesFor({
+      matchesPicked: 0,
+      streakDays: 0,
+      itemsOwned: 0,
+      bestRun: 6,
+      passTier: 10,
+      isPro: true,
+    });
     const earned = badges.filter((badge) => badge.isEarned).map((badge) => badge.id);
     expect(earned).toEqual(['hot-hand', 'halfway', 'pass-champion', 'pro-member']);
   });
@@ -102,5 +116,18 @@ describe('coin packs', () => {
     expect(COIN_PACKS.map((pack) => coinPackBonusPercent(pack.coins, pack.priceNaira))).toEqual([
       0, 12, 20, 28,
     ]);
+  });
+});
+
+describe('check-in', () => {
+  it('waits until the player has done something today', () => {
+    const [checkIn] = rewardRows({
+      checkedInToday: false,
+      playedToday: false,
+      streakDays: 2,
+      claimedIds: [],
+      settledMatches: [],
+    });
+    expect(checkIn).toMatchObject({ status: 'not_yet', note: 'Play first' });
   });
 });

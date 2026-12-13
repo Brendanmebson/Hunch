@@ -4,6 +4,7 @@ import { YOU } from '@hunch/supabase';
 import type { Group } from '@hunch/types';
 import { PlayerName } from '@/features/looks/player-name';
 import { useGroupTable } from '@/features/table/use-table';
+import { GroupCrestBadge } from '@/components/group-crest';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 
@@ -19,12 +20,17 @@ const CARD_ROWS = 5;
 /** The group's table, as a card shows it: the top of it, and your own row. */
 const CardTable = ({ group }: { readonly group: Group }) => {
   const state = useGroupTable(group);
-  if (state.status === 'loading') return <div className="h-24 animate-pulse rounded-lg bg-soft" aria-busy="true" />;
+  if (state.status === 'loading')
+    return <div className="h-24 animate-pulse rounded-lg bg-soft" aria-busy="true" />;
   if (state.status === 'error')
     return (
       <p className="text-small text-mute">
         Couldn’t load the table.{' '}
-        <button type="button" className="font-semibold text-ink underline underline-offset-2" onClick={state.retry}>
+        <button
+          type="button"
+          className="font-semibold text-ink underline underline-offset-2"
+          onClick={state.retry}
+        >
           Try again
         </button>
       </p>
@@ -64,7 +70,10 @@ export const GroupCard = ({ group, isActive, onView }: GroupCardProps) => (
     )}
   >
     <div className="flex items-start gap-2">
-      <h2 className="mr-auto min-w-0 font-display text-heading leading-tight font-bold break-words">{group.name}</h2>
+      {group.kind === 'private' ? <GroupCrestBadge groupId={group.id} className="size-8" /> : null}
+      <h2 className="mr-auto min-w-0 font-display text-heading leading-tight font-bold break-words">
+        {group.name}
+      </h2>
       <span
         className={cn(
           'shrink-0 rounded-sm px-2 py-0.5 text-micro font-bold',

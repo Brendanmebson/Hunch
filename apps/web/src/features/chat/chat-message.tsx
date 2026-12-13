@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn';
 import { StreakIcon } from '@/components/progress-icons';
 import { ItemArt } from '@/components/shop-art';
 import { StickerArt, hasStickerArt } from '@/components/sticker-art';
-import { PlayerFigure } from '@/features/profile/player-figure';
+import { PlayerAvatar } from '@/features/profile/player-avatar';
 
 /** Gift messages carry the gift's name; the picture is looked up from it. */
 const giftIdFor = (name: string): string => GIFTS.find((gift) => gift.name === name)?.id ?? '';
@@ -36,9 +36,8 @@ const MessageBody = ({ message, isMine }: { readonly message: ChatMessage; reado
       );
     case 'sticker':
       return hasStickerArt(body.sticker) ? (
-        <div className="flex flex-col items-start gap-0.5 py-1">
-          <StickerArt sticker={body.sticker} className="size-20" />
-          <p className="font-display text-small font-bold text-mute">{body.sticker}</p>
+        <div role="img" aria-label={`Sticker: ${body.sticker}`} className="py-1">
+          <StickerArt sticker={body.sticker} className="size-28" />
         </div>
       ) : (
         <p className="py-1 font-display text-score font-bold text-pick">{body.sticker}</p>
@@ -90,25 +89,12 @@ type ChatMessageItemProps = {
   readonly run?: number;
 };
 
-/** Your own icon is your photo or character. Other players' pictures aren't loaded here, so theirs is an initial. */
-const MessageAvatar = ({ author, isMine }: { readonly author: string; readonly isMine: boolean }) =>
-  isMine ? (
-    <PlayerFigure size="small" />
-  ) : (
-    <span
-      aria-hidden="true"
-      className="grid size-9 shrink-0 place-items-center rounded-full bg-soft font-display text-caption font-bold text-ink"
-    >
-      {author.charAt(0).toUpperCase()}
-    </span>
-  );
-
 export const ChatMessageItem = memo(({ message, run = 0 }: ChatMessageItemProps) => {
   const isMine = message.author === YOU;
   return (
     <li className={cn('max-w-[90%] sm:max-w-[78%]', isMine ? 'justify-self-end' : 'justify-self-start')}>
       <div className={cn('flex items-end gap-2', isMine && 'flex-row-reverse')}>
-        <MessageAvatar author={message.author} isMine={isMine} />
+        <PlayerAvatar name={message.author} />
         <div className="min-w-0">
           <p className={cn('mx-1.5 mb-0.5 text-caption text-mute', isMine && 'text-right')}>
             <PlayerName name={message.author} />

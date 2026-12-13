@@ -38,15 +38,15 @@ describe('seed data source', () => {
     expect(global?.memberNames.every((name) => /^[a-z]+_\d{2}(fc)?$/.test(name))).toBe(true);
   });
 
-  it('starts at 350 coins and sums the ledger', async () => {
-    expect(await source().getCoinBalance()).toBe(350);
+  it('starts at 100 coins and sums the ledger', async () => {
+    expect(await source().getCoinBalance()).toBe(100);
     expect(
       await source({ [SEED_STATE_KEY]: JSON.stringify({ coinLedger: [20, -40] }) }).getCoinBalance(),
-    ).toBe(330);
+    ).toBe(80);
   });
 
   it('ignores corrupt stored state', async () => {
-    expect(await source({ [SEED_STATE_KEY]: '{not json' }).getCoinBalance()).toBe(350);
+    expect(await source({ [SEED_STATE_KEY]: '{not json' }).getCoinBalance()).toBe(100);
   });
 });
 
@@ -109,18 +109,18 @@ describe('seed stats', () => {
     expect((await source().getFixtureStats('pil-kwa'))?.table).toBeNull();
   });
 
-  it('keeps deep stats locked until unlocked, which costs 80 coins', async () => {
-    const data = source();
+  it('keeps deep stats locked until unlocked, which costs a stats pack', async () => {
+    const data = source({ [SEED_STATE_KEY]: JSON.stringify({ coinLedger: [70] }) });
     expect(await data.getDeepStats('liv-mci', 'global')).toBeNull();
     await data.unlockDeepStats('liv-mci');
     expect(await data.getDeepStats('liv-mci', 'global')).not.toBeNull();
-    expect(await data.getCoinBalance()).toBe(270);
+    expect(await data.getCoinBalance()).toBe(20);
     await data.unlockDeepStats('liv-mci');
-    expect(await data.getCoinBalance()).toBe(270);
+    expect(await data.getCoinBalance()).toBe(20);
   });
 
   it('refuses to unlock without enough coins', async () => {
-    const broke = source({ [SEED_STATE_KEY]: JSON.stringify({ coinLedger: [-330] }) });
+    const broke = source({ [SEED_STATE_KEY]: JSON.stringify({ coinLedger: [-95] }) });
     await expect(broke.unlockDeepStats('liv-mci')).rejects.toThrow('Not enough coins');
   });
 });

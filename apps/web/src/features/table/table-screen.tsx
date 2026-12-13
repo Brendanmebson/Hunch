@@ -3,11 +3,15 @@
 import { YOU } from '@hunch/supabase';
 import { Crest } from '@/components/crest';
 import { PageHeader } from '@/components/page-header';
+import { GameBoardPanel } from '@/features/games/game-board';
 import { PlayerName } from '@/features/looks/player-name';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { useActiveGroup } from '@/stores/active-group-store';
 import { ProgressPanel } from '@/features/progress/progress-panel';
+import { CrestPanel } from './crest-panel';
+import { ScoringPanel } from './scoring-panel';
+import { SeasonLeagueTable } from './season-league';
 import { useGroupTable, type FinishedMatch } from './use-table';
 
 const ResultCard = ({ match }: { readonly match: FinishedMatch }) => {
@@ -76,6 +80,13 @@ export const TableScreen = () => {
       </PageHeader>
       <ProgressPanel />
       <h2 className="mb-3 font-display text-heading font-bold">{group ? `${group.name} today` : 'Today'}</h2>
+      {group?.kind === 'private' ? (
+        <div key={group.id}>
+          <CrestPanel group={group} />
+          <ScoringPanel group={group} />
+          <SeasonLeagueTable group={group} />
+        </div>
+      ) : null}
       {table ? (
         <>
           <div className="overflow-x-auto rounded-xl border border-line bg-surface">
@@ -149,6 +160,7 @@ export const TableScreen = () => {
       ) : (
         <div className="h-80 animate-pulse rounded-xl bg-surface" aria-busy="true" />
       )}
+      <GameBoardPanel />
     </section>
   );
 };

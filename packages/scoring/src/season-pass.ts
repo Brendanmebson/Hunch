@@ -38,13 +38,13 @@ const item = (itemId: string): PassReward => ({ kind: 'item', itemId });
 const helper = (itemId: 'h-shield' | 'h-stats'): PassReward => ({ kind: 'helper', itemId });
 
 export const PASS_TIERS: readonly PassTier[] = [
-  { tier: 1, free: coins(60), pro: coins(200) },
+  { tier: 1, free: coins(20), pro: coins(200) },
   { tier: 2, free: helper('h-stats'), pro: item('st-terrace') },
   { tier: 3, free: item('ex-wristband'), pro: helper('h-shield') },
   { tier: 4, free: helper('h-shield'), pro: coins(300) },
-  { tier: 5, free: coins(120), pro: item('nc-yel') },
+  { tier: 5, free: coins(40), pro: item('nc-yel') },
   { tier: 6, free: item('bg-stadium'), pro: item('ex-glasses') },
-  { tier: 7, free: coins(150), pro: coins(400) },
+  { tier: 7, free: coins(50), pro: coins(400) },
   { tier: 8, free: helper('h-shield'), pro: item('th-night') },
   { tier: 9, free: item('ex-cap'), pro: item('ex-scarf') },
   { tier: 10, free: item('fr-chalk'), pro: item('ex-crown') },

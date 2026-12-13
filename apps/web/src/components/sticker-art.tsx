@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { FACES, FaceSticker } from './sticker-faces';
 
 /**
  * Animated illustrations for the chat stickers. Each one is a small SVG loop
@@ -36,9 +37,19 @@ const NaSo = ({ className }: StickerArtProps) => (
 const EDonCast = ({ className }: StickerArtProps) => (
   <Frame className={className}>
     <g className="stk-tip">
-      <path d="M14 10h20l-3 26H17Z" className="fill-referee stroke-referee-deep" strokeWidth="2" strokeLinejoin="round" />
+      <path
+        d="M14 10h20l-3 26H17Z"
+        className="fill-referee stroke-referee-deep"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
       <path d="M16.5 20h15" className="stroke-referee-deep" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M19 34l-2.5 5M29 34l2.5 5" className="stroke-referee-deep" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M19 34l-2.5 5M29 34l2.5 5"
+        className="stroke-referee-deep"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
     </g>
     <path d="M7 42h34" className="stroke-ink/30" strokeWidth="2" strokeLinecap="round" />
   </Frame>
@@ -70,7 +81,12 @@ const WeMove = ({ className }: StickerArtProps) => (
         strokeLinejoin="round"
       />
     </g>
-    <path d="M4 16h8M3 24h10M6 32h7" className="stk-lines stroke-ink/40" strokeWidth="2" strokeLinecap="round" />
+    <path
+      d="M4 16h8M3 24h10M6 32h7"
+      className="stk-lines stroke-ink/40"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
   </Frame>
 );
 
@@ -79,7 +95,14 @@ const FreeMoney = ({ className }: StickerArtProps) => (
   <Frame className={className}>
     <ellipse cx="24" cy="38" rx="16" ry="4.5" className="fill-referee-deep" />
     <rect x="8" y="33" width="32" height="5" className="fill-referee-deep" />
-    <ellipse cx="24" cy="31" rx="16" ry="4.5" className="fill-referee stroke-referee-deep" strokeWidth="1.2" />
+    <ellipse
+      cx="24"
+      cy="31"
+      rx="16"
+      ry="4.5"
+      className="fill-referee stroke-referee-deep"
+      strokeWidth="1.2"
+    />
     {[16, 24, 32].map((cx, index) => (
       <circle
         key={cx}
@@ -112,7 +135,16 @@ const WhoSendYou = ({ className }: StickerArtProps) => (
 /** GOAL! — the ball flies into the net, which flashes. */
 const Goal = ({ className }: StickerArtProps) => (
   <Frame className={className}>
-    <rect x="6" y="10" width="36" height="26" rx="1" fill="none" className="stroke-chalk/70" strokeWidth="1.6" />
+    <rect
+      x="6"
+      y="10"
+      width="36"
+      height="26"
+      rx="1"
+      fill="none"
+      className="stroke-chalk/70"
+      strokeWidth="1.6"
+    />
     <path
       d="M6 10l4 26M42 10l-4 26M6 18h36M6 26h36M14 10l4 26M22 10l2 26M30 10l-2 26M34 10l-4 26"
       className="stroke-chalk/25"
@@ -213,11 +245,17 @@ const STICKER_ART: Readonly<Record<string, (props: StickerArtProps) => ReactNode
 };
 
 /** Whether a sticker has an illustration. */
-export const hasStickerArt = (sticker: string): boolean => Object.hasOwn(STICKER_ART, sticker);
+export const hasStickerArt = (sticker: string): boolean =>
+  Object.hasOwn(STICKER_ART, sticker) || Object.hasOwn(FACES, sticker);
 
 /** The animated picture for a sticker, or nothing if it has none yet. */
 export const StickerArt = ({ sticker, className }: StickerArtProps & { readonly sticker: string }) => {
-  if (!hasStickerArt(sticker)) return null;
-  const Picture = STICKER_ART[sticker];
-  return Picture ? <Picture {...(className ? { className } : {})} /> : null;
+  const Picture = Object.hasOwn(STICKER_ART, sticker) ? STICKER_ART[sticker] : undefined;
+  if (Picture) return <Picture {...(className ? { className } : {})} />;
+  const face = Object.hasOwn(FACES, sticker) ? FACES[sticker] : undefined;
+  return face ? (
+    <Frame className={className}>
+      <FaceSticker face={face} />
+    </Frame>
+  ) : null;
 };

@@ -28,8 +28,12 @@ export const GroupCallPanel = ({ fixture, group, call, canSee }: GroupCallPanelP
             {group.name} keeps calls hidden until you pick
           </h3>
           <p className="mt-1 text-small text-mute">
-            {call.playerCount === 1 ? '1 person has' : `${call.playerCount} people have`} picked. Save yours
-            to see what they think.
+            {group.kind === 'private'
+              ? `${call.playerCount} of ${group.memberNames.length} have`
+              : call.playerCount === 1
+                ? '1 person has'
+                : `${call.playerCount} people have`}{' '}
+            picked. Save yours to see what they think.
           </p>
         </div>
       </div>

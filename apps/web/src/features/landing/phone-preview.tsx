@@ -6,6 +6,7 @@ import { Avatar } from './avatar';
 import { VIEWER_AVATAR } from './content';
 import styles from './hero.module.css';
 import { StatusBar } from './status-bar';
+import { STARTING_COINS } from '@hunch/scoring';
 
 const LEAGUE_CHIPS = ['All football', 'Premier League', 'La Liga', 'Serie A'] as const;
 
@@ -25,7 +26,7 @@ export const PhoneScreen = () => (
       <span className="flex items-center gap-[0.4em]">
         <span className="flex items-center gap-[0.3em] rounded-full bg-[#eef4ef] py-[0.3em] pr-[0.6em] pl-[0.3em] text-[0.72em] font-bold tabular-nums">
           <CoinIcon className="size-[1.2em]" />
-          350
+          {STARTING_COINS}
         </span>
         <Avatar avatar={VIEWER_AVATAR} className="size-[1.6em]" />
       </span>

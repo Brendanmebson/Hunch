@@ -26,9 +26,13 @@ Deno.serve(async (request) => {
   const relevant = scope === 'live' ? fixtures.filter((fixture) => fixture.status.kind !== 'scheduled') : fixtures;
   if (!relevant.length) return json(200, { synced: 0 });
 
-  const teams = new Map<string, { id: string; name: string; colour: string }>();
+  const teams = new Map<string, { id: string; name: string; colour: string; crest_url: string | null }>();
   for (const fixture of relevant) {
-    for (const team of [fixture.home, fixture.away]) teams.set(teamId(team.name), { id: teamId(team.name), ...team });
+    for (const team of [fixture.home, fixture.away]) {
+      // Column names, not the app's field names: the table has crest_url, not logoUrl.
+      const id = teamId(team.name);
+      teams.set(id, { id, name: team.name, colour: team.colour, crest_url: team.logoUrl ?? null });
+    }
   }
   const { error: teamError } = await supabase.from('teams').upsert([...teams.values()]);
   if (teamError) return json(500, { error: 'teams_failed', detail: teamError.message });

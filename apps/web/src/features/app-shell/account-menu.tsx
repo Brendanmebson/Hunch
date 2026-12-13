@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { LogOut, UserRound } from 'lucide-react';
+import { LogOut, Target, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -59,6 +59,12 @@ export const AccountMenu = () => {
           <Link href="/profile">
             <UserRound aria-hidden="true" />
             Profile and wardrobe
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/missions">
+            <Target aria-hidden="true" />
+            Missions and games
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

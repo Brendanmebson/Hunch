@@ -3,7 +3,8 @@ import { ClosingCta, Fixtures, Markets, PageHero, PAGE_HERO } from '@/features/l
 
 export const metadata: Metadata = {
   title: 'Markets',
-  description: 'Result, goals, scorers, corners and cards. Pick as many markets as you like, with no odds and no stakes.',
+  description:
+    'Result, goals, scorers, corners and cards. Pick as many markets as you like, with no odds and no stakes.',
 };
 
 const MarketsPage = () => (

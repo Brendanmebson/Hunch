@@ -163,7 +163,12 @@ export const TodayScreen = () => {
                 ))}
               </div>
             ) : (
-              <p className="text-mute">No matches left today in this league.</p>
+              <p className="text-mute">
+                No matches left today in this league.{' '}
+                <Link href="/quiz" className="font-semibold text-ink underline underline-offset-2">
+                  Try the daily quiz
+                </Link>
+              </p>
             )}
             {today.finished.length ? (
               <>

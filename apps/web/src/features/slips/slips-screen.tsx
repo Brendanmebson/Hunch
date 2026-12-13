@@ -58,7 +58,15 @@ export const SlipsScreen = () => {
     const week = matchweekOf(new Date(fixture.kickoffAt), APP_TIME_ZONE).dates;
     const first = week[0] ?? fixture.kickoffAt.slice(0, 10);
     const last = week.at(-1) ?? first;
-    return [{ fixture, picks, state: stateOf(fixture, now), weekKey: first, weekLabel: hunchweekLabel(first, last) }];
+    return [
+      {
+        fixture,
+        picks,
+        state: stateOf(fixture, now),
+        weekKey: first,
+        weekLabel: hunchweekLabel(first, last),
+      },
+    ];
   });
   const groups = groupByHunchweek(rows);
 
@@ -76,7 +84,12 @@ export const SlipsScreen = () => {
               <h2 className="mb-3 font-display text-heading font-bold">{group.label}</h2>
               <div className="grid gap-3">
                 {group.rows.map((row) => (
-                  <SlipTicket key={row.fixture.id} fixture={row.fixture} picks={row.picks} state={row.state} />
+                  <SlipTicket
+                    key={row.fixture.id}
+                    fixture={row.fixture}
+                    picks={row.picks}
+                    state={row.state}
+                  />
                 ))}
               </div>
             </div>

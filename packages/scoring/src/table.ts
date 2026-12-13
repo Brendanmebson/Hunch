@@ -1,5 +1,6 @@
-import { settlePicks, type MarketFixture, type PlayerPicks } from '@hunch/markets';
+import { marketMapFor, settlePicks, type MarketFixture, type PlayerPicks } from '@hunch/markets';
 import type { Outcome } from '@hunch/types';
+import type { ScoringRules } from './group-scoring';
 
 export type FinishedFixture = { readonly fixture: MarketFixture; readonly outcome: Outcome };
 
@@ -21,16 +22,23 @@ type Totals = { picks: number; right: number; points: number };
 export const buildTable = (
   finished: readonly FinishedFixture[],
   picksByFixture: (fixtureId: string) => readonly PlayerPicks[],
+  rules: ScoringRules = {},
 ): TableRow[] => {
   const totals = new Map<string, Totals>();
   for (const { fixture, outcome } of finished) {
+    const markets = marketMapFor(fixture);
     for (const { playerName, picks } of picksByFixture(fixture.id)) {
       const summary = settlePicks(fixture, outcome, picks);
+      const points = summary.picks.reduce((sum, pick) => {
+        const category = markets.get(pick.marketKey)?.category;
+        const own = category ? rules[category] : undefined;
+        return sum + (pick.verdict && own !== undefined ? own : pick.points);
+      }, 0);
       const running = totals.get(playerName) ?? { picks: 0, right: 0, points: 0 };
       totals.set(playerName, {
         picks: running.picks + summary.counted,
         right: running.right + summary.right,
-        points: running.points + summary.points,
+        points: running.points + points,
       });
     }
   }

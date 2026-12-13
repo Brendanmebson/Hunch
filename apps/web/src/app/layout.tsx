@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Barlow, Barlow_Condensed, Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { theme } from '@hunch/ui-tokens';
+import { SITE_URL } from '@/lib/site';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -20,10 +21,13 @@ const barlow = Barlow({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: 'Hunch: call every match with your group', template: '%s · Hunch' },
   description:
     'A football prediction game for friend groups. Pick any market on any match, see what your group thinks, and climb the table. No odds, no stakes.',
   applicationName: 'Hunch',
+  openGraph: { type: 'website', siteName: 'Hunch' },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = {

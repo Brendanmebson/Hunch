@@ -40,8 +40,7 @@ const PassCard = () => (
   <>
     <span className="flex items-baseline justify-between gap-2">
       <span className="font-display text-heading font-bold">
-        Tier 7
-        <span className="font-sans text-small font-medium text-mute"> of {PASS_MAX_TIER}</span>
+        Tier 7<span className="font-sans text-small font-medium text-mute"> of {PASS_MAX_TIER}</span>
       </span>
       <span className="rounded-full bg-referee px-2.5 py-0.5 text-caption font-bold text-referee-ink">
         2 to claim

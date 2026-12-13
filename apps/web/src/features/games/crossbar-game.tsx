@@ -1,0 +1,123 @@
+'use client';
+
+import { motion } from 'motion/react';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { CharacterLine } from './characters';
+import { Attempts, Flash, PowerMeter } from './effects';
+import { Player } from './figures';
+import { Football } from './football-art';
+import { GameOver } from './game-over';
+import { GameShell } from './game-shell';
+import { Goal, Stadium } from './scene';
+import { useFinishGame } from './use-finish-game';
+import { useSweep } from './use-sweep';
+
+const SHOTS = 5;
+/** The power that hits the bar, and how far either side still counts. It narrows each shot. */
+const SWEET = 70;
+const FIRST_MARGIN = 9;
+const PERIOD_MS = 1600;
+
+/** Stop the power bar on the mark and rattle the crossbar. */
+export const CrossbarGame = () => {
+  const [shots, setShots] = useState<readonly number[]>([]);
+  const [isAiming, setAiming] = useState(true);
+  const finish = useFinishGame('crossbar');
+  const margin = (index: number) => FIRST_MARGIN - index;
+  const isHit = (power: number, index: number) => Math.abs(power - SWEET) <= margin(index);
+  const hits = shots.filter(isHit).length;
+  const isOver = shots.length >= SHOTS;
+  const sweep = useSweep(isAiming && !isOver, PERIOD_MS - shots.length * 120);
+  const last = isAiming && !isOver ? undefined : shots.at(-1);
+  const lastHit = last !== undefined && isHit(last, shots.length - 1);
+  const target = Math.min(shots.length, SHOTS - 1);
+
+  const act = () => {
+    if (!isAiming) return setAiming(true);
+    const next = [...shots, sweep];
+    setShots(next);
+    setAiming(false);
+    if (next.length === SHOTS) finish(next.filter(isHit).length);
+  };
+
+  const line =
+    last === undefined
+      ? 'Bet you can’t hit the bar. I can, blindfolded.'
+      : lastHit
+        ? 'Kai! Right on the bar!'
+        : last > SWEET
+          ? 'Over! Softer.'
+          : 'Too low. Give it more.';
+
+  return (
+    <GameShell
+      game="crossbar"
+      title="Crossbar challenge"
+      note="Five shots at the bar."
+      steps={[
+        'Press Shoot while the power is on the white mark.',
+        'The mark gets narrower and the bar moves faster with each shot.',
+      ]}
+    >
+      <CharacterLine who="kaka" line={line} />
+      <Stadium horizon={70} className="h-64">
+        <motion.div
+          key={`bar-${shots.length}-${lastHit}`}
+          className="absolute inset-x-10 top-[28%] bottom-[30%]"
+          animate={lastHit ? { y: [0, -5, 4, -2, 0] } : { y: 0 }}
+          transition={{ delay: 0.45, duration: 0.35 }}
+        >
+          <Goal className="inset-0" />
+        </motion.div>
+        <Player who="kaka" className="absolute bottom-2 left-[34%]" />
+        <motion.div
+          key={`ball-${shots.length}-${last === undefined}`}
+          className="absolute left-1/2 z-10 -ml-5 size-10"
+          initial={{ top: '80%', scale: 1.2 }}
+          animate={
+            last === undefined
+              ? { top: '80%' }
+              : {
+                  // 28% is the bar; more power flies higher.
+                  top: lastHit ? '23%' : `${28 - (last - SWEET) * 0.8}%`,
+                  scale: 0.75,
+                }
+          }
+          transition={{ duration: 0.5, ease: 'easeOut' }}
+        >
+          <Football className="size-full drop-shadow-lg" spin={last === undefined ? 0 : 620} />
+        </motion.div>
+        {last === undefined ? null : (
+          <Flash key={shots.length} text={lastHit ? 'Crossbar!' : 'Missed!'} isGood={lastHit} delay={0.45} />
+        )}
+      </Stadium>
+
+      <PowerMeter
+        value={isAiming && !isOver ? sweep : (shots.at(-1) ?? 0)}
+        zone={{ from: SWEET - margin(target), width: margin(target) * 2 }}
+      />
+      <p role="status" className="mt-2 flex justify-between font-semibold">
+        <span>{last === undefined ? '' : lastHit ? 'Crossbar!' : 'Missed.'}</span>
+        <span className="tabular-nums">
+          {hits} hits · {shots.length} of {SHOTS} taken
+        </span>
+      </p>
+      <Attempts results={shots.map(isHit)} total={SHOTS} />
+      {isOver ? (
+        <GameOver
+          headline={`I hit the bar ${hits} of ${SHOTS} times`}
+          game="crossbar challenge"
+          onReplay={() => {
+            setShots([]);
+            setAiming(true);
+          }}
+        />
+      ) : (
+        <Button size="lg" className="mt-3 w-full" onClick={act}>
+          {isAiming ? 'Shoot' : 'Next shot'}
+        </Button>
+      )}
+    </GameShell>
+  );
+};

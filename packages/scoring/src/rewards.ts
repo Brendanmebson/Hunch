@@ -4,19 +4,25 @@
  * the coin ledger; the client only displays them.
  */
 export const COIN_REWARDS = {
-  dailyCheckIn: 20,
-  perRightPick: 10,
-  streakBonus: 50,
-  inviteFriend: 100,
-  finishSeason: 500,
+  dailyCheckIn: 5,
+  perRightPick: 3,
+  streakBonus: 20,
+  inviteFriend: 50,
+  finishSeason: 200,
   proMonthlyGrant: 600,
 } as const;
 
+/** What a friend gets for joining by invite, paid with the inviter's reward once they make a first pick. */
+export const INVITE_WELCOME_COINS = 25;
+
+/** Paid once, the first time a player saves a pick. */
+export const FIRST_PICK_COINS = 100;
+
 export const STREAK_BONUS_DAYS = 3;
 export const FREE_PRIVATE_GROUP_LIMIT = 3;
-export const STARTING_COINS = 350;
+export const STARTING_COINS = 100;
 /** Coins to unlock deep stats on one match without Pro. */
-export const STATS_PACK_PRICE = 80;
+export const STATS_PACK_PRICE = 150;
 /** The starter pack's rate: 250 coins for ₦200. */
 const STARTER_COINS_PER_NAIRA = 1.25;
 

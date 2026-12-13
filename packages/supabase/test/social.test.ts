@@ -161,11 +161,11 @@ describe('chat', () => {
   });
 
   it('charges coins for gifts and refuses when short', async () => {
-    const data = source();
+    const data = source({ coinLedger: [360] });
     await data.sendGift('bab', 'Tobi', 'boot');
-    expect(await data.getCoinBalance()).toBe(210);
-    await expect(source({ coinLedger: [-340] }).sendGift('bab', 'Tobi', 'boot')).rejects.toThrow(
-      'Needs 140 coins',
+    expect(await data.getCoinBalance()).toBe(40);
+    await expect(source({ coinLedger: [-90] }).sendGift('bab', 'Tobi', 'boot')).rejects.toThrow(
+      'Needs 420 coins',
     );
   });
 

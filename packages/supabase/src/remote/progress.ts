@@ -116,7 +116,9 @@ export const toPlayerProgress = async (
     headToHead: toMeeting(value.head_to_head, week_start),
     headToHeadHistory: (Array.isArray(value.head_to_head_history) ? value.head_to_head_history : []).flatMap(
       (meeting): HeadToHeadMeeting[] =>
-        isRecord(meeting) && typeof meeting.week_start === 'string' ? [toMeeting(meeting, meeting.week_start)] : [],
+        isRecord(meeting) && typeof meeting.week_start === 'string'
+          ? [toMeeting(meeting, meeting.week_start)]
+          : [],
     ),
     division: { tier, name: divisionName(tier), weekStart: week_start, endsAt: ends_at, rows },
     streak: {

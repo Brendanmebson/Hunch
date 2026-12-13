@@ -454,7 +454,6 @@ export const PRICING_SECTION = {
         'Deep stats on every match',
         'Your call accuracy history',
         'Unlimited private groups',
-        'No ads',
         'PRO tag on your name',
       ],
       cta: 'Go Pro',
@@ -468,7 +467,6 @@ export const PRICING_SECTION = {
         'Pro for everyone in one private group',
         'All four group perks for that group',
         '600 coins a month for you',
-        'Season-long group league with custom scoring',
       ],
       cta: 'Get Group Pro',
       featured: false,
@@ -545,6 +543,13 @@ export const FOOTER_COLUMNS = [
       { label: 'Pricing', href: '/pricing' },
       { label: 'FAQ', href: '/faq' },
       { label: 'Coins and Pro', href: '/shop' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { label: 'Privacy', href: '/privacy' },
+      { label: 'Terms', href: '/terms' },
     ],
   },
 ] as const;

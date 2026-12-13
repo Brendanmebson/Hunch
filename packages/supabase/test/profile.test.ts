@@ -38,12 +38,12 @@ describe('seed profile', () => {
   });
 
   it('only wears paid pieces once they are bought', async () => {
-    const data = source();
+    const data = source({ coinLedger: [1500] });
     const outfit = { ...DEFAULT_OUTFIT, extras: ['ex-shades'] };
     await expect(data.saveOutfit(outfit)).rejects.toBeInstanceOf(NotOwnedError);
     const before = await data.getCoinBalance();
     await data.buyWear('ex-shades');
-    expect(await data.getCoinBalance()).toBe(before - 240);
+    expect(await data.getCoinBalance()).toBe(before - 1200);
     expect((await data.getEntitlements()).ownedItemIds).toContain('ex-shades');
     await data.saveOutfit(outfit);
     expect((await data.getProfile()).outfit.extras).toEqual(['ex-shades']);

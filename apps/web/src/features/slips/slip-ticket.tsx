@@ -2,10 +2,12 @@
 
 import { marketMapFor, settlePicks, type SettledPick } from '@hunch/markets';
 import type { Fixture, PickSet } from '@hunch/types';
-import { Check, Clock, Lock, X } from 'lucide-react';
+import { Check, Clock, Lock, MessageCircle, X } from 'lucide-react';
 import Link from 'next/link';
+import { whatsAppShareUrl } from '@/features/groups/invite';
+import { resultCard, resultLink, resultMessage } from '@/features/share/share-links';
 import { cn } from '@/lib/cn';
-import { useOutcomeQuery } from '@/lib/data/queries';
+import { useOutcomeQuery, useTrackEvent } from '@/lib/data/queries';
 import { formatKickoff, formatMatchdays, plural } from '@/lib/format';
 
 export type SlipState = 'open' | 'locked' | 'finished';
@@ -57,6 +59,7 @@ type SlipTicketProps = {
 /** One match's Hunch Slip as a ticket: the calls, and how they've gone once it's full time. */
 export const SlipTicket = ({ fixture, picks, state }: SlipTicketProps) => {
   const { data: outcome } = useOutcomeQuery(fixture.id, state === 'finished');
+  const track = useTrackEvent();
   const markets = marketMapFor(fixture);
   const result = outcome ? settlePicks(fixture, outcome, picks) : null;
   const settledByCall = new Map(result?.picks.map((pick) => [`${pick.marketKey}:${pick.optionKey}`, pick]));
@@ -79,7 +82,10 @@ export const SlipTicket = ({ fixture, picks, state }: SlipTicketProps) => {
   const Icon = line.icon;
 
   return (
-    <article className="relative overflow-hidden rounded-xl border border-line bg-surface" aria-label={`Hunch Slip, ${fixture.home.name} v ${fixture.away.name}`}>
+    <article
+      className="relative overflow-hidden rounded-xl border border-line bg-surface"
+      aria-label={`Hunch Slip, ${fixture.home.name} v ${fixture.away.name}`}
+    >
       <header className="flex items-start justify-between gap-3 bg-pitch px-4 py-3 text-chalk">
         <div className="min-w-0">
           <p className="text-micro tracking-wide uppercase opacity-80">Hunch Slip</p>
@@ -115,9 +121,32 @@ export const SlipTicket = ({ fixture, picks, state }: SlipTicketProps) => {
             ? `${result.right} of ${result.counted} right · ${signed(result.points)} points`
             : `${plural(calls.length, 'call')} · ${line.text}`}
         </p>
+        {result && result.counted > 0 ? (
+          <button
+            type="button"
+            className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-pick"
+            onClick={() => {
+              track('result_shared');
+              const card = resultCard({
+                right: result.right,
+                counted: result.counted,
+                match: `${fixture.home.name} v ${fixture.away.name}`,
+                points: result.points,
+              });
+              const text = resultMessage(card, resultLink(window.location.origin, card));
+              window.open(whatsAppShareUrl(text), '_blank', 'noopener');
+            }}
+          >
+            <MessageCircle aria-hidden="true" className="size-4" />
+            Share result
+          </button>
+        ) : null}
         <Link
           href={`/match/${fixture.id}`}
-          className={cn('font-semibold underline underline-offset-2', state === 'open' ? 'text-ink' : 'text-mute')}
+          className={cn(
+            'font-semibold underline underline-offset-2',
+            state === 'open' ? 'text-ink' : 'text-mute',
+          )}
         >
           {state === 'open' ? 'Edit slip' : 'View match'}
         </Link>

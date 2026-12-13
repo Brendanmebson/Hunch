@@ -6,8 +6,18 @@ import {
   STARTING_COINS,
   type Outfit,
 } from '@hunch/scoring';
-import { InsufficientCoinsError, NotOwnedError, ShopRuleError, type PlayerProfile } from '../data-source';
+import {
+  InsufficientCoinsError,
+  NotOwnedError,
+  ShopRuleError,
+  type CodeCheckResult,
+  type CodeSendResult,
+  type PlayerProfile,
+} from '../data-source';
 import type { SeedPlayerState } from './state';
+
+/** The demo sends no messages, so it takes this code. */
+const DEMO_CODE = '123456';
 
 type ProfileDeps = {
   readonly readState: () => SeedPlayerState;
@@ -26,7 +36,8 @@ export const createSeedProfile = ({ readState, writeState }: ProfileDeps) => {
   };
 
   const setProfilePhoto = async (photo: string | null): Promise<void> => {
-    if (photo !== null && !photo.startsWith('data:image/jpeg;base64,')) throw new ShopRuleError('Pick a photo to use');
+    if (photo !== null && !photo.startsWith('data:image/jpeg;base64,'))
+      throw new ShopRuleError('Pick a photo to use');
     writeState((state) => ({ ...state, photo }));
   };
 
@@ -58,5 +69,46 @@ export const createSeedProfile = ({ readState, writeState }: ProfileDeps) => {
     });
   };
 
-  return { getProfile, saveOutfit, setProfilePhoto, setFavouriteClub, buyWear };
+  const getReminders = async (): Promise<boolean> => readState().reminders;
+
+  const setReminders = async (on: boolean): Promise<void> => {
+    writeState((state) => ({ ...state, reminders: on }));
+  };
+
+  const getWhatsApp = async (): Promise<string | null> => readState().whatsapp;
+
+  const startWhatsAppVerification = async (phone: string): Promise<CodeSendResult> => {
+    writeState((state) => ({ ...state, whatsappPending: phone }));
+    return { status: 'sent', demoCode: DEMO_CODE };
+  };
+
+  const confirmWhatsApp = async (code: string): Promise<CodeCheckResult> => {
+    const pending = readState().whatsappPending;
+    if (!pending) return 'expired';
+    if (code !== DEMO_CODE) return 'wrong';
+    writeState((state) => ({ ...state, whatsapp: pending, whatsappPending: null }));
+    return 'verified';
+  };
+
+  const removeWhatsApp = async (): Promise<void> => {
+    writeState((state) => ({ ...state, whatsapp: null, whatsappPending: null }));
+  };
+
+  /** The demo has nobody to measure, so events go nowhere. */
+  const trackEvent = async (): Promise<void> => undefined;
+
+  return {
+    getProfile,
+    saveOutfit,
+    setProfilePhoto,
+    setFavouriteClub,
+    buyWear,
+    getReminders,
+    setReminders,
+    getWhatsApp,
+    startWhatsAppVerification,
+    confirmWhatsApp,
+    removeWhatsApp,
+    trackEvent,
+  };
 };

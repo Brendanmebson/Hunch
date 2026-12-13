@@ -10,19 +10,23 @@ const source = (stored: Record<string, unknown> = {}, now = MATCHDAY) =>
   });
 
 describe('rewards', () => {
-  it('pays 10 coins for each right pick on a finished match, once', async () => {
+  it('pays 3 coins for each right pick on a finished match, once', async () => {
     const data = source();
     const row = (await data.getRewards()).rows.find((candidate) => candidate.id === 'right-che-avl');
-    expect(row).toMatchObject({ coins: 40, status: 'available' });
-    expect(await data.claimReward('right-che-avl')).toBe(40);
-    expect(await data.getCoinBalance()).toBe(390);
+    expect(row).toMatchObject({ coins: 12, status: 'available' });
+    expect(await data.claimReward('right-che-avl')).toBe(12);
+    expect(await data.getCoinBalance()).toBe(112);
     await expect(data.claimReward('right-che-avl')).rejects.toThrow('isn’t ready');
   });
 
   it('checks in once a day and grows the streak', async () => {
     const data = source();
+    await expect(data.claimReward('check-in')).rejects.toThrow('isn’t ready');
+    await data.recordGamePlay('keepy-ups', 4);
+    await expect(data.claimReward('check-in')).rejects.toThrow('isn’t ready');
+    await data.recordGamePlay('quiz', 0);
     await data.claimReward('check-in');
-    expect(await data.getCoinBalance()).toBe(370);
+    expect(await data.getCoinBalance()).toBe(105);
     const rewards = await data.getRewards();
     expect(rewards.streakDays).toBe(3);
     expect(rewards.rows[0]?.note).toBe('Back tomorrow');
@@ -31,7 +35,7 @@ describe('rewards', () => {
   });
 
   it('resets a broken streak unless a shield covers it', async () => {
-    const lastWeek = { streakDays: 6, lastCheckInDate: '2026-11-22' };
+    const lastWeek = { streakDays: 6, lastCheckInDate: '2026-11-22', gamePlays: { '2026-11-29|quiz': 3 } };
     const broken = source(lastWeek);
     await broken.claimReward('check-in');
     expect((await broken.getRewards()).streakDays).toBe(1);
@@ -48,9 +52,9 @@ describe('rewards', () => {
 
 describe('shop', () => {
   it('buys a look, wears it straight away, and takes it off again', async () => {
-    const data = source({ coinLedger: [300] });
+    const data = source({ coinLedger: [3000] });
     await data.buyItem('fr-gold', null);
-    expect(await data.getCoinBalance()).toBe(50);
+    expect(await data.getCoinBalance()).toBe(100);
     expect((await data.getEntitlements()).equipped).toEqual({ frame: 'fr-gold' });
     await data.toggleLook('fr-gold');
     expect((await data.getEntitlements()).equipped).toEqual({});
@@ -58,20 +62,20 @@ describe('shop', () => {
   });
 
   it('refuses a purchase the balance can’t cover, and leaves the balance alone', async () => {
-    const data = source({ coinLedger: [-300] });
-    await expect(data.buyItem('fr-gold', null)).rejects.toThrow('Needs 600 coins');
+    const data = source({ coinLedger: [-50] });
+    await expect(data.buyItem('fr-gold', null)).rejects.toThrow('Needs 3000 coins');
     expect(await data.getCoinBalance()).toBe(50);
   });
 
   it('adds helpers to the inventory', async () => {
-    const data = source();
+    const data = source({ coinLedger: [700] });
     await data.buyItem('h-stats', null);
     await data.buyItem('h-shield', null);
     expect(await data.getEntitlements()).toMatchObject({ statsPacks: 1, streakShields: 1 });
   });
 
   it('puts group perks on a private group only', async () => {
-    const data = source({ coinLedger: [400] });
+    const data = source({ coinLedger: [2400] });
     await expect(data.buyItem('gp-crest', 'global')).rejects.toThrow('private groups');
     await data.buyItem('gp-crest', 'bab');
     expect(activePerks(await data.getEntitlements(), 'bab')).toEqual(['gp-crest']);
@@ -79,7 +83,7 @@ describe('shop', () => {
   });
 
   it('unlocks sticker packs for chat', async () => {
-    const data = source();
+    const data = source({ coinLedger: [1400] });
     await data.buyItem('st-pidgin', null);
     expect((await data.sendMessage('bab', { kind: 'sticker', sticker: 'Omo!' })).body.kind).toBe('sticker');
   });
@@ -89,16 +93,16 @@ describe('demo purchases', () => {
   it('adds a coin pack', async () => {
     const data = source();
     await data.applyDemoPurchase({ kind: 'coin_pack', packId: 'pack-700' });
-    expect(await data.getCoinBalance()).toBe(1050);
+    expect(await data.getCoinBalance()).toBe(800);
   });
 
   it('starts Pro with 600 coins and opens deep stats everywhere', async () => {
     const data = source();
     await data.applyDemoPurchase({ kind: 'pro' });
-    expect(await data.getCoinBalance()).toBe(950);
+    expect(await data.getCoinBalance()).toBe(700);
     expect(await data.getDeepStats('liv-mci', 'global')).not.toBeNull();
     await data.applyDemoPurchase({ kind: 'pro' });
-    expect(await data.getCoinBalance()).toBe(950);
+    expect(await data.getCoinBalance()).toBe(700);
     await data.applyDemoPurchase({ kind: 'cancel_pro' });
     expect((await data.getEntitlements()).isPro).toBe(false);
   });
@@ -109,7 +113,7 @@ describe('demo purchases', () => {
     await data.applyDemoPurchase({ kind: 'cancel_pro' });
     await data.applyDemoPurchase({ kind: 'pro' });
     await data.applyDemoPurchase({ kind: 'group_pro', groupId: 'bab' });
-    expect(await data.getCoinBalance()).toBe(950);
+    expect(await data.getCoinBalance()).toBe(700);
   });
 
   it('refuses a second Group Pro while one is on', async () => {

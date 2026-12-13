@@ -79,7 +79,9 @@ export const GroupSwitcher = ({ className }: { readonly className?: string }) =>
       <span className="min-w-0 flex-1">
         <span className="block truncate">{group.name}</span>
         <span className="block text-caption text-mute">
-          {group.kind === 'global' ? 'Everyone on Hunch' : `Private · ${group.memberNames.length + 1} members`}
+          {group.kind === 'global'
+            ? 'Everyone on Hunch'
+            : `Private · ${group.memberNames.length + 1} members`}
         </span>
       </span>
       <UnreadBadge count={unreadCount} />
@@ -109,7 +111,9 @@ export const GroupSwitcher = ({ className }: { readonly className?: string }) =>
         {mostActive.length ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-micro tracking-wide text-mute uppercase">Most active</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-micro tracking-wide text-mute uppercase">
+              Most active
+            </DropdownMenuLabel>
             {mostActive.map(row)}
           </>
         ) : null}

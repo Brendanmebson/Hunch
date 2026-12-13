@@ -79,5 +79,8 @@ export const config = {
     '/group/:path*',
     '/table/:path*',
     '/shop/:path*',
+    '/quiz',
+    '/missions',
+    '/games/:path*',
   ],
 };

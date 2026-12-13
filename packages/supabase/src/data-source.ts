@@ -4,10 +4,16 @@ import type {
   CalledItStreak,
   DivisionTier,
   DivisionZone,
+  GameBoard,
+  GameId,
+  MissionRow,
   Outfit,
   PassReward,
   PassTrack,
   RewardRow,
+  GroupCrest,
+  TableRow,
+  ScoringRules,
   SeasonPassView,
 } from '@hunch/scoring';
 import type {
@@ -130,6 +136,15 @@ export type HunchDataSource = {
   readonly getSeasonPass: () => Promise<SeasonPassView>;
   /** Claims one reached pass reward. The Pro track needs Pro. Returns what was given. */
   readonly claimPassReward: (track: PassTrack, tier: number) => Promise<PassReward>;
+  /** Daily and weekly missions and side quests, with progress. Claimed through claimReward. */
+  readonly getMissions: () => Promise<readonly MissionRow[]>;
+  /**
+   * Notes that a mini game was played today, keeping the day's best score. Returns the
+   * coins this go earned: paid once per game per day, when the score reaches its target.
+   */
+  readonly recordGamePlay: (game: GameId, score: number) => Promise<number>;
+  /** A group's leaderboard and recent scores for one mini game, this week or all time. */
+  readonly getGameBoard: (groupId: string, game: GameId, range: GameRange) => Promise<GameBoard>;
   /** Pays a reward that is available. Returns the coins paid. */
   readonly claimReward: (rewardId: string) => Promise<number>;
   /** Buys a shop item with coins. Group perks need the private group they're for. */
@@ -149,7 +164,66 @@ export type HunchDataSource = {
   readonly setFavouriteClub: (club: string) => Promise<void>;
   /** Buys a paid piece of clothing with coins. It isn't worn until the outfit is saved. */
   readonly buyWear: (pieceId: string) => Promise<void>;
+  /** A group's points and right picks over the last seven days of finished matches, best first. */
+  readonly getWeekRecap: (groupId: string) => Promise<readonly RecapRow[]>;
+  /** Whether the player gets an email before picks lock on matches they haven't called. */
+  readonly getReminders: () => Promise<boolean>;
+  readonly setReminders: (on: boolean) => Promise<void>;
+  /** The player's verified WhatsApp number in +234… form, or null. */
+  readonly getWhatsApp: () => Promise<string | null>;
+  /** Sends a code to a number. Nothing is sent there until the code is confirmed. */
+  readonly startWhatsAppVerification: (phone: string) => Promise<CodeSendResult>;
+  readonly confirmWhatsApp: (code: string) => Promise<CodeCheckResult>;
+  readonly removeWhatsApp: () => Promise<void>;
+  /** Every settled call the player has made, newest first where the store knows. Void calls are left out. */
+  readonly getMyCalls: () => Promise<readonly SettledCall[]>;
+  /** A private group's own points, and whether this player may change them. */
+  readonly getGroupScoring: (groupId: string) => Promise<GroupScoring>;
+  readonly setGroupScoring: (groupId: string, rules: ScoringRules) => Promise<void>;
+  /** A private group's crest (the Custom group crest perk). */
+  readonly getGroupCrest: (groupId: string) => Promise<GroupCrestState>;
+  /** Null removes the crest. */
+  readonly setGroupCrest: (groupId: string, crest: GroupCrest | null) => Promise<void>;
+  /** The group's table over the whole season (the Season league perk). */
+  readonly getSeasonTable: (groupId: string) => Promise<SeasonTable>;
+  /** Records something only the browser knows. Failures are ignored: measuring never gets in the way. */
+  readonly trackEvent: (name: GrowthEvent) => Promise<void>;
 };
+
+export type GameRange = 'week' | 'all';
+
+/** `demoCode` is only set by the demo, which has no way to send a message. */
+export type CodeSendResult =
+  | { readonly status: 'sent'; readonly demoCode?: string }
+  | { readonly status: 'too_soon' | 'too_many' | 'unavailable' | 'failed' };
+
+export type CodeCheckResult = 'verified' | 'wrong' | 'expired';
+
+export type GroupCrestState = {
+  readonly crest: GroupCrest | null;
+  readonly isUnlocked: boolean;
+  readonly canEdit: boolean;
+};
+
+export type SeasonTable = { readonly isUnlocked: boolean; readonly rows: readonly TableRow[] };
+
+export type GroupScoring = {
+  /** Empty means standard points. */
+  readonly rules: ScoringRules;
+  /** The group has the Custom scoring perk, or Group Pro. */
+  readonly isUnlocked: boolean;
+  readonly canEdit: boolean;
+};
+
+export type SettledCall = { readonly marketKey: string; readonly isRight: boolean };
+
+export type RecapRow = {
+  readonly playerName: string;
+  readonly right: number;
+  readonly points: number;
+};
+
+export type GrowthEvent = 'invite_shared' | 'result_shared' | 'more_markets_opened';
 
 /** Who the player is beyond their username: their character and their club. */
 export type PlayerProfile = {

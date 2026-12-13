@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
 import { isStarterPack, parseCheckoutRequest, priceInKobo } from '@/lib/payments/checkout-request';
 import { initializeTransaction, PaystackError } from '@/lib/payments/paystack-server';
-import { activeSubscription, hasPaidBefore, isPrivateGroupMember, planOf } from '@/lib/payments/server-guards';
+import {
+  activeSubscription,
+  hasPaidBefore,
+  isPrivateGroupMember,
+  planOf,
+} from '@/lib/payments/server-guards';
 import { appConfig } from '@/lib/config';
 import { createServerSupabase } from '@/lib/supabase/server';
 

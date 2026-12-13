@@ -21,9 +21,13 @@ import {
   FREE_PRIVATE_GROUP_LIMIT,
   GIFTS,
   isPickWindowOpen,
+  FIRST_PICK_COINS,
+  isGroupCrest,
   STARTING_COINS,
   STATS_PACK_PRICE,
   stickersFrom,
+  shopItemsIn,
+  buildTable,
 } from '@hunch/scoring';
 import type {
   ChatMessage,
@@ -48,13 +52,15 @@ import {
   type OwnMessageBody,
   type SavePicksResult,
   type Slip,
+  ShopRuleError,
 } from '../data-source';
 import type { KeyValueStorage } from '../storage';
-import { BANTER_REPLIES, GIFT_THANKS, makeInviteCode, seedGroupBanter } from './chat';
+import { BANTER_REPLIES, CHATTER, GIFT_THANKS, makeInviteCode, seedGroupBanter } from './chat';
 import { lagosDate, SEED_OUTCOMES, seedFixtures, SEED_TIME_ZONE } from './fixtures';
 import { GLOBAL_GROUP_ID, SEED_GROUPS, SEED_JOINABLE_GROUPS } from './groups';
 import { SEED_SEASON_LEAGUES, seasonPicksProblem } from './season';
 import { createSeedProfile } from './profile';
+import { seedGameBoard } from './games';
 import { createSeedShop } from './shop';
 import { parseSeedState, SEED_STATE_KEY, type SeedPlayerState } from './state';
 import { seedDeepStats, seedFixtureStats } from './stats';
@@ -63,6 +69,9 @@ import { seedDeepStats, seedFixtureStats } from './stats';
 const PICKING_SHARE = 0.85;
 /** How long a demo friend takes to answer, as in the prototype. */
 const REPLY_DELAY_MS = 1600;
+const CHATTER_MS = 14_000;
+const STICKER_SHARE = 0.3;
+const SECOND_REPLY_SHARE = 0.4;
 const GIFT_THANKS_DELAY_MS = 1500;
 
 /**
@@ -173,6 +182,20 @@ export const createSeedDataSource = ({
    * Finished fixtures with their results, oldest first. Loads both itself, so progress
    * and runs never see an empty day just because the fixture list hadn't loaded yet.
    */
+  /** Unlocked by the Custom scoring perk, or by Group Pro on that group. */
+  const scoringFor = (groupId: string) => {
+    const state = readState();
+    const isUnlocked =
+      (state.groupPerks[groupId] ?? []).includes('gp-score') || state.groupProGroupId === groupId;
+    return { isUnlocked, canEdit: isUnlocked, rules: isUnlocked ? (state.groupScoring[groupId] ?? {}) : {} };
+  };
+
+  /** A group perk is on if it was bought, or the player pays Group Pro for that group. */
+  const hasPerk = (groupId: string, itemId: string): boolean => {
+    const state = readState();
+    return (state.groupPerks[groupId] ?? []).includes(itemId) || state.groupProGroupId === groupId;
+  };
+
   const finishedWithOutcomes = async () =>
     (
       await Promise.all(
@@ -207,6 +230,7 @@ export const createSeedDataSource = ({
     fixtures,
     outcomeOf,
     memberGroups,
+    dateOf: (moment) => lagosDate(new Date(moment)),
   });
   const { entitlements } = shop;
   const everyGroup = (): Group[] => [...SEED_GROUPS, ...SEED_JOINABLE_GROUPS, ...readState().createdGroups];
@@ -233,7 +257,18 @@ export const createSeedDataSource = ({
     if (picksContradict(fixture, picks)) return { status: 'contradicts', fixtureId };
     writeState((state) => {
       const { [fixtureId]: _replaced, ...others } = state.myPicks;
-      return { ...state, myPicks: Object.keys(picks).length ? { ...others, [fixtureId]: picks } : others };
+      const next = {
+        ...state,
+        myPicks: Object.keys(picks).length ? { ...others, [fixtureId]: picks } : others,
+        pickDates: { ...state.pickDates, [fixtureId]: lagosDate(now()) },
+      };
+      // The first pick a player saves pays a one-off bonus.
+      if (!Object.keys(picks).length || state.claimedRewardIds.includes('first-pick')) return next;
+      return {
+        ...next,
+        coinLedger: [...next.coinLedger, FIRST_PICK_COINS],
+        claimedRewardIds: [...next.claimedRewardIds, 'first-pick'],
+      };
     });
     return { status: 'saved', fixtureId };
   };
@@ -271,12 +306,32 @@ export const createSeedDataSource = ({
     return message;
   };
 
+  const everySticker = stickersFrom(shopItemsIn('chat').map((item) => item.id));
+
   const replyLater = (group: Group, lines: readonly string[], fromMember: string | null, delayMs: number) => {
     if (replyDelayMs === null || !group.memberNames.length) return;
     const random = seededRandom(hashString(`${group.id}${now().getTime()}${messageCounter}`));
     const author = fromMember ?? pickFrom(group.memberNames, random) ?? '';
     const text = pickFrom(lines, random) ?? '';
     setTimeout(() => post(group.id, author, { kind: 'text', text }), delayMs);
+  };
+
+  /** One message from someone in the group: usually words, sometimes a sticker. */
+  const postFromMember = (group: Group, lines: readonly string[]) => {
+    const author = pickFrom(group.memberNames, Math.random) ?? '';
+    const body: ChatMessageBody =
+      Math.random() < STICKER_SHARE
+        ? { kind: 'sticker', sticker: pickFrom(everySticker, Math.random) ?? '' }
+        : { kind: 'text', text: pickFrom(lines, Math.random) ?? '' };
+    if (author) post(group.id, author, body);
+  };
+
+  /** Keeps a demo chat moving while someone is looking at it. */
+  const startChatter = (groupId: string): (() => void) => {
+    const group = memberGroups().find((candidate) => candidate.id === groupId);
+    if (replyDelayMs === null || !group?.memberNames.length) return () => {};
+    const timer = setInterval(() => postFromMember(group, CHATTER), CHATTER_MS);
+    return () => clearInterval(timer);
   };
 
   const privateGroup = (groupId: string): Group => {
@@ -321,6 +376,76 @@ export const createSeedDataSource = ({
       return outcome;
     },
     listGroups: async () => memberGroups(),
+    getGroupScoring: async (groupId) => scoringFor(groupId),
+    getGroupCrest: async (groupId) => {
+      const isUnlocked = hasPerk(groupId, 'gp-crest');
+      return {
+        isUnlocked,
+        canEdit: isUnlocked,
+        crest: isUnlocked ? (readState().groupCrests[groupId] ?? null) : null,
+      };
+    },
+    setGroupCrest: async (groupId, crest) => {
+      if (!hasPerk(groupId, 'gp-crest')) throw new ShopRuleError('Unlock the group crest first');
+      if (crest && !isGroupCrest(crest))
+        throw new ShopRuleError('Pick a shape, a colour and up to three letters');
+      writeState((state) => {
+        const { [groupId]: _previous, ...others } = state.groupCrests;
+        return { ...state, groupCrests: crest ? { ...others, [groupId]: crest } : others };
+      });
+    },
+    getSeasonTable: async (groupId) => {
+      const group = memberGroups().find((candidate) => candidate.id === groupId);
+      if (!group || !hasPerk(groupId, 'gp-league')) return { isUnlocked: false, rows: [] };
+      // The demo only knows today's matches, so its season is what has finished so far.
+      const finished = await finishedWithOutcomes();
+      const mine = readState().myPicks;
+      const rows = buildTable(
+        finished,
+        (fixtureId) => {
+          const fixture = findFixture(fixtureId);
+          if (!fixture) return [];
+          const picks = mine[fixtureId];
+          const members = simulatedMembers(group, fixture);
+          return picks && Object.keys(picks).length ? [...members, { playerName: YOU, picks }] : members;
+        },
+        scoringFor(groupId).rules,
+      );
+      return { isUnlocked: true, rows };
+    },
+    setGroupScoring: async (groupId, rules) => {
+      if (!scoringFor(groupId).canEdit) throw new ShopRuleError('Unlock custom scoring for this group first');
+      writeState((state) => ({
+        ...state,
+        groupScoring: { ...state.groupScoring, [groupId]: { ...rules } },
+      }));
+    },
+    getMyCalls: async () => {
+      const mine = readState().myPicks;
+      return (await finishedWithOutcomes()).flatMap(({ fixture, outcome }) =>
+        settlePicks(fixture, outcome, mine[fixture.id] ?? {}).picks.flatMap((pick) =>
+          pick.verdict === null ? [] : [{ marketKey: pick.marketKey, isRight: pick.verdict }],
+        ),
+      );
+    },
+    getWeekRecap: async (groupId) => {
+      const group = memberGroups().find((candidate) => candidate.id === groupId);
+      if (!group) return [];
+      const finished = await finishedWithOutcomes();
+      const mine = readState().myPicks;
+      const rows = buildTable(
+        finished,
+        (fixtureId) => {
+          const fixture = findFixture(fixtureId);
+          if (!fixture) return [];
+          const picks = mine[fixtureId];
+          const members = simulatedMembers(group, fixture);
+          return picks && Object.keys(picks).length ? [...members, { playerName: YOU, picks }] : members;
+        },
+        scoringFor(groupId).rules,
+      );
+      return rows.map(({ playerName, right, points }) => ({ playerName, right, points }));
+    },
     getCoinBalance: async () => balance(),
     listGroupPicks: async (groupId, fixtureId) => {
       const group = memberGroups().find((candidate) => candidate.id === groupId);
@@ -424,7 +549,12 @@ export const createSeedDataSource = ({
         YOU,
         body.kind === 'text' ? { kind: 'text', text: body.text.trim() } : body,
       );
-      replyLater(group, BANTER_REPLIES, null, replyDelayMs ?? 0);
+      // Someone always answers; sometimes a second person piles in.
+      if (replyDelayMs !== null) {
+        setTimeout(() => postFromMember(group, BANTER_REPLIES), replyDelayMs);
+        if (Math.random() < SECOND_REPLY_SHARE)
+          setTimeout(() => postFromMember(group, BANTER_REPLIES), replyDelayMs * 3);
+      }
       return message;
     },
     sendGift: async (groupId, recipient, giftId) => {
@@ -537,6 +667,14 @@ export const createSeedDataSource = ({
       };
     },
     claimReward: shop.claimReward,
+    getMissions: shop.getMissions,
+    recordGamePlay: shop.recordGamePlay,
+    getGameBoard: async (groupId, game, range) => {
+      const group = memberGroups().find((candidate) => candidate.id === groupId);
+      if (!group) return { rows: [], history: [] };
+      const { gamePlays } = readState();
+      return seedGameBoard({ group, game, range, today: lagosDate(now()), gamePlays });
+    },
     getSeasonPass: shop.getSeasonPass,
     claimPassReward: shop.claimPassReward,
     buyItem: shop.buyItem,
@@ -547,7 +685,9 @@ export const createSeedDataSource = ({
       const groupListeners = listeners.get(groupId) ?? new Set();
       groupListeners.add(onMessage);
       listeners.set(groupId, groupListeners);
+      const stopChatter = startChatter(groupId);
       return () => {
+        stopChatter();
         groupListeners.delete(onMessage);
         if (!groupListeners.size) listeners.delete(groupId);
       };

@@ -42,6 +42,7 @@ import { useActiveGroup } from '@/stores/active-group-store';
 import { SeasonPass } from './season-pass';
 import { coinCount, formatNaira, shopErrorMessage } from './shop-copy';
 import { ArtTile, BadgeList, EarnList, ItemCard, ItemGrid, PriceLabel, ShopSection } from './shop-parts';
+import { StickerPackModal } from './sticker-pack-modal';
 
 const onError = (error: unknown) => toast.error(shopErrorMessage(error));
 
@@ -91,6 +92,26 @@ const PlanCard = ({ title, priceNaira, perks, isHighlighted = false, note, actio
     <div className="mt-auto pt-2 [&>button]:w-full">{action}</div>
   </article>
 );
+
+/** Opens the pack so its stickers can be seen before buying. */
+const PackButton = ({
+  item,
+  isOwned,
+}: {
+  readonly item: Extract<ShopItem, { category: 'chat' }>;
+  readonly isOwned: boolean;
+}) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant={isOwned ? 'ghost' : 'primary'} onClick={() => setOpen(true)}>
+        {isOwned ? 'View stickers' : <PriceLabel price={item.price} />}
+        {isOwned ? null : <span className="sr-only">: see {item.name}</span>}
+      </Button>
+      <StickerPackModal pack={open ? item : null} onClose={() => setOpen(false)} />
+    </>
+  );
+};
 
 type ItemActionProps = {
   readonly item: ShopItem;
@@ -151,7 +172,7 @@ const ItemAction = ({ item, entitlements, balance, group }: ItemActionProps) => 
       );
     }
     case 'chat':
-      return owned ? <StatusText>Owned. Use it in chat.</StatusText> : buyButton(null, `Bought ${item.name}`);
+      return <PackButton item={item} isOwned={owned} />;
     case 'group': {
       if (group?.kind !== 'private')
         return <StatusText>For private groups only. Switch to one at the top.</StatusText>;
@@ -449,7 +470,7 @@ export const ShopScreen = () => {
 
         <ShopSection
           title="Earn coins"
-          note="Check in every day to fill the week. Keep a streak going for 3 days and the streak bonus pays out."
+          note="Call a match or play a game, then check in, to fill the week. Keep a streak going for 3 days and the streak bonus pays out."
         >
           <CheckInStreak
             streakDays={rewards.streakDays}
@@ -464,7 +485,7 @@ export const ShopScreen = () => {
         </ShopSection>
 
         {section('look', 'Looks', 'Equip one of each: frame, name colour, crest style and slip theme.')}
-        {section('chat', 'Chat packs', 'Stickers show up above the message box in private group chats.')}
+        {section('chat', 'Chat packs', 'Tap a pack to see its stickers. Send them from the Stickers button in chat.')}
 
         <ShopSection title="Gifts" note="Send one from a private group chat with the Gift button.">
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15.5rem),1fr))] gap-3">

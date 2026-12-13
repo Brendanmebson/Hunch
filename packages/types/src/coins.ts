@@ -9,11 +9,15 @@ export type CoinLedgerReason =
   | 'right_picks_reward'
   | 'streak_bonus'
   | 'invite_reward'
+  | 'invite_welcome'
+  | 'first_pick'
   | 'season_reward'
   | 'shop_item'
   | 'gift_sent'
   | 'stats_pack'
-  | 'pass_reward';
+  | 'pass_reward'
+  | 'mission_reward'
+  | 'game_reward';
 
 export type CoinLedgerEntry = {
   readonly id: string;

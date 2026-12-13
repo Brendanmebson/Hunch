@@ -1,8 +1,10 @@
 'use client';
 
 import { MARKET_CATEGORIES, marketsFor, type GroupCallSummary } from '@hunch/markets';
-import type { Fixture, Outcome, PickSet } from '@hunch/types';
-import { useMemo } from 'react';
+import type { Fixture, MarketCategory, Outcome, PickSet } from '@hunch/types';
+import { useMemo, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { useTrackEvent } from '@/lib/data/queries';
 import { groupIntoCards } from './market-cards';
 import { MarketCard } from './market-card';
 
@@ -14,6 +16,12 @@ type MarketBoardProps = {
   readonly call: GroupCallSummary | undefined;
   readonly canSeeCall: boolean;
 };
+
+/**
+ * What a new player sees first: who wins, the score and who scores. Everything else is one tap away,
+ * and opens on its own once the player has saved a pick anywhere or the match is locked.
+ */
+const ESSENTIAL_CATEGORIES: readonly MarketCategory[] = ['Result', 'Score', 'Goalscorer'];
 
 const categoryAnchor = (category: string) => `markets-${category.toLowerCase()}`;
 
@@ -34,7 +42,16 @@ export const MarketBoard = ({
   canSeeCall,
 }: MarketBoardProps) => {
   const cards = useMemo(() => groupIntoCards(marketsFor(fixture)), [fixture]);
-  const categories = MARKET_CATEGORIES.filter((category) => cards.some((card) => card.category === category));
+  const track = useTrackEvent();
+  const [expanded, setExpanded] = useState(false);
+  const hasPlayed = Object.values(savedPicks).some((picks) => Object.keys(picks).length > 0);
+  const showAll = expanded || isLocked || hasPlayed;
+  const categories = MARKET_CATEGORIES.filter(
+    (category) =>
+      cards.some((card) => card.category === category) &&
+      (showAll || ESSENTIAL_CATEGORIES.includes(category)),
+  );
+  const hiddenCards = cards.filter((card) => !ESSENTIAL_CATEGORIES.includes(card.category)).length;
   const callsByMarket = useMemo(
     () => new Map((call?.marketCalls ?? []).map((entry) => [entry.market.key, entry] as const)),
     [call],
@@ -100,6 +117,21 @@ export const MarketBoard = ({
           </div>
         </section>
       ))}
+      {!showAll && hiddenCards > 0 ? (
+        <div className="mt-6 text-center">
+          <Button
+            variant="ghost"
+            size="lg"
+            onClick={() => {
+              track('more_markets_opened');
+              setExpanded(true);
+            }}
+          >
+            More markets ({hiddenCards})
+          </Button>
+          <p className="mt-2 text-caption text-mute">Goals, corners, cards, players and more.</p>
+        </div>
+      ) : null}
     </>
   );
 };

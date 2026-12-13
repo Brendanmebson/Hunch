@@ -79,7 +79,10 @@ describe('accessories', () => {
   it('keeps old single-extra outfits working', () => {
     expect(parseOutfit({ extra: 'ex-chain' }).extras).toEqual(['ex-chain']);
     expect(parseOutfit({ extra: 'ex-none' }).extras).toEqual([]);
-    expect(parseOutfit({ extras: ['ex-cap', 'ex-bucket', 'ex-glasses'] }).extras).toEqual(['ex-cap', 'ex-glasses']);
+    expect(parseOutfit({ extras: ['ex-cap', 'ex-bucket', 'ex-glasses'] }).extras).toEqual([
+      'ex-cap',
+      'ex-glasses',
+    ]);
   });
 
   it('knows when two outfits look the same', () => {

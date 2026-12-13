@@ -17,11 +17,15 @@ import { InviteActions } from '@/features/groups/invite-actions';
 import { scoreLabel } from '@/features/fixtures/fixture-status';
 import { useBadges } from '@/features/badges/use-badges';
 import { coinCount } from '@/features/shop/shop-copy';
+import { WeekRecap } from './week-recap';
+import { GroupCrestBadge } from '@/components/group-crest';
 import { cn } from '@/lib/cn';
+import { plural } from '@/lib/format';
 import {
   useCoinBalanceQuery,
   useFixturesQuery,
   useMessagesQuery,
+  useMissionsQuery,
   useMyPicksQuery,
   useProgressQuery,
   useRewardsQuery,
@@ -72,6 +76,24 @@ const Placeholder = ({ lines = 3 }: { readonly lines?: number }) => (
     ))}
   </span>
 );
+
+const MissionsSnippet = () => {
+  const { data: missions } = useMissionsQuery();
+  if (!missions) return <Placeholder lines={2} />;
+  const daily = missions.filter((mission) => mission.kind === 'daily');
+  const done = daily.filter((mission) => mission.status !== 'in_progress').length;
+  const ready = missions.filter((mission) => mission.status === 'available').length;
+  return (
+    <span className="grid gap-1 text-small">
+      <span className="font-display text-heading font-bold">
+        {done} of {daily.length} done today
+      </span>
+      <span className="text-mute">
+        {ready ? `${plural(ready, 'reward')} ready to claim.` : 'Side quests, penalties and keepy-ups.'}
+      </span>
+    </span>
+  );
+};
 
 const Quiet = ({ children }: { readonly children: ReactNode }) => (
   <span className="text-small text-mute">{children}</span>
@@ -379,6 +401,7 @@ export const HomeScreen = () => {
     <section className="mx-auto max-w-[1180px] px-4 pt-8 pb-24 sm:px-6">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
+          {isPrivate ? <GroupCrestBadge groupId={group.id} className="mb-2 size-14" /> : null}
           <h1 className="font-hero text-page leading-none font-extrabold tracking-[-0.015em] break-words italic">
             {group.name}
           </h1>
@@ -395,9 +418,15 @@ export const HomeScreen = () => {
         </Link>
       </header>
 
+      {isPrivate ? <WeekRecap group={group} /> : null}
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <SnippetCard href="/today" title="Today">
           <TodaySnippet />
+        </SnippetCard>
+
+        <SnippetCard href="/missions" title="Missions and games">
+          <MissionsSnippet />
         </SnippetCard>
 
         <SnippetCard href="/shop" title="Daily check-in">
@@ -442,6 +471,13 @@ export const HomeScreen = () => {
 
         <SnippetCard href="/today" title="Recent results">
           <RecentResultsSnippet />
+        </SnippetCard>
+
+        <SnippetCard href="/quiz" title="Daily quiz">
+          <span className="grid gap-1 text-small">
+            <span className="font-display text-heading font-bold">5 questions</span>
+            <span className="text-mute">Something to argue about when nothing is on.</span>
+          </span>
         </SnippetCard>
 
         <SnippetCard href="/slips" title="Hunch Slips">

@@ -2,7 +2,7 @@
 // markets engine and records it in settlements, which the group tables read.
 // Runs every five minutes; already-settled picks are skipped. Each pick also records
 // what share of everyone on that market backed it, and whether it was called it.
-import { isUpset, settlePicks } from '../_shared/hunch.bundle.js';
+import { isUpset, marketsFor, settlePicks } from '../_shared/hunch.bundle.js';
 import { serviceClient } from '../_shared/clients.ts';
 import { loadMarketFixture } from '../_shared/fixtures.ts';
 import { json } from '../_shared/http.ts';
@@ -40,6 +40,7 @@ Deno.serve(async () => {
       if (alreadySettled.has(pick.user_id)) continue;
       byUser.set(pick.user_id, { ...(byUser.get(pick.user_id) ?? {}), [pick.market_key]: pick.option_key });
     }
+    const categories = new Map(marketsFor(fixture).map((market) => [market.key, market.category]));
     const rows = [...byUser.entries()].flatMap(([userId, pickSet]) =>
       settlePicks(fixture, row.outcome, pickSet).picks.map((pick) => {
         const backed = backers.get(`${pick.marketKey}|${pick.optionKey}`) ?? 0;
@@ -51,6 +52,8 @@ Deno.serve(async () => {
           option_key: pick.optionKey,
           verdict: pick.verdict === null ? 'void' : pick.verdict ? 'right' : 'wrong',
           points: pick.points,
+          // For groups with custom scoring.
+          category: categories.get(pick.marketKey) ?? null,
           backed_share: total ? backed / total : null,
           called_it: pick.verdict === true && isUpset(backed, total),
         };

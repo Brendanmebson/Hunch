@@ -1,6 +1,16 @@
-# Hunch prototype
+# Hunch
 
-A no-odds football prediction game for friend groups. Open `index.html` in any browser; everything runs in that one file.
+A no-odds football prediction game for friend groups.
+
+- `apps/web`: the Next.js app and marketing site (`pnpm dev`)
+- `apps/mobile`: the Expo app
+- `packages/*`: shared scoring, markets, football API, Supabase data layer and design tokens
+- `supabase/`: migrations, seed data and Edge Functions
+- `index.html`: the original single-file prototype, kept as a reference. It opens in any browser on its own.
+
+Run `pnpm check` for lint, typecheck and tests. Copy `.env.example` to `apps/web/.env.local` to configure data, payments and football keys.
+
+## The prototype
 
 ## What's in it
 - **Today:** the day's fixtures with each group's top 3 calls and a "+N more" link.

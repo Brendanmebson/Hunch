@@ -1,0 +1,16 @@
+import type { Metadata } from 'next';
+import { ClosingCta, LegalPage, TERMS } from '@/features/landing';
+
+export const metadata: Metadata = {
+  title: 'Terms of use',
+  description: 'The rules of the game, in plain words.',
+};
+
+const TermsPage = () => (
+  <>
+    <LegalPage title="Terms of use" intro="The rules of the game, in plain words." sections={TERMS} />
+    <ClosingCta />
+  </>
+);
+
+export default TermsPage;

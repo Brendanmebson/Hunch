@@ -10,6 +10,8 @@ export { HowItWorks } from './how-it-works';
 export { LeagueStrip } from './league-strip';
 export { Leagues } from './leagues';
 export { Markets } from './markets';
+export { LegalPage } from './legal-page';
+export { PRIVACY, TERMS } from './legal-content';
 export { PAGE_HERO } from './content';
 export { PageHero } from './page-hero';
 export { Pricing } from './pricing';

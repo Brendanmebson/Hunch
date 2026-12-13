@@ -7,7 +7,7 @@ import type { Fixture, Group, Outcome } from '@hunch/types';
 import { useQueries } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { useDataSource } from '@/lib/data/data-source-context';
-import { queryKeys, useFixturesQuery } from '@/lib/data/queries';
+import { queryKeys, useFixturesQuery, useGroupScoringQuery } from '@/lib/data/queries';
 
 /** Global is big, so it shows the top of the table and your own row. Private groups show everyone. */
 const GLOBAL_ROWS_SHOWN = 10;
@@ -58,6 +58,7 @@ export const useGroupTable = (group: Group | null): GroupTableState => {
     [fixtures],
   );
   const groupId = group?.id ?? '';
+  const { data: scoring, isError: scoringFailed, refetch: retryScoring } = useGroupScoringQuery(groupId);
 
   const outcomes = useQueries({
     queries: finished.map((fixture) => ({
@@ -79,16 +80,17 @@ export const useGroupTable = (group: Group | null): GroupTableState => {
   });
 
   return useMemo((): GroupTableState => {
-    if (outcomes.isError || picks.isError) {
+    if (outcomes.isError || picks.isError || scoringFailed) {
       return {
         status: 'error',
         retry: () => {
           outcomes.retry();
           picks.retry();
+          void retryScoring();
         },
       };
     }
-    if (!group || !fixtures || !isComplete(outcomes.values) || !isComplete(picks.values))
+    if (!group || !scoring || !fixtures || !isComplete(outcomes.values) || !isComplete(picks.values))
       return { status: 'loading' };
 
     const matches = finished.flatMap((fixture, index): FinishedMatch[] => {
@@ -101,11 +103,12 @@ export const useGroupTable = (group: Group | null): GroupTableState => {
     const allRows = buildTable(
       matches,
       (fixtureId) => matches.find((match) => match.fixture.id === fixtureId)?.players ?? [],
+      scoring.rules,
     );
     const withYou = allRows.some((row) => row.playerName === YOU)
       ? allRows
       : [...allRows, { playerName: YOU, rank: allRows.length + 1, picks: 0, right: 0, points: 0 }];
     const rows = group.kind === 'global' ? visibleTableRows(withYou, YOU, GLOBAL_ROWS_SHOWN) : withYou;
     return { status: 'ready', table: { rows, matches } };
-  }, [group, fixtures, finished, outcomes, picks]);
+  }, [group, fixtures, finished, outcomes, picks, scoring, scoringFailed, retryScoring]);
 };

@@ -23,6 +23,20 @@ export const BANTER_REPLIES = [
   'Omo, I like am',
 ];
 
+/** What members post on their own while you're in the chat. */
+export const CHATTER = [
+  'Who don make their picks?',
+  'This weekend go hot, I swear',
+  'My own slip don enter. No shaking',
+  'Abeg who sabi this corners market?',
+  'I just play penalties, keeper dey craze',
+  'Una dey see the table? I dey come for una',
+  'If I call this one right, una go hear word',
+  'Who dey watch the late kick-off?',
+  'Draw dey smell for that match o',
+  'I don change my pick twice already',
+];
+
 export const GIFT_THANKS = ['Omo thank you!', 'I go use am well', 'You sef try o', 'Ha! I no go forget this'];
 
 const MORNING_TIMES = ['08:12', '08:40', '09:05', '09:31', '10:02', '10:47'];
