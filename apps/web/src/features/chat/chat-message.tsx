@@ -8,7 +8,7 @@ import { memo, useState, type MouseEvent } from 'react';
 import { toast } from 'sonner';
 import { StreakIcon } from '@/components/progress-icons';
 import { ItemArt } from '@/components/shop-art';
-import { StickerArt, hasStickerArt } from '@/components/sticker-art';
+import { hasStickerArt } from '@/components/sticker-art';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +21,10 @@ import { PlayerAvatar } from '@/features/profile/player-avatar';
 import { cn } from '@/lib/cn';
 import { splitMentions } from './mentions';
 import { previewOf } from './message-preview';
+import { useLongPress } from './use-long-press';
+import { useStickerLanguage } from '@/features/stickers/language';
+import { LocalStickerArt } from '@/features/stickers/local-sticker-art';
+import { stickerWords } from '@/features/stickers/words';
 
 /** Gift messages carry the gift's name; the picture is looked up from it. */
 const giftIdFor = (name: string): string => GIFTS.find((gift) => gift.name === name)?.id ?? '';
@@ -64,6 +68,16 @@ const MessageText = ({
     ),
   );
 
+/** When it was sent, tucked into the bottom corner of the message. */
+const Stamp = ({ message, className }: { readonly message: ChatMessage; readonly className?: string }) => (
+  <span
+    className={cn('block text-right text-[0.6875rem] leading-none whitespace-nowrap not-italic', className)}
+  >
+    {message.editedAt && message.body.kind !== 'deleted' ? 'edited · ' : ''}
+    <time dateTime={message.sentAt}>{timeFormat.format(new Date(message.sentAt))}</time>
+  </span>
+);
+
 const MessageBody = ({
   message,
   isMine,
@@ -74,41 +88,54 @@ const MessageBody = ({
   readonly names: ReadonlySet<string>;
 }) => {
   const { body } = message;
+  const language = useStickerLanguage();
   switch (body.kind) {
     case 'text':
       return (
         <p
           className={cn(
-            'px-3.5 py-2 break-words whitespace-pre-wrap',
+            'flow-root px-3 py-1.5 text-small break-words whitespace-pre-wrap',
             isMine
               ? 'rounded-[14px_14px_4px_14px] bg-pick text-pick-ink'
               : 'rounded-[14px_14px_14px_4px] bg-soft text-ink',
           )}
         >
           <MessageText text={body.text} isMine={isMine} names={names} />
+          <Stamp message={message} className={cn('float-right mt-1.5 ml-2', !isMine && 'text-mute')} />
         </p>
       );
     case 'sticker':
       return hasStickerArt(body.sticker) ? (
-        <div role="img" aria-label={`Sticker: ${body.sticker}`} className="py-1">
-          <StickerArt sticker={body.sticker} className="size-32" />
+        <div role="img" aria-label={`Sticker: ${stickerWords(body.sticker, language)}`} className="py-1">
+          <LocalStickerArt sticker={body.sticker} className="size-28" />
+          <Stamp message={message} className="text-mute" />
         </div>
       ) : (
-        <p className="py-1 font-display text-score font-bold text-pick">{body.sticker}</p>
+        <div className="py-1">
+          <p className="font-display text-score font-bold text-pick">
+            {stickerWords(body.sticker, language)}
+          </p>
+          <Stamp message={message} className="text-mute" />
+        </div>
       );
     case 'gift':
       return (
-        <div className="flex items-center gap-3 rounded-lg border-2 border-dashed border-referee bg-surface px-3 py-2.5 text-small">
-          <ItemArt id={giftIdFor(body.gift)} className="size-11" />
-          <span>
-            <b className="block font-display text-title">{body.gift}</b>
-            {isMine ? `Sent to ${body.recipient}` : `For ${body.recipient === YOU ? 'you' : body.recipient}`}
-          </span>
+        <div className="rounded-lg border-2 border-dashed border-referee bg-surface px-3 py-2 text-small">
+          <div className="flex items-center gap-3">
+            <ItemArt id={giftIdFor(body.gift)} className="size-10" />
+            <span>
+              <b className="block font-display text-title">{body.gift}</b>
+              {isMine
+                ? `Sent to ${body.recipient}`
+                : `For ${body.recipient === YOU ? 'you' : body.recipient}`}
+            </span>
+          </div>
+          <Stamp message={message} className="mt-1 text-mute" />
         </div>
       );
     case 'slip':
       return (
-        <div className="rounded-lg border-2 border-referee bg-surface px-3.5 py-2.5 text-small text-ink">
+        <div className="rounded-lg border-2 border-referee bg-surface px-3 py-2 text-small text-ink">
           <b className="mb-1 block font-display text-title">{isMine ? 'My' : 'A'} Hunch Slip</b>
           <ul>
             {body.lines.map((line) => (
@@ -117,13 +144,15 @@ const MessageBody = ({
               </li>
             ))}
           </ul>
+          <Stamp message={message} className="mt-1 text-mute" />
         </div>
       );
     case 'deleted':
       return (
-        <p className="flex items-center gap-1.5 rounded-[14px] border border-line px-3.5 py-2 text-small text-mute italic">
+        <p className="flex items-center gap-1.5 rounded-[14px] border border-line px-3 py-1.5 text-small text-mute italic">
           <Ban aria-hidden="true" className="size-3.5" />
-          {previewOf(body)}
+          {previewOf(body, language)}
+          <Stamp message={message} className="self-end" />
         </p>
       );
     default:
@@ -142,21 +171,23 @@ const Quote = ({
 }: {
   readonly original: ChatMessage | null;
   readonly onJump: (id: string) => void;
-}) =>
-  original ? (
+}) => {
+  const language = useStickerLanguage();
+  return original ? (
     <button
       type="button"
       onClick={() => onJump(original.id)}
       className="mb-1 block w-full min-w-0 rounded-lg border-l-4 border-pick bg-surface px-2.5 py-1 text-left text-caption shadow-[0_0_0_1px_var(--hunch-line)]"
     >
       <b className="block font-semibold text-pick">{original.author}</b>
-      <span className="line-clamp-2 break-words text-mute">{previewOf(original.body)}</span>
+      <span className="line-clamp-2 break-words text-mute">{previewOf(original.body, language)}</span>
     </button>
   ) : (
     <p className="mb-1 rounded-lg bg-surface px-2.5 py-1 text-caption text-mute">
       The message this answers is no longer here.
     </p>
   );
+};
 
 const Reactions = ({
   message,
@@ -223,7 +254,12 @@ const ActionsMenu = ({
     <DropdownMenu open={isOpen} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger
         aria-label={`Options for ${isMine ? 'your' : `${message.author}’s`} message`}
-        className="grid size-8 shrink-0 place-items-center self-center rounded-full text-mute hover:bg-soft focus-visible:outline-3 focus-visible:outline-focus data-[state=open]:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+        // A mouse reveals it on hover. On touch it stays unseen, only there to place the menu under the message.
+        className={cn(
+          'absolute top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-mute opacity-0 group-hover:opacity-100 hover:bg-soft focus-visible:opacity-100 focus-visible:outline-3 focus-visible:outline-focus data-[state=open]:opacity-100',
+          isMine ? 'right-full' : 'left-full',
+          'pointer-coarse:pointer-events-none pointer-coarse:inset-x-0 pointer-coarse:top-full pointer-coarse:h-0 pointer-coarse:w-full pointer-coarse:translate-y-0 pointer-coarse:overflow-hidden pointer-coarse:!opacity-0',
+        )}
       >
         <ChevronDown aria-hidden="true" className="size-4" />
       </DropdownMenuTrigger>
@@ -299,7 +335,11 @@ export const ChatMessageItem = memo(
     const isGone = message.body.kind === 'deleted';
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-    /** A right click, or a long press on Android, opens the same menu as the arrow. */
+    const longPress = useLongPress(() => {
+      if (!isGone) setIsMenuOpen(true);
+    });
+
+    /** A right click opens the same menu as the arrow. */
     const openMenu = (event: MouseEvent) => {
       if (isGone) return;
       event.preventDefault();
@@ -324,29 +364,34 @@ export const ChatMessageItem = memo(
                   {' '}
                   <RunBadge run={run} />
                 </>
-              ) : null}{' '}
-              · <time dateTime={message.sentAt}>{timeFormat.format(new Date(message.sentAt))}</time>
-              {message.editedAt && !isGone ? ' · edited' : ''}
-            </p>
-            <div onContextMenu={openMenu}>
-              {original !== undefined && !isGone ? (
-                <Quote original={original} onJump={actions.jumpTo} />
               ) : null}
-              <MessageBody message={message} isMine={isMine} names={names} />
+            </p>
+            <div className="relative">
+              <div
+                onContextMenu={openMenu}
+                {...longPress}
+                // Holding must open the menu, not select the words or raise the phone's own callout.
+                className="pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
+              >
+                {original !== undefined && !isGone ? (
+                  <Quote original={original} onJump={actions.jumpTo} />
+                ) : null}
+                <MessageBody message={message} isMine={isMine} names={names} />
+              </div>
+              {isGone ? null : (
+                <ActionsMenu
+                  message={message}
+                  isMine={isMine}
+                  isOpen={isMenuOpen}
+                  onOpenChange={setIsMenuOpen}
+                  actions={actions}
+                />
+              )}
             </div>
             <div className={cn('flex', isMine && 'justify-end')}>
               {isGone ? null : <Reactions message={message} onReact={actions.react} />}
             </div>
           </div>
-          {isGone ? null : (
-            <ActionsMenu
-              message={message}
-              isMine={isMine}
-              isOpen={isMenuOpen}
-              onOpenChange={setIsMenuOpen}
-              actions={actions}
-            />
-          )}
         </div>
       </li>
     );

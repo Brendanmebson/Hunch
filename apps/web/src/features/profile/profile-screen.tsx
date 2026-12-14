@@ -10,7 +10,6 @@ import {
   type OutfitChoiceKey,
 } from '@hunch/scoring';
 import { YOU, type PlayerProfile } from '@hunch/supabase';
-import { useQuery } from '@tanstack/react-query';
 import { Shirt } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useState, type ReactNode } from 'react';
@@ -41,6 +40,7 @@ import { AvatarFigure } from './avatar-figure';
 import { ClubPicker } from './club-picker';
 import { PhotoPicker } from './photo-picker';
 import { Wardrobe } from './wardrobe';
+import { useHydratedQuery } from '@/lib/data/use-hydrated-query';
 
 /** Kit colour for players who haven't picked a club yet: Hunch's own pitch green. */
 const NO_CLUB_COLOUR = '#0d5c3a';
@@ -52,7 +52,7 @@ export const ProfileScreen = () => {
   const { data: profile, isError, refetch } = useProfileQuery();
   const { data: entitlements } = useEntitlementsQuery();
   const { data: balance } = useCoinBalanceQuery();
-  const { data: session } = useQuery({
+  const { data: session } = useHydratedQuery({
     queryKey: queryKeys.session,
     queryFn: () => getAuthService().getSession(),
   });

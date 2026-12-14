@@ -29,19 +29,33 @@ export const savedPhotoUrl = (name: string, team: string): string | null => {
   return found ? photoUrl(found.name, found.club) : null;
 };
 
-/** Gives the fixture's squad players our photos, for feeds that send none. */
-export const withPlayerPhotos = (fixture: Fixture): Fixture => {
+export type ShirtNumber = { readonly name: string; readonly number?: number | null };
+
+/**
+ * Gives every squad player a photo and, where the club's list has it, a shirt number. Award names use
+ * the photo already kept for them; anyone else's is fetched the first time someone looks.
+ */
+export const withPlayerPhotos = (
+  fixture: Fixture,
+  numbers: { readonly home: readonly ShirtNumber[]; readonly away: readonly ShirtNumber[] },
+): Fixture => {
   if (!fixture.squads) return fixture;
-  const dress = (squad: readonly SquadPlayer[], team: string) =>
-    squad.map((player) => ({
-      ...player,
-      photoUrl: savedPhotoUrl(player.name, team) ?? player.photoUrl,
-    }));
+  const dress = (squad: readonly SquadPlayer[], team: string, list: readonly ShirtNumber[]) => {
+    const listed = list.map((player, id) => ({ id, name: player.name, number: player.number ?? null }));
+    return squad.map((player) => {
+      const number = matchPlayer(player.name, listed)?.number;
+      return {
+        ...player,
+        shirt: player.shirt ?? (number === null || number === undefined ? null : String(number)),
+        photoUrl: savedPhotoUrl(player.name, team) ?? player.photoUrl ?? photoUrl(player.name, team),
+      };
+    });
+  };
   return {
     ...fixture,
     squads: {
-      home: dress(fixture.squads.home, fixture.home.name),
-      away: dress(fixture.squads.away, fixture.away.name),
+      home: dress(fixture.squads.home, fixture.home.name, numbers.home),
+      away: dress(fixture.squads.away, fixture.away.name, numbers.away),
     },
   };
 };

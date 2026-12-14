@@ -1,9 +1,9 @@
 import type { GroupCrest } from '@hunch/scoring';
 import type { ReactNode } from 'react';
 import { CrestArt } from '@/components/group-crest';
-import { Avatar } from './avatar';
-import { PERKS_SECTION, SAMPLE_PEOPLE } from './content';
+import { PERKS_SECTION } from './content';
 import { Reveal } from './reveal';
+import { PersonAvatar, PersonName } from './sample-person';
 import { SectionHeading } from './section-heading';
 
 const CRESTS: readonly GroupCrest[] = [
@@ -64,10 +64,12 @@ export const GroupPerks = () => {
           <Perk title={league.title} body={league.body}>
             <ol className="divide-y divide-line">
               {league.rows.map((row, index) => (
-                <li key={row.name} className="flex items-center gap-3 py-2.5 text-small">
+                <li key={row.who} className="flex items-center gap-3 py-2.5 text-small">
                   <span className="w-4 text-mute tabular-nums">{index + 1}</span>
-                  <Avatar avatar={SAMPLE_PEOPLE[row.name]} className="size-6" />
-                  <span className="flex-1 font-semibold">{row.name}</span>
+                  <PersonAvatar who={row.who} className="size-6" />
+                  <span className="flex-1 font-semibold">
+                    <PersonName who={row.who} />
+                  </span>
                   <span className="font-display text-body font-bold tabular-nums">{row.points} pts</span>
                 </li>
               ))}

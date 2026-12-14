@@ -13,7 +13,9 @@ import {
   calledItStreak,
   currentRuns,
   divisionName,
-  pairOpponents,
+  buildHeadToHead,
+  type HeadToHeadWeek,
+  weekTotal,
   weeklyShuffle,
   DIVISION_SIZE,
   divisionWeek,
@@ -50,7 +52,8 @@ import {
   NotOwnedError,
   YOU,
   type FixtureFeed,
-  type HeadToHeadMeeting,
+  type GroupHeadToHead,
+  type PlayerProgress,
   type HunchDataSource,
   type OwnMessageBody,
   type SavePicksResult,
@@ -119,29 +122,49 @@ const pickFrom = <T>(items: readonly T[], random: () => number): T | undefined =
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const HEAD_TO_HEAD_WEEKS = 10;
-/** The share of weeks with an odd division, when you draw the bye. */
-const BYE_SHARE = 0.12;
+/** The most a sample player totals in a past week. */
+const PAST_WEEK_BEST = 14;
 
 /**
- * Sample head-to-heads for the ten weeks before this one, newest first. Each week's
- * opponent and totals come from a seed, so they read the same on every visit.
+ * Sample totals for the ten weeks before this one, newest first. They come from a seed, so the
+ * head-to-head reads the same on every visit.
  */
-const pastHeadToHeads = (weekStart: string, names: readonly string[]): HeadToHeadMeeting[] => {
-  const opponents = names.filter((name) => name !== YOU);
-  return Array.from({ length: HEAD_TO_HEAD_WEEKS }, (_, index) => {
+const pastWeeks = (groupId: string, weekStart: string, names: readonly string[]): HeadToHeadWeek[] =>
+  Array.from({ length: HEAD_TO_HEAD_WEEKS }, (_, index) => {
     const past = new Date(Date.parse(`${weekStart}T00:00:00Z`) - (index + 1) * WEEK_MS)
       .toISOString()
       .slice(0, 10);
-    const random = seededRandom(hashString(`h2h${past}`));
-    const bye = opponents.length === 0 || random() < BYE_SHARE;
     return {
       weekStart: past,
-      opponent: bye ? null : (pickFrom(opponents, random) ?? null),
-      yourTotal: Math.round(random() * 14),
-      theirTotal: bye ? 0 : Math.round(random() * 14),
+      players: weeklyShuffle(names, past).map((playerName) => ({
+        playerName,
+        total: Math.round(
+          seededRandom(hashString(`h2h|${groupId}|${past}|${playerName}`))() * PAST_WEEK_BEST,
+        ),
+      })),
     };
   });
-};
+
+/** A group's head-to-head in the demo, from this week's totals and sample past weeks. */
+const seedHeadToHead = (
+  groupId: string,
+  weekStart: string,
+  names: readonly string[],
+  totalOf: (playerName: string) => number,
+): GroupHeadToHead =>
+  buildHeadToHead(
+    [
+      {
+        weekStart,
+        players: weeklyShuffle(names, weekStart).map((playerName) => ({
+          playerName,
+          total: totalOf(playerName),
+        })),
+      },
+      ...pastWeeks(groupId, weekStart, names),
+    ],
+    YOU,
+  );
 
 export type SeedDataSourceOptions = {
   readonly storage: KeyValueStorage;
@@ -267,7 +290,9 @@ export const createSeedDataSource = ({
     if (cached) return cached;
     const members = group.memberNames.flatMap((playerName): PlayerPicks[] => {
       const random = seededRandom(hashString(`${key}|${playerName}`));
-      return random() < PICKING_SHARE ? [{ playerName, picks: capPicks(fixture, simulatePicks(fixture, random)) }] : [];
+      return random() < PICKING_SHARE
+        ? [{ playerName, picks: capPicks(fixture, simulatePicks(fixture, random)) }]
+        : [];
     });
     simulatedCache.set(key, members);
     return members;
@@ -428,6 +453,75 @@ export const createSeedDataSource = ({
     }
   };
 
+  const getProgress = async (): Promise<PlayerProgress> => {
+    const finished = await finishedWithOutcomes();
+    const global = memberGroups().find((group) => group.id === GLOBAL_GROUP_ID);
+    const mine = readState().myPicks;
+    const everyone = (fixtureId: string): readonly PlayerPicks[] => {
+      const fixture = findFixture(fixtureId);
+      if (!global || !fixture) return [];
+      const picks = mine[fixtureId];
+      const others = simulatedMembers(global, fixture);
+      return picks && Object.keys(picks).length ? [...others, { playerName: YOU, picks }] : others;
+    };
+
+    const week = divisionWeek(now(), SEED_TIME_ZONE);
+    const scores = scoreWeek(finished, everyone);
+    const you: WeekScore = scores.find((score) => score.playerName === YOU) ?? {
+      playerName: YOU,
+      points: 0,
+      right: 0,
+      calledIt: [],
+    };
+    // The division: the player and 19 Global players, the same 19 all week.
+    // The demo's generated handles can repeat; each player appears once.
+    const names = [...new Set(global?.memberNames ?? [])];
+    const rivals = weeklyShuffle(names, week.start)
+      .slice(0, DIVISION_SIZE - 1)
+      .map(
+        (playerName) =>
+          scores.find((score) => score.playerName === playerName) ?? {
+            playerName,
+            points: 0,
+            right: 0,
+            calledIt: [],
+          },
+      );
+    const verdicts = finished.flatMap(({ fixture, outcome }) =>
+      settlePicks(fixture, outcome, mine[fixture.id] ?? {}).picks.map((pick) => pick.verdict),
+    );
+
+    const rows = rankDivision([you, ...rivals], SEED_DIVISION_TIER);
+    const headToHead = seedHeadToHead(
+      GLOBAL_GROUP_ID,
+      week.start,
+      rows.map((row) => row.playerName),
+      (name) => rows.find((row) => row.playerName === name)?.total ?? 0,
+    );
+
+    return {
+      headToHead: headToHead.thisWeek,
+      headToHeadHistory: headToHead.history,
+      division: {
+        tier: SEED_DIVISION_TIER,
+        name: divisionName(SEED_DIVISION_TIER),
+        weekStart: week.start,
+        endsAt: week.endsAt,
+        rows: rows.map((row) => ({
+          playerName: row.playerName,
+          rank: row.rank,
+          points: row.points,
+          right: row.right,
+          calledIt: row.calledIt.length,
+          total: row.total,
+          zone: row.zone,
+        })),
+      },
+      streak: calledItStreak(verdicts),
+      calledIt: you.calledIt,
+    };
+  };
+
   return {
     now: lockClock,
     listFixtures: loadFixtures,
@@ -458,6 +552,8 @@ export const createSeedDataSource = ({
         return { ...state, groupCrests: crest ? { ...others, [groupId]: crest } : others };
       });
     },
+    // The demo's season never finishes, so predictions have earned nothing.
+    getGroupSeasonPoints: async () => ({}),
     getSeasonTable: async (groupId) => {
       const group = memberGroups().find((candidate) => candidate.id === groupId);
       if (!group || !hasPerk(groupId, 'gp-league')) return { isUnlocked: false, rows: [] };
@@ -708,78 +804,30 @@ export const createSeedDataSource = ({
         .filter((entry) => entry.run > 0)
         .toSorted((a, b) => b.run - a.run || a.playerName.localeCompare(b.playerName));
     },
-    getProgress: async () => {
-      const finished = await finishedWithOutcomes();
-      const global = memberGroups().find((group) => group.id === GLOBAL_GROUP_ID);
-      const mine = readState().myPicks;
-      const everyone = (fixtureId: string): readonly PlayerPicks[] => {
-        const fixture = findFixture(fixtureId);
-        if (!global || !fixture) return [];
-        const picks = mine[fixtureId];
-        const others = simulatedMembers(global, fixture);
-        return picks && Object.keys(picks).length ? [...others, { playerName: YOU, picks }] : others;
-      };
-
+    getProgress,
+    getHeadToHead: async (groupId) => {
+      const group = memberGroups().find((candidate) => candidate.id === groupId);
       const week = divisionWeek(now(), SEED_TIME_ZONE);
-      const scores = scoreWeek(finished, everyone);
-      const you: WeekScore = scores.find((score) => score.playerName === YOU) ?? {
-        playerName: YOU,
-        points: 0,
-        right: 0,
-        calledIt: [],
-      };
-      // The division: the player and 19 Global players, the same 19 all week.
-      // The demo's generated handles can repeat; each player appears once.
-      const names = [...new Set(global?.memberNames ?? [])];
-      const rivals = weeklyShuffle(names, week.start)
-        .slice(0, DIVISION_SIZE - 1)
-        .map(
-          (playerName) =>
-            scores.find((score) => score.playerName === playerName) ?? {
-              playerName,
-              points: 0,
-              right: 0,
-              calledIt: [],
-            },
+      // Global is too big to pair off in one go, so it plays within your division.
+      if (!group || group.kind === 'global') {
+        const { division } = await getProgress();
+        return seedHeadToHead(
+          GLOBAL_GROUP_ID,
+          week.start,
+          division.rows.map((row) => row.playerName),
+          (name) => division.rows.find((row) => row.playerName === name)?.total ?? 0,
         );
-      const verdicts = finished.flatMap(({ fixture, outcome }) =>
-        settlePicks(fixture, outcome, mine[fixture.id] ?? {}).picks.map((pick) => pick.verdict),
-      );
-
-      const rows = rankDivision([you, ...rivals], SEED_DIVISION_TIER);
-      const opponent = pairOpponents(
-        rows.map((row) => row.playerName),
-        week.start,
-      ).get(YOU);
-      const totalOf = (playerName: string | null | undefined) =>
-        rows.find((row) => row.playerName === playerName)?.total ?? 0;
-
-      return {
-        headToHead: {
-          weekStart: week.start,
-          opponent: opponent ?? null,
-          yourTotal: totalOf(YOU),
-          theirTotal: totalOf(opponent),
-        },
-        headToHeadHistory: pastHeadToHeads(week.start, names),
-        division: {
-          tier: SEED_DIVISION_TIER,
-          name: divisionName(SEED_DIVISION_TIER),
-          weekStart: week.start,
-          endsAt: week.endsAt,
-          rows: rows.map((row) => ({
-            playerName: row.playerName,
-            rank: row.rank,
-            points: row.points,
-            right: row.right,
-            calledIt: row.calledIt.length,
-            total: row.total,
-            zone: row.zone,
-          })),
-        },
-        streak: calledItStreak(verdicts),
-        calledIt: you.calledIt,
-      };
+      }
+      const mine = readState().myPicks;
+      const scores = scoreWeek(await finishedWithOutcomes(), (fixtureId) => {
+        const fixture = findFixture(fixtureId);
+        if (!fixture) return [];
+        return [...simulatedMembers(group, fixture), { playerName: YOU, picks: mine[fixtureId] ?? {} }];
+      });
+      return seedHeadToHead(group.id, week.start, [...new Set([YOU, ...group.memberNames])], (name) => {
+        const score = scores.find((candidate) => candidate.playerName === name);
+        return score ? weekTotal(score) : 0;
+      });
     },
     claimReward: shop.claimReward,
     getMissions: shop.getMissions,

@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/dialog';
+import { useTourStore } from '@/features/tour/tour-store';
 import { ReminderControls } from './reminder-controls';
 import { countVisit, isPromptDue, markPrompted } from './visit-count';
 
@@ -22,6 +23,8 @@ export const ReminderPrompt = () => {
       const visits = countVisit(window.localStorage, window.sessionStorage);
       if (isOnSettings || !isPromptDue(visits, window.localStorage)) return;
       timer = window.setTimeout(() => {
+        // One thing at a time: it asks on a later page instead.
+        if (useTourStore.getState().isOpen) return;
         markPrompted(window.localStorage);
         setIsOpen(true);
       }, PROMPT_DELAY_MS);

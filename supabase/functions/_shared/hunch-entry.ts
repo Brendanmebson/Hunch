@@ -13,6 +13,8 @@ export {
   currentSeason,
   HUNCH_LEAGUES,
   prefixedStore,
+  seasonResultFrom,
   toHunchTeamId,
   withRecording,
 } from '@hunch/football-api';
+export { SEASON_CONTENDERS } from '../../../packages/supabase/src/seed/season-players';

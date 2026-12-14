@@ -5,10 +5,10 @@ import type { GroupCrest, PassTrack, ScoringRules, GameId } from '@hunch/scoring
 import type { DemoPurchase, GrowthEvent, OwnMessageBody, Slip, GameRange } from '@hunch/supabase';
 import { fetchLeagueTable } from '@/lib/football/http-feed';
 import { startPurchase } from '@/lib/payments/start-purchase';
-import { useHydrated } from '@/lib/use-hydrated';
 import type { ChatMessage, SeasonPicks } from '@hunch/types';
 import { useEffect } from 'react';
 import { useDataSource } from './data-source-context';
+import { useHydratedQuery } from './use-hydrated-query';
 
 export const queryKeys = {
   groups: ['groups'] as const,
@@ -37,6 +37,7 @@ export const queryKeys = {
     ['game-board', groupId, game, range] as const,
   seasonPass: ['season-pass'] as const,
   progress: ['progress'] as const,
+  headToHead: (groupId: string) => ['head-to-head', groupId] as const,
   groupRuns: (groupId: string) => ['group-runs', groupId] as const,
   leagueTable: (leagueId: number) => ['league-table', leagueId] as const,
   profile: ['profile'] as const,
@@ -47,13 +48,26 @@ export const queryKeys = {
 /** The week's division, called-it streak and called-it picks. Settles at full time, so a minute's staleness is fine. */
 export const useProgressQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: queryKeys.progress, queryFn: dataSource.getProgress, staleTime: 60_000 });
+  return useHydratedQuery({
+    queryKey: queryKeys.progress,
+    queryFn: dataSource.getProgress,
+    staleTime: 60_000,
+  });
+};
+
+export const useHeadToHeadQuery = (groupId: string) => {
+  const dataSource = useDataSource();
+  return useHydratedQuery({
+    queryKey: queryKeys.headToHead(groupId),
+    queryFn: () => dataSource.getHeadToHead(groupId),
+    staleTime: 60_000,
+  });
 };
 
 /** Group members' runs of right picks, for the badges in chat. */
 export const useGroupRunsQuery = (groupId: string) => {
   const dataSource = useDataSource();
-  return useQuery({
+  return useHydratedQuery({
     queryKey: queryKeys.groupRuns(groupId),
     queryFn: () => dataSource.getGroupRuns(groupId),
     staleTime: 60_000,
@@ -70,12 +84,12 @@ export const useLeagueTableQuery = (leagueId: number) =>
 
 export const useGroupsQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: queryKeys.groups, queryFn: dataSource.listGroups });
+  return useHydratedQuery({ queryKey: queryKeys.groups, queryFn: dataSource.listGroups });
 };
 
 export const useMemberPicturesQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({
+  return useHydratedQuery({
     queryKey: queryKeys.memberPictures,
     queryFn: dataSource.getMemberPictures,
     staleTime: 5 * 60_000,
@@ -84,12 +98,12 @@ export const useMemberPicturesQuery = () => {
 
 export const useCoinBalanceQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: queryKeys.coinBalance, queryFn: dataSource.getCoinBalance });
+  return useHydratedQuery({ queryKey: queryKeys.coinBalance, queryFn: dataSource.getCoinBalance });
 };
 
 export const useFixturesQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: queryKeys.fixtures, queryFn: dataSource.listFixtures });
+  return useHydratedQuery({ queryKey: queryKeys.fixtures, queryFn: dataSource.listFixtures });
 };
 
 export const useFixtureQuery = (fixtureId: string) => {
@@ -102,7 +116,7 @@ export const useFixtureQuery = (fixtureId: string) => {
 
 export const useOutcomeQuery = (fixtureId: string, enabled: boolean) => {
   const dataSource = useDataSource();
-  return useQuery({
+  return useHydratedQuery({
     queryKey: queryKeys.outcome(fixtureId),
     queryFn: () => dataSource.getOutcome(fixtureId),
     enabled,
@@ -111,7 +125,7 @@ export const useOutcomeQuery = (fixtureId: string, enabled: boolean) => {
 
 export const useMyPicksQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: queryKeys.myPicks, queryFn: dataSource.getMyPicks });
+  return useHydratedQuery({ queryKey: queryKeys.myPicks, queryFn: dataSource.getMyPicks });
 };
 
 export const useFixtureStatsQuery = (fixtureId: string, enabled: boolean) => {
@@ -134,7 +148,7 @@ export const useDeepStatsQuery = (fixtureId: string, groupId: string, enabled: b
 
 export const useEntitlementsQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: queryKeys.entitlements, queryFn: dataSource.getEntitlements });
+  return useHydratedQuery({ queryKey: queryKeys.entitlements, queryFn: dataSource.getEntitlements });
 };
 
 /** Saves a slip, then refreshes everything that reads saved picks. */
@@ -170,7 +184,7 @@ export const useUnlockDeepStatsMutation = () => {
 
 export const useSeasonLeaguesQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({
+  return useHydratedQuery({
     queryKey: queryKeys.seasonLeagues,
     queryFn: dataSource.listSeasonLeagues,
     staleTime: Infinity,
@@ -179,13 +193,13 @@ export const useSeasonLeaguesQuery = () => {
 
 export const useSeasonPicksQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: queryKeys.seasonPicks, queryFn: dataSource.getSeasonPicks });
+  return useHydratedQuery({ queryKey: queryKeys.seasonPicks, queryFn: dataSource.getSeasonPicks });
 };
 
 /** What a group predicted for the season. Empty until predictions close. */
 export const useGroupSeasonCallsQuery = (groupId: string) => {
   const dataSource = useDataSource();
-  return useQuery({
+  return useHydratedQuery({
     queryKey: queryKeys.seasonCalls(groupId),
     queryFn: () => dataSource.getGroupSeasonCalls(groupId),
   });
@@ -203,13 +217,13 @@ export const useSaveSeasonPicksMutation = () => {
 
 export const useBallonDorPickQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: queryKeys.ballonDorPick, queryFn: dataSource.getBallonDorPick });
+  return useHydratedQuery({ queryKey: queryKeys.ballonDorPick, queryFn: dataSource.getBallonDorPick });
 };
 
 /** Who a group backed for the Ballon d'Or. Null until predictions close. */
 export const useGroupBallonDorCallQuery = (groupId: string) => {
   const dataSource = useDataSource();
-  return useQuery({
+  return useHydratedQuery({
     queryKey: queryKeys.ballonDorCall(groupId),
     queryFn: () => dataSource.getGroupBallonDorCall(groupId),
   });
@@ -277,7 +291,7 @@ export const useMessagesQuery = (groupId: string | null) => {
       queryClient.setQueryData(queryKey, appendMessage(message));
     });
   }, [dataSource, queryClient, groupId]);
-  return useQuery({
+  return useHydratedQuery({
     queryKey: queryKeys.messages(groupId ?? ''),
     queryFn: () => dataSource.listMessages(groupId ?? ''),
     enabled: groupId !== null,
@@ -339,10 +353,7 @@ export const useSendGiftMutation = (groupId: string) => {
 
 export const useRewardsQuery = () => {
   const dataSource = useDataSource();
-  const isHydrated = useHydrated();
-  const query = useQuery({ queryKey: queryKeys.rewards, queryFn: dataSource.getRewards });
-  // The header loads rewards early, so a page still hydrating must not see them before the server's HTML matches.
-  return { ...query, data: isHydrated ? query.data : undefined };
+  return useHydratedQuery({ queryKey: queryKeys.rewards, queryFn: dataSource.getRewards });
 };
 
 /** Everything a coin change can affect: the balance, what's owned and which rewards are left. */
@@ -368,7 +379,7 @@ const useInvalidateWallet = () => {
 /** Season pass progress. Check-ins and picks move it, so it's refreshed with the wallet. */
 export const useSeasonPassQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: queryKeys.seasonPass, queryFn: dataSource.getSeasonPass });
+  return useHydratedQuery({ queryKey: queryKeys.seasonPass, queryFn: dataSource.getSeasonPass });
 };
 
 export const useClaimPassRewardMutation = () => {
@@ -384,12 +395,12 @@ export const useClaimPassRewardMutation = () => {
 /** Picks, chat and games all move missions, so they're re-read whenever they're shown. */
 export const useMissionsQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: queryKeys.missions, queryFn: dataSource.getMissions, staleTime: 0 });
+  return useHydratedQuery({ queryKey: queryKeys.missions, queryFn: dataSource.getMissions, staleTime: 0 });
 };
 
 export const useGameBoardQuery = (groupId: string | undefined, game: GameId, range: GameRange) => {
   const dataSource = useDataSource();
-  return useQuery({
+  return useHydratedQuery({
     queryKey: queryKeys.gameBoard(groupId ?? '', game, range),
     queryFn: () => dataSource.getGameBoard(groupId ?? '', game, range),
     enabled: groupId !== undefined,
@@ -459,12 +470,12 @@ export const usePurchaseMutation = () => {
 /** The player's character and club. */
 export const useProfileQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: queryKeys.profile, queryFn: dataSource.getProfile });
+  return useHydratedQuery({ queryKey: queryKeys.profile, queryFn: dataSource.getProfile });
 };
 
 export const useWeekRecapQuery = (groupId: string) => {
   const dataSource = useDataSource();
-  return useQuery({
+  return useHydratedQuery({
     queryKey: ['week-recap', groupId],
     queryFn: () => dataSource.getWeekRecap(groupId),
   });
@@ -472,12 +483,12 @@ export const useWeekRecapQuery = (groupId: string) => {
 
 export const useMyCallsQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: ['my-calls'], queryFn: dataSource.getMyCalls });
+  return useHydratedQuery({ queryKey: ['my-calls'], queryFn: dataSource.getMyCalls });
 };
 
 export const useWhatsAppQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: ['whatsapp'], queryFn: dataSource.getWhatsApp });
+  return useHydratedQuery({ queryKey: ['whatsapp'], queryFn: dataSource.getWhatsApp });
 };
 
 export const useStartWhatsAppMutation = () => {
@@ -505,7 +516,7 @@ export const useRemoveWhatsAppMutation = () => {
 
 export const useGroupScoringQuery = (groupId: string) => {
   const dataSource = useDataSource();
-  return useQuery({
+  return useHydratedQuery({
     queryKey: ['group-scoring', groupId],
     queryFn: () => dataSource.getGroupScoring(groupId),
     enabled: Boolean(groupId),
@@ -526,7 +537,7 @@ export const useSetGroupScoringMutation = (groupId: string) => {
 
 export const useGroupCrestQuery = (groupId: string) => {
   const dataSource = useDataSource();
-  return useQuery({
+  return useHydratedQuery({
     queryKey: ['group-crest', groupId],
     queryFn: () => dataSource.getGroupCrest(groupId),
     enabled: Boolean(groupId),
@@ -542,14 +553,26 @@ export const useSetGroupCrestMutation = (groupId: string) => {
   });
 };
 
+export const useGroupSeasonPointsQuery = (groupId: string) => {
+  const dataSource = useDataSource();
+  return useHydratedQuery({
+    queryKey: ['season-points', groupId],
+    queryFn: () => dataSource.getGroupSeasonPoints(groupId),
+    enabled: Boolean(groupId),
+  });
+};
+
 export const useSeasonTableQuery = (groupId: string) => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: ['season-table', groupId], queryFn: () => dataSource.getSeasonTable(groupId) });
+  return useHydratedQuery({
+    queryKey: ['season-table', groupId],
+    queryFn: () => dataSource.getSeasonTable(groupId),
+  });
 };
 
 export const useRemindersQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: queryKeys.reminders, queryFn: dataSource.getReminders });
+  return useHydratedQuery({ queryKey: queryKeys.reminders, queryFn: dataSource.getReminders });
 };
 
 export const useSetRemindersMutation = () => {

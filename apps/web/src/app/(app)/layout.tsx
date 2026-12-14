@@ -3,6 +3,7 @@ import { AppHeader, AppProviders, BOTTOM_TAB_BAR_CLEARANCE, BottomTabBar } from 
 import { RequireUsername } from '@/features/app-shell/require-username';
 import { ReminderPrompt } from '@/features/settings/reminder-prompt';
 import { HunchSlip } from '@/features/slip';
+import { AppTour } from '@/features/tour/app-tour';
 
 const AppLayout = ({ children }: { readonly children: ReactNode }) => (
   <AppProviders>
@@ -20,6 +21,7 @@ const AppLayout = ({ children }: { readonly children: ReactNode }) => (
     <BottomTabBar />
     <HunchSlip />
     <ReminderPrompt />
+    <AppTour />
   </AppProviders>
 );
 

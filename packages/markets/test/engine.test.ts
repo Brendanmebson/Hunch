@@ -5,7 +5,8 @@ import {
   hashString,
   picksContradict,
   seededRandom,
-  pricesFor, settlePicks,
+  pricesFor,
+  settlePicks,
   simulatePicks,
 } from '../src';
 import { CHELSEA_WIN, CUP_FIXTURE, GOALLESS, LEAGUE_FIXTURE } from './fixtures';
@@ -45,7 +46,10 @@ describe('settlePicks', () => {
     });
     const price = pricesFor(LEAGUE_FIXTURE);
     const expected =
-      price('1x2', 'H').points + price('ou1.5', 'O').points + price('btts', 'Y').points + price('any', 'H0').points;
+      price('1x2', 'H').points +
+      price('ou1.5', 'O').points +
+      price('btts', 'Y').points +
+      price('any', 'H0').points;
     expect(summary).toMatchObject({ points: expected, right: 4, counted: 4 });
   });
 
@@ -71,7 +75,10 @@ describe('settlePicks', () => {
   it('leaves void picks out of the count', () => {
     const summary = settlePicks(LEAGUE_FIXTURE, GOALLESS, { dnb: 'H', '1x2': 'D', 'ou0.5': 'O' });
     expect(summary).toMatchObject({ right: 1, counted: 2 });
-    expect(summary.picks.find((pick) => pick.marketKey === 'dnb')).toMatchObject({ verdict: null, points: 0 });
+    expect(summary.picks.find((pick) => pick.marketKey === 'dnb')).toMatchObject({
+      verdict: null,
+      points: 0,
+    });
   });
 
   it('ignores picks on markets the fixture does not have', () => {

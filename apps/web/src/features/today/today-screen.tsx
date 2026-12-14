@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import { useGroupCalls } from '@/features/calls/use-group-calls';
 import { cn } from '@/lib/cn';
+import { isDemoMode } from '@/lib/config';
 import { useDataSource } from '@/lib/data/data-source-context';
 import { useFixturesQuery, useMyPicksQuery } from '@/lib/data/queries';
 import { formatKickoff, formatMatchdays, plural, watDate } from '@/lib/format';
@@ -44,13 +45,14 @@ export const TodayScreen = () => {
   const fixtures = isHydrated ? cachedFixtures : undefined;
   const { data: myPicks } = useMyPicksQuery();
   const { byFixture: calls, isLoading: callsLoading } = useGroupCalls(group?.id, fixtures);
+  const now = useNow(useDataSource().now);
 
   const today = useMemo(
     () =>
       fixtures && group && myPicks
-        ? buildToday({ fixtures, calls, group, myPicks, league, sort })
+        ? buildToday({ fixtures, calls, group, myPicks, league, sort, now })
         : undefined,
-    [fixtures, calls, group, myPicks, league, sort],
+    [fixtures, calls, group, myPicks, league, sort, now],
   );
 
   const setParam = (key: string, value: string, fallback: string) => {
@@ -68,7 +70,7 @@ export const TodayScreen = () => {
   const lastKickoff = fixtures?.at(-1)?.kickoffAt;
   // Live-feed matchweeks share one deadline; seed matches have none and lock one by one.
   const deadline = fixtures?.find((fixture) => fixture.lockAt)?.lockAt;
-  const now = useNow(useDataSource().now);
+  const isDeadlinePassed = Boolean(deadline && now.getTime() >= Date.parse(deadline));
   const isMatchweek = Boolean(firstKickoff && lastKickoff && watDate(firstKickoff) !== watDate(lastKickoff));
 
   return (
@@ -90,14 +92,15 @@ export const TodayScreen = () => {
             </p>
             {deadline ? (
               <p className="mt-3 inline-block rounded-md bg-white/10 px-2.5 py-1.5 font-semibold">
-                {now.getTime() < Date.parse(deadline)
-                  ? `Picks close ${formatKickoff(deadline)}`
-                  : 'Picks are closed for this matchweek'}
+                {isDeadlinePassed
+                  ? 'Picks are closed for this matchweek'
+                  : `Picks close ${formatKickoff(deadline)}`}
               </p>
             ) : null}
             <p className="mt-2 max-w-[46ch] opacity-85">
-              Pick as many markets as you like on any match. No odds, no stakes: just what your people think
-              will happen.
+              {isDeadlinePassed
+                ? 'You can still open any match to see what your people think will happen.'
+                : 'Pick as many markets as you like on any match. No odds, no stakes: just what your people think will happen.'}
             </p>
             <Link
               href="/live"
@@ -115,9 +118,11 @@ export const TodayScreen = () => {
             />
           ) : (
             <div className="rounded-xl border-2 border-white/20 bg-pitch-night p-5">
-              {today && !callsLoading
-                ? 'No calls yet. Open a match and make the first picks.'
-                : 'Loading the group’s calls…'}
+              {!today || callsLoading
+                ? 'Loading the group’s calls…'
+                : today.upcoming.every((entry) => entry.isClosed)
+                  ? 'Picks are closed. Open a match to see what your group picked.'
+                  : 'No calls yet. Open a match and make the first picks.'}
             </div>
           )}
         </div>
@@ -196,11 +201,11 @@ export const TodayScreen = () => {
             ))}
           </div>
         )}
-        <p className="mt-6 text-caption text-mute">
-          Sample fixtures, sample squads (shown by shirt number) and sample picks from other players. The live
-          version loads every football fixture and real squads from a data feed and settles picks at full
-          time.
-        </p>
+        {isDemoMode ? (
+          <p className="mt-6 text-caption text-mute">
+            Sample picks from other players and sample groups. Your own picks are saved in this browser.
+          </p>
+        ) : null}
       </section>
     </>
   );

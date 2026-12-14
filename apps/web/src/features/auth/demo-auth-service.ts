@@ -4,6 +4,7 @@ import { AuthError, DEMO_SESSION_COOKIE, type AuthService, type HunchSession } f
 const SESSION_KEY = 'hunch-demo-session';
 /** Kept after signing out, so signing in again is like a returning player. */
 const USERNAME_KEY = 'hunch-demo-username';
+const TOUR_SEEN_KEY = 'hunch-demo-tour-seen';
 const THIRTY_DAYS_IN_SECONDS = 60 * 60 * 24 * 30;
 
 const isSession = (value: unknown): value is HunchSession =>
@@ -62,4 +63,6 @@ export const createDemoAuthService = (): AuthService => ({
     window.localStorage.removeItem(SESSION_KEY);
     document.cookie = `${DEMO_SESSION_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
   },
+  hasSeenTour: async () => window.localStorage.getItem(TOUR_SEEN_KEY) === '1',
+  markTourSeen: async () => window.localStorage.setItem(TOUR_SEEN_KEY, '1'),
 });

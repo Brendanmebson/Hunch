@@ -330,3 +330,22 @@
     }
   }
 }
+
+/* A player's leg lifting behind them as they run, seen from the back. */
+@keyframes leg-lift {
+  0%,
+  100% {
+    scale: 1 1;
+  }
+  50% {
+    scale: 1 0.65;
+  }
+}
+
+/*
+ * Room under the bottom tab bar for the swipe-up strip and curved corners. Some phones report no
+ * safe area to the browser, so there is always a little.
+ */
+:root {
+  --bar-inset: max(env(safe-area-inset-bottom), 0.875rem);
+}

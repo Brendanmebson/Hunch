@@ -3,7 +3,6 @@
 import { RUN_SHOUT_OUT } from '@hunch/scoring';
 import { YOU, type PlayerRun } from '@hunch/supabase';
 import type { ChatMessage } from '@hunch/types';
-import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/page-header';
@@ -19,6 +18,8 @@ import { ChatComposer } from './chat-composer';
 import { ChatGroups } from './chat-groups';
 import { ChatMessageItem, messageElementId, type MessageActions } from './chat-message';
 import { previewOf } from './message-preview';
+import { useStickerLanguage } from '@/features/stickers/language';
+import { useHydratedQuery } from '@/lib/data/use-hydrated-query';
 
 /** How close to the bottom counts as "reading the latest", so new messages scroll into view. */
 const NEAR_BOTTOM_PX = 240;
@@ -59,13 +60,14 @@ const RunCallouts = ({ runs }: { readonly runs: readonly PlayerRun[] }) => {
 };
 
 export const ChatScreen = () => {
+  const language = useStickerLanguage();
   const group = useActiveGroup();
   const isPrivate = group?.kind === 'private';
   const { data: messages } = useMessagesQuery(group?.id ?? null);
   // Runs are a private group's own leaderboard, so Global doesn't call them out.
   const { data: runs } = useGroupRunsQuery(isPrivate ? group.id : '');
   const runOf = useMemo(() => new Map((runs ?? []).map((entry) => [entry.playerName, entry.run])), [runs]);
-  const { data: session } = useQuery({
+  const { data: session } = useHydratedQuery({
     queryKey: queryKeys.session,
     queryFn: () => getAuthService().getSession(),
   });
@@ -194,7 +196,9 @@ export const ChatScreen = () => {
               className="scroll-mb-[calc(12rem+env(safe-area-inset-bottom))] md:scroll-mb-40"
             />
             <p role="status" className="sr-only">
-              {latestFromOthers ? `${latestFromOthers.author}: ${previewOf(latestFromOthers.body)}` : ''}
+              {latestFromOthers
+                ? `${latestFromOthers.author}: ${previewOf(latestFromOthers.body, language)}`
+                : ''}
             </p>
           </div>
         </section>

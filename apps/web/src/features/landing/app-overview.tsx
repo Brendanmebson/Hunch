@@ -2,9 +2,9 @@ import { PASS_MAX_TIER } from '@hunch/scoring';
 import type { ReactNode } from 'react';
 import { DivisionBadge, CalledItIcon, StreakIcon, ZoneMarker } from '@/components/progress-icons';
 import { cn } from '@/lib/cn';
-import { Avatar } from './avatar';
-import { APP_OVERVIEW_SECTION, SAMPLE_PEOPLE } from './content';
+import { APP_OVERVIEW_SECTION } from './content';
 import { Reveal } from './reveal';
+import { PersonAvatar, PersonName } from './sample-person';
 import { SectionHeading } from './section-heading';
 
 type CardProps = {
@@ -90,24 +90,26 @@ const QuizCard = () => (
 );
 
 const TABLE_ROWS = [
-  { rank: 1, name: 'Ama', points: 42, you: false },
-  { rank: 2, name: 'You', points: 38, you: true },
-  { rank: 3, name: 'Tobi', points: 35, you: false },
+  { rank: 1, who: 'first', points: 42, you: false },
+  { rank: 2, who: 'you', points: 38, you: true },
+  { rank: 3, who: 'second', points: 35, you: false },
 ] as const;
 
 const TableCard = () => (
   <span className="grid gap-1.5">
     {TABLE_ROWS.map((row) => (
       <span
-        key={row.name}
+        key={row.who}
         className={cn(
           'grid grid-cols-[1.5rem_1.5rem_minmax(0,1fr)_auto] items-center gap-2',
           row.you && 'font-bold',
         )}
       >
         <span className="text-right text-mute tabular-nums">{row.rank}</span>
-        <Avatar avatar={SAMPLE_PEOPLE[row.name]} className="size-6" />
-        <span className="truncate">{row.name}</span>
+        <PersonAvatar who={row.who} className="size-6" />
+        <span className="truncate">
+          <PersonName who={row.who} />
+        </span>
         <span className="font-display font-bold tabular-nums">{row.points} pts</span>
       </span>
     ))}
@@ -117,15 +119,15 @@ const TableCard = () => (
 const HeadToHeadCard = () => (
   <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
     <span className="flex min-w-0 items-center gap-2 font-semibold">
-      <Avatar avatar={SAMPLE_PEOPLE.You} className="size-8" />
+      <PersonAvatar who="you" className="size-8" />
       You
     </span>
     <span className="font-display text-heading font-bold tabular-nums">
       14<span className="px-1 text-mute">–</span>11
     </span>
     <span className="flex min-w-0 items-center justify-end gap-2 font-semibold">
-      Tobi
-      <Avatar avatar={SAMPLE_PEOPLE.Tobi} className="size-8" />
+      <PersonName who="second" />
+      <PersonAvatar who="second" className="size-8" />
     </span>
   </span>
 );

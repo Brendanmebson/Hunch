@@ -59,10 +59,25 @@ export const buildTable = (
     }
   }
   return [...totals.entries()]
-    .map(([playerName, { picks, right, weeks }]) => ({ playerName, picks, right, points: flooredTotal(weeks) }))
+    .map(([playerName, { picks, right, weeks }]) => ({
+      playerName,
+      picks,
+      right,
+      points: flooredTotal(weeks),
+    }))
     .sort((a, b) => b.points - a.points || b.right - a.right)
     .map((row, index) => ({ ...row, rank: index + 1 }));
 };
+
+/** Adds points earned outside the matches, such as season predictions, and ranks again. */
+export const addBonusPoints = (
+  rows: readonly TableRow[],
+  bonus: Readonly<Record<string, number>>,
+): TableRow[] =>
+  rows
+    .map((row) => ({ ...row, points: row.points + (bonus[row.playerName] ?? 0) }))
+    .sort((a, b) => b.points - a.points || b.right - a.right)
+    .map((row, index) => ({ ...row, rank: index + 1 }));
 
 /** The rows a large table shows: the top `limit`, plus the viewer's row if they're further down. */
 export const visibleTableRows = (

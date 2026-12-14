@@ -1,4 +1,5 @@
 import { pickCount, type GroupCallSummary } from '@hunch/markets';
+import { isPickWindowOpen } from '@hunch/scoring';
 import type { Fixture, Group, PickSet } from '@hunch/types';
 import { canSeeGroupCall } from '@/features/calls/visibility';
 
@@ -10,6 +11,8 @@ export type TodayEntry = {
   readonly call: GroupCallSummary | undefined;
   readonly canSeeCall: boolean;
   readonly myPickCount: number;
+  /** Past the deadline: the match can be opened but not picked. */
+  readonly isClosed: boolean;
 };
 
 /** A call counts for less until six people have picked. */
@@ -29,17 +32,19 @@ type TodayInput = {
   readonly myPicks: Readonly<Record<string, PickSet>>;
   readonly league: string;
   readonly sort: TodaySort;
+  readonly now: Date;
 };
 
 /** Splits the day into matches still to settle and finished ones, and finds the featured call. */
-export const buildToday = ({ fixtures, calls, group, myPicks, league, sort }: TodayInput) => {
+export const buildToday = ({ fixtures, calls, group, myPicks, league, sort, now }: TodayInput) => {
   const entries = fixtures
     .filter((fixture) => league === ALL_LEAGUES || fixture.league === league)
     .map((fixture): TodayEntry => ({
       fixture,
       call: calls.get(fixture.id),
-      canSeeCall: canSeeGroupCall(group, fixture, myPicks[fixture.id]),
+      canSeeCall: canSeeGroupCall(group, fixture, myPicks[fixture.id], now),
       myPickCount: pickCount(myPicks[fixture.id] ?? {}),
+      isClosed: !isPickWindowOpen(fixture, now),
     }));
   const upcoming = entries.filter((entry) => entry.fixture.status.kind !== 'finished');
   const finished = entries.filter((entry) => entry.fixture.status.kind === 'finished');

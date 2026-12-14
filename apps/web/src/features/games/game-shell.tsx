@@ -64,7 +64,10 @@ export const GameShell = ({
       />
     }
   >
-    <GameBar game={game} />
-    {children}
+    {/* A pitch wider than this stops looking like one on a big screen. */}
+    <div className="mx-auto w-full max-w-[46rem]">
+      <GameBar game={game} />
+      {children}
+    </div>
   </GameLayout>
 );

@@ -85,6 +85,12 @@ const serverFeed = (): FootballFeed | null => {
   return feed;
 };
 
+/** The clubs playing in the matches on the list, or none when the feed is off. */
+export const playingClubs = async (): Promise<readonly string[]> => {
+  const fixtures = (await serverFeed()?.listFixtures()) ?? [];
+  return fixtures.flatMap((fixture) => [fixture.home.name, fixture.away.name]);
+};
+
 const error = (status: number, code: string, message: string) =>
   NextResponse.json({ error: code, message }, { status });
 

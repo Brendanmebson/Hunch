@@ -1,3 +1,4 @@
+import { winPoints } from '@hunch/markets';
 import Image from 'next/image';
 
 const RECAPS = [
@@ -10,7 +11,7 @@ const RECAPS = [
   {
     src: '/landing/player-motion.jpg',
     alt: 'A player drives forward with the ball',
-    tag: '+3 pts',
+    tag: `+${winPoints(0.5)} pts`,
     caption: 'Office 5-a-side got 6 of 9 calls right',
   },
 ] as const;

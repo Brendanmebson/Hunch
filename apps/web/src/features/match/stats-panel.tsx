@@ -154,8 +154,7 @@ const LeagueTable = ({ fixture, stats }: { readonly fixture: Fixture; readonly s
   return (
     <section>
       <h3 className="font-display text-title font-bold">{fixture.league} table</h3>
-      <p className="my-1.5 text-caption text-mute">Showing the clubs in today’s sample fixtures.</p>
-      <div className="overflow-x-auto">
+      <div className="mt-1.5 overflow-x-auto">
         <table className="w-full border-collapse text-small">
           <thead>
             <tr className="text-caption text-mute [&>th]:border-b [&>th]:border-line [&>th]:px-2 [&>th]:py-2 [&>th]:font-semibold">

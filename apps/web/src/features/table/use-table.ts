@@ -1,13 +1,25 @@
 'use client';
 
 import { buildGroupCall, type GroupCallSummary, type PlayerPicks } from '@hunch/markets';
-import { buildTable, markGroupCalls, visibleTableRows, type CallRecord, type TableRow } from '@hunch/scoring';
+import {
+  addBonusPoints,
+  buildTable,
+  markGroupCalls,
+  visibleTableRows,
+  type CallRecord,
+  type TableRow,
+} from '@hunch/scoring';
 import { YOU } from '@hunch/supabase';
 import type { Fixture, Group, Outcome } from '@hunch/types';
 import { useQueries } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { useDataSource } from '@/lib/data/data-source-context';
-import { queryKeys, useFixturesQuery, useGroupScoringQuery } from '@/lib/data/queries';
+import {
+  queryKeys,
+  useFixturesQuery,
+  useGroupScoringQuery,
+  useGroupSeasonPointsQuery,
+} from '@/lib/data/queries';
 
 /** Global is big, so it shows the top of the table and your own row. Private groups show everyone. */
 const GLOBAL_ROWS_SHOWN = 10;
@@ -60,6 +72,9 @@ export const useGroupTable = (group: Group | null): GroupTableState => {
   const groupId = group?.id ?? '';
   const { data: scoring, isError: scoringFailed, refetch: retryScoring } = useGroupScoringQuery(groupId);
 
+  // Season predictions are a bonus on top; the table doesn't wait for them.
+  const { data: seasonPoints } = useGroupSeasonPointsQuery(groupId);
+
   const outcomes = useQueries({
     queries: finished.map((fixture) => ({
       queryKey: queryKeys.outcome(fixture.id),
@@ -108,7 +123,8 @@ export const useGroupTable = (group: Group | null): GroupTableState => {
     const withYou = allRows.some((row) => row.playerName === YOU)
       ? allRows
       : [...allRows, { playerName: YOU, rank: allRows.length + 1, picks: 0, right: 0, points: 0 }];
-    const rows = group.kind === 'global' ? visibleTableRows(withYou, YOU, GLOBAL_ROWS_SHOWN) : withYou;
+    const boosted = addBonusPoints(withYou, seasonPoints ?? {});
+    const rows = group.kind === 'global' ? visibleTableRows(boosted, YOU, GLOBAL_ROWS_SHOWN) : boosted;
     return { status: 'ready', table: { rows, matches } };
-  }, [group, fixtures, finished, outcomes, picks, scoring, scoringFailed, retryScoring]);
+  }, [group, fixtures, finished, outcomes, picks, scoring, scoringFailed, retryScoring, seasonPoints]);
 };

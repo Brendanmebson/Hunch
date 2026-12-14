@@ -5,6 +5,7 @@ import { YOU, type PlayerProgress } from '@hunch/supabase';
 import type { Fixture, Group } from '@hunch/types';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import { LeaguesSection } from '@/features/leagues/leagues-screen';
 import type { ReactNode } from 'react';
 import { CheckInStreak } from '@/components/check-in-streak';
 import { CoinIcon } from '@/components/coin-icon';
@@ -18,13 +19,14 @@ import { InviteActions } from '@/features/groups/invite-actions';
 import { scoreLabel } from '@/features/fixtures/fixture-status';
 import { useBadges } from '@/features/badges/use-badges';
 import { coinCount } from '@/features/shop/shop-copy';
-import { SeasonPredictions } from './season-predictions';
+import { SeasonPredictions, useSeasonPrompt } from './season-predictions';
 import { WeekRecap } from './week-recap';
 import { GroupCrestBadge } from '@/components/group-crest';
 import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
 import {
   useCoinBalanceQuery,
+  useHeadToHeadQuery,
   useFixturesQuery,
   useMessagesQuery,
   useMissionsQuery,
@@ -34,6 +36,7 @@ import {
   useSeasonPassQuery,
 } from '@/lib/data/queries';
 import { useActiveGroup } from '@/stores/active-group-store';
+import { useStickerLanguage } from '@/features/stickers/language';
 
 /** Rows shown in a snippet before "see all". */
 const SNIPPET_ROWS = 3;
@@ -45,15 +48,18 @@ const MEDALS_SHOWN = 6;
 type CardProps = {
   readonly href: string;
   readonly title: string;
+  /** Name the first-visit tour highlights this card by. */
+  readonly tourId?: string;
   readonly icon?: ReactNode;
   readonly className?: string;
   readonly children: ReactNode;
 };
 
 /** A snippet of one section; the whole card opens it. */
-const SnippetCard = ({ href, title, icon, className, children }: CardProps) => (
+const SnippetCard = ({ href, title, tourId, icon, className, children }: CardProps) => (
   <Link
     href={href}
+    data-tour={tourId}
     className={cn(
       'group flex flex-col rounded-xl border border-line bg-surface p-4 transition-[border-color,box-shadow] hover:border-ink/25 hover:shadow-card',
       className,
@@ -217,8 +223,11 @@ const TableSnippet = ({ group }: { readonly group: Group }) => {
 
 // Your week: head-to-head, division, run -------------------------------------------
 
-const HeadToHeadSnippet = ({ progress }: { readonly progress: PlayerProgress }) => {
-  const { opponent, yourTotal, theirTotal } = progress.headToHead;
+const HeadToHeadSnippet = ({ groupId }: { readonly groupId: string }) => {
+  const { data, isError } = useHeadToHeadQuery(groupId);
+  if (isError) return <Quiet>Couldn’t load your match.</Quiet>;
+  if (!data) return <Placeholder lines={2} />;
+  const { opponent, yourTotal, theirTotal } = data.thisWeek;
   if (!opponent) return <Quiet>No opponent this week. You’re back on next week.</Quiet>;
   return (
     <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
@@ -328,6 +337,7 @@ const SlipsSnippet = () => {
 
 const ChatSnippet = ({ group }: { readonly group: Group }) => {
   const { data: messages } = useMessagesQuery(group.id);
+  const language = useStickerLanguage();
   if (!messages) return <Placeholder lines={2} />;
   const latest = messages.slice(-2);
   if (!latest.length) return <Quiet>Nothing yet. Say hello.</Quiet>;
@@ -338,12 +348,27 @@ const ChatSnippet = ({ group }: { readonly group: Group }) => {
           <b className="font-semibold">
             <PlayerName name={message.author} picture />
           </b>{' '}
-          <span className="text-mute">{previewOf(message.body)}</span>
+          <span className="text-mute">{previewOf(message.body, language)}</span>
         </span>
       ))}
     </span>
   );
 };
+
+// Season predictions, once they're no longer at the top ----------------------------------
+
+const SeasonSnippet = ({ season }: { readonly season: NonNullable<ReturnType<typeof useSeasonPrompt>> }) => (
+  <span className="grid gap-1 text-small">
+    <span className="font-display text-heading font-bold">
+      {season.status.isClosed ? 'Predictions are in' : `${plural(season.status.daysLeft, 'day')} left`}
+    </span>
+    <span className="text-mute">
+      {season.status.isClosed
+        ? 'See what your group called.'
+        : `${season.predicted} of ${plural(season.leagueCount, 'league')} predicted. Worth up to ${season.maxPoints.toLocaleString('en-GB')} points.`}
+    </span>
+  </span>
+);
 
 // Today ---------------------------------------------------------------------------------
 
@@ -381,6 +406,7 @@ export const HomeScreen = () => {
   const { data: rewards } = useRewardsQuery();
   const { data: balance } = useCoinBalanceQuery();
   const badges = useBadges();
+  const season = useSeasonPrompt();
 
   if (!group) return <div className="mx-auto mt-8 h-96 max-w-[1320px] animate-pulse rounded-xl bg-surface" />;
   const isPrivate = group.kind === 'private';
@@ -408,18 +434,22 @@ export const HomeScreen = () => {
 
       {isPrivate ? <WeekRecap group={group} /> : null}
 
-      <SeasonPredictions groupId={group.id} />
+      {season?.isUpFront ? (
+        <div data-tour="season">
+          <SeasonPredictions groupId={group.id} />
+        </div>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <SnippetCard href="/today" title="Today">
+        <SnippetCard href="/today" tourId="today" title="Today">
           <TodaySnippet />
         </SnippetCard>
 
-        <SnippetCard href="/missions" title="Missions and games">
+        <SnippetCard href="/missions" tourId="missions" title="Missions and games">
           <MissionsSnippet />
         </SnippetCard>
 
-        <SnippetCard href="/shop" title="Daily check-in">
+        <SnippetCard href="/shop" tourId="check-in" title="Daily check-in">
           {rewards ? (
             <CheckInSnippet streakDays={rewards.streakDays} checkedInToday={rewards.checkedInToday} />
           ) : (
@@ -427,35 +457,36 @@ export const HomeScreen = () => {
           )}
         </SnippetCard>
 
-        <SnippetCard href="/shop" title="Coins">
+        <SnippetCard href="/shop" tourId="coins" title="Coins">
           {balance !== undefined ? <CoinsSnippet balance={balance} /> : <Placeholder lines={2} />}
         </SnippetCard>
 
-        <SnippetCard href="/shop" title="Badges" icon={<StreakIcon className="size-6" />}>
+        <SnippetCard href="/shop" tourId="badges" title="Badges" icon={<StreakIcon className="size-6" />}>
           {badges ? <BadgesSnippet badges={badges} /> : <Placeholder lines={2} />}
         </SnippetCard>
 
-        <SnippetCard href="/shop#pass" title="Season pass">
+        <SnippetCard href="/shop#pass" tourId="pass" title="Season pass">
           {pass ? <PassSnippet pass={pass} /> : <Placeholder lines={2} />}
         </SnippetCard>
 
-        <SnippetCard href="/table" title={`${group.name} table`}>
+        <SnippetCard href="/table" tourId="group-table" title={`${group.name} table`}>
           <TableSnippet group={group} />
         </SnippetCard>
 
         <SnippetCard
           href="/table#head-to-head"
+          tourId="head-to-head"
           title="Head-to-head"
           icon={<HeadToHeadIcon className="size-6" />}
         >
-          {progress ? <HeadToHeadSnippet progress={progress} /> : <Placeholder lines={2} />}
+          <HeadToHeadSnippet groupId={group.id} />
         </SnippetCard>
 
-        <SnippetCard href="/table" title="Your division">
+        <SnippetCard href="/table" tourId="division" title="Your division">
           {progress ? <DivisionSnippet progress={progress} /> : <Placeholder lines={2} />}
         </SnippetCard>
 
-        <SnippetCard href="/table" title="Your run" icon={<StreakIcon className="size-6" />}>
+        <SnippetCard href="/table" tourId="run" title="Your run" icon={<StreakIcon className="size-6" />}>
           {progress ? <RunSnippet progress={progress} /> : <Placeholder lines={2} />}
         </SnippetCard>
 
@@ -463,7 +494,7 @@ export const HomeScreen = () => {
           <RecentResultsSnippet />
         </SnippetCard>
 
-        <SnippetCard href="/quiz" title="Daily quiz">
+        <SnippetCard href="/quiz" tourId="quiz" title="Daily quiz">
           <span className="grid gap-1 text-small">
             <span className="font-display text-heading font-bold">5 questions</span>
             <span className="text-mute">Something to argue about when nothing is on.</span>
@@ -477,7 +508,15 @@ export const HomeScreen = () => {
         <SnippetCard href="/chat" title={isPrivate ? 'Chat' : 'Global chat'}>
           <ChatSnippet group={group} />
         </SnippetCard>
+
+        {season && !season.isUpFront ? (
+          <SnippetCard href="/season" tourId="season" title="Season predictions">
+            <SeasonSnippet season={season} />
+          </SnippetCard>
+        ) : null}
       </div>
+
+      <LeaguesSection />
     </section>
   );
 };

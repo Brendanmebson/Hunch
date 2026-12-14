@@ -110,7 +110,7 @@ export const MatchScreen = ({ fixtureId }: { readonly fixtureId: string }) => {
   }
 
   const isLocked = !isPickWindowOpen(fixture, now);
-  const canSeeCall = canSeeGroupCall(group, fixture, savedPicks[fixture.id]);
+  const canSeeCall = canSeeGroupCall(group, fixture, savedPicks[fixture.id], now);
 
   return (
     <>

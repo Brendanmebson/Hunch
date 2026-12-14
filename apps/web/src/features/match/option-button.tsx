@@ -23,6 +23,8 @@ type OptionButtonProps = {
   readonly verdict: Verdict;
   readonly onPick: (optionKey: string) => void;
   readonly className?: string;
+  /** Two squads share a phone's width, so a player option is tighter and left-aligned. */
+  readonly isPlayer?: boolean;
 };
 
 export const OptionButton = memo(
@@ -37,6 +39,7 @@ export const OptionButton = memo(
     verdict,
     onPick,
     className,
+    isPlayer = false,
   }: OptionButtonProps) => {
     const settled = isPicked && verdict !== null;
     return (
@@ -51,6 +54,9 @@ export const OptionButton = memo(
           isPicked
             ? 'border-pick bg-pick text-pick-ink'
             : 'border-line bg-canvas text-ink enabled:hover:border-pick',
+          isPlayer && 'justify-start gap-1.5 px-2 text-left text-caption sm:text-small',
+          // Closed: flat and borderless, so it reads as information rather than something to tap.
+          isLocked && !isPicked && 'border-transparent bg-soft text-mute',
           isBlocked && !isPicked && 'border-dashed bg-soft text-mute opacity-45',
           isFull && !isPicked && !isLocked && 'opacity-60',
           settled && verdict && 'ring-3 ring-pick ring-offset-2 ring-offset-surface',
@@ -69,10 +75,16 @@ export const OptionButton = memo(
             teamName={crest.name}
             colour={crest.colour}
             logoUrl={crest.logoUrl}
-            className="size-8 shrink-0"
+            className={cn('size-8 shrink-0', isLocked && !isPicked && 'opacity-50 grayscale')}
           />
         ) : option.photoUrl ? (
-          <PickPhoto src={option.photoUrl} />
+          <PickPhoto
+            src={option.photoUrl}
+            className={cn(
+              isPlayer ? 'size-7 sm:size-8' : 'size-8',
+              isLocked && !isPicked && 'opacity-50 grayscale',
+            )}
+          />
         ) : null}
         <span className="min-w-0 break-words">
           {option.shortLabel ?? option.label}
@@ -81,7 +93,7 @@ export const OptionButton = memo(
               'block text-micro font-semibold tabular-nums',
               isPicked
                 ? 'opacity-90'
-                : price.tag === 'Long shot' || price.tag === 'Bold'
+                : !isLocked && (price.tag === 'Long shot' || price.tag === 'Bold')
                   ? 'text-pick'
                   : 'text-mute',
             )}

@@ -39,7 +39,7 @@ import {
 import { contendersIn, isBallonDorContender, SEASON_AWARDS } from '../seed/season';
 import { SEASON_CONTENDERS } from '../seed/season-players';
 import { orThrow, toDomainError } from './errors';
-import { toPlayerProgress, toPlayerRuns } from './progress';
+import { toGroupHeadToHead, toPlayerProgress, toPlayerRuns } from './progress';
 import { FIXTURE_SELECT, isMessageBody, isOutcome, toFixture, type FixtureRow } from './rows';
 import { votersFromTallies, type TallyRow } from './tallies';
 
@@ -503,6 +503,10 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
       await myId();
       return toPlayerRuns(orThrow(await supabase.rpc('group_runs', { p_group_id: groupId })));
     },
+    getHeadToHead: async (groupId) => {
+      await myId();
+      return toGroupHeadToHead(orThrow(await supabase.rpc('group_head_to_head', { p_group_id: groupId })));
+    },
     getProgress: async () => {
       await myId();
       return toPlayerProgress(orThrow(await supabase.rpc('my_progress')), getFixture);
@@ -755,6 +759,12 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
           p_letters: crest?.letters ?? null,
         }),
       );
+    },
+    getGroupSeasonPoints: async (groupId) => {
+      const me = await myId();
+      const rows: { user_id: string; display_name: string; points: number }[] =
+        orThrow(await supabase.rpc('group_season_points', { p_group_id: groupId })) ?? [];
+      return Object.fromEntries(rows.map((row) => [row.user_id === me ? YOU : row.display_name, row.points]));
     },
     getSeasonTable: async (groupId) => {
       const me = await myId();

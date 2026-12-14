@@ -6,10 +6,15 @@ import { playerClient } from '../_shared/clients.ts';
 import { loadMarketFixture } from '../_shared/fixtures.ts';
 import { corsHeaders, json } from '../_shared/http.ts';
 
-type SaveResult = { fixtureId: string; status: 'saved' | 'locked' | 'contradicts' | 'too_many' | 'unknown_fixture' };
+type SaveResult = {
+  fixtureId: string;
+  status: 'saved' | 'locked' | 'contradicts' | 'too_many' | 'unknown_fixture';
+};
 
 const isPickSet = (value: unknown): value is Record<string, string> =>
-  typeof value === 'object' && value !== null && Object.values(value).every((option) => typeof option === 'string');
+  typeof value === 'object' &&
+  value !== null &&
+  Object.values(value).every((option) => typeof option === 'string');
 
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -21,7 +26,8 @@ Deno.serve(async (request) => {
   const slip = typeof body === 'object' && body !== null && 'slip' in body ? body.slip : null;
   if (typeof slip !== 'object' || slip === null) return json(400, { error: 'invalid_slip' });
   const entries = Object.entries(slip);
-  if (entries.length > 50 || !entries.every(([, picks]) => isPickSet(picks))) return json(400, { error: 'invalid_slip' });
+  if (entries.length > 50 || !entries.every(([, picks]) => isPickSet(picks)))
+    return json(400, { error: 'invalid_slip' });
 
   const results: SaveResult[] = [];
   for (const [fixtureId, picks] of entries as [string, Record<string, string>][]) {
@@ -42,5 +48,7 @@ Deno.serve(async (request) => {
     if (error && !error.message.includes('picks_locked')) return json(500, { error: 'save_failed', results });
     results.push({ fixtureId, status: error ? 'locked' : 'saved' });
   }
-  return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify({ results }), {
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
 });

@@ -2,6 +2,7 @@
 
 import { BALLON_DOR_CONTENDERS, PAST_BALLON_DOR, SEASON_CLOSES_AT } from '@hunch/supabase';
 import { useId, useState } from 'react';
+import { SEASON_POINTS } from '@hunch/scoring';
 import { cn } from '@/lib/cn';
 import { useBallonDorPickQuery, useSaveBallonDorPickMutation } from '@/lib/data/queries';
 import { SEASON_PROBLEM_MESSAGES } from './season-copy';
@@ -45,7 +46,7 @@ export const BallonDorPicks = () => {
         </p>
       </div>
       <PlayerPicker
-        label="The world’s best this season"
+        label={`The world’s best this season · ${SEASON_POINTS.ballonDor} pts`}
         hint="One pick. It saves as you tap."
         past={<PastWinners label="2026 winner" winners={[PAST_BALLON_DOR]} />}
         players={BALLON_DOR_CONTENDERS}

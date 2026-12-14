@@ -16,6 +16,7 @@ export const CoinBalance = () => {
   return (
     <Link
       href="/shop"
+      data-tour="top-coins"
       aria-current={inShop ? 'page' : undefined}
       aria-label={
         balance === undefined ? 'Coins and shop' : `${coinFormat.format(balance)} coins. Open the shop`

@@ -3,12 +3,12 @@
 import type { ShopItem } from '@hunch/scoring';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { StickerArt } from '@/components/sticker-art';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/dialog';
 import { useBuyItemMutation, useCoinBalanceQuery, useEntitlementsQuery } from '@/lib/data/queries';
 import { shopErrorMessage } from './shop-copy';
 import { PriceLabel } from './shop-parts';
+import { LocalStickerArt } from '@/features/stickers/local-sticker-art';
 
 type StickerPack = Extract<ShopItem, { category: 'chat' }>;
 
@@ -38,7 +38,7 @@ export const StickerPackModal = ({
         {pack.stickers.map((sticker) => (
           <li key={sticker} className="grid place-items-center rounded-xl bg-soft p-2">
             <div role="img" aria-label={sticker}>
-              <StickerArt sticker={sticker} className="size-20" />
+              <LocalStickerArt sticker={sticker} className="size-20" />
             </div>
           </li>
         ))}

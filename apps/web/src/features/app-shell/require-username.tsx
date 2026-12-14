@@ -1,16 +1,16 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { getAuthService } from '@/features/auth/get-auth-service';
 import { queryKeys } from '@/lib/data/queries';
+import { useHydratedQuery } from '@/lib/data/use-hydrated-query';
 
 /** Sends a signed-in player without a username to pick one, then back to where they were. */
 export const RequireUsername = () => {
   const router = useRouter();
   const pathname = usePathname();
-  const { data: session } = useQuery({
+  const { data: session } = useHydratedQuery({
     queryKey: queryKeys.session,
     queryFn: () => getAuthService().getSession(),
   });

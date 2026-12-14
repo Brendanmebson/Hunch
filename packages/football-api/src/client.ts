@@ -6,6 +6,7 @@ import type {
   ApiStandingsItem,
   ApiTeamInfo,
 } from './api-types';
+import type { ScorerRecord } from './season-results';
 
 const DEFAULT_BASE_URL = 'https://v3.football.api-sports.io';
 
@@ -41,6 +42,8 @@ export type FootballClient = {
     season: number,
     timezone: string,
   ) => Promise<readonly ApiFixtureItem[]>;
+  /** A competition's leading goalscorers this season. */
+  readonly topScorers: (leagueId: number, season: number) => Promise<readonly ScorerRecord[]>;
   /** Every club in a competition's season, with its ground. */
   readonly teams: (leagueId: number, season: number) => Promise<readonly ApiTeamInfo[]>;
 };
@@ -94,6 +97,16 @@ export const createApiFootballClient = ({
       (await get<ApiSquad>('/players/squads', { team: teamId }))[0] ?? null,
     standings: async (leagueId: number, season: number): Promise<ApiStandingsItem | null> =>
       (await get<ApiStandingsItem>('/standings', { league: leagueId, season }))[0] ?? null,
+    topScorers: async (leagueId: number, season: number) => {
+      const scorers = await get<{
+        player: { name: string };
+        statistics: { goals: { total: number | null } }[];
+      }>('/players/topscorers', { league: leagueId, season });
+      return scorers.map(({ player, statistics }) => ({
+        name: player.name,
+        goals: statistics[0]?.goals.total ?? 0,
+      }));
+    },
     teams: (leagueId: number, season: number) => get<ApiTeamInfo>('/teams', { league: leagueId, season }),
     finishedFixtures: (leagueId: number, season: number, timezone: string) =>
       get<ApiFixtureItem>('/fixtures', { league: leagueId, season, status: 'FT-AET-PEN', timezone }),

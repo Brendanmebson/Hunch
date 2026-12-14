@@ -1,9 +1,17 @@
 import { marketMapFor, optionLabel } from '@hunch/markets';
-import { divisionName, isDivisionTier, type CalledIt, type DivisionZone } from '@hunch/scoring';
+import {
+  buildHeadToHead,
+  divisionName,
+  isDivisionTier,
+  type CalledIt,
+  type DivisionZone,
+  type HeadToHeadWeek,
+} from '@hunch/scoring';
 import type { Fixture } from '@hunch/types';
 import {
   YOU,
   type DivisionStanding,
+  type GroupHeadToHead,
   type HeadToHeadMeeting,
   type PlayerProgress,
   type PlayerRun,
@@ -135,3 +143,25 @@ export const toPlayerRuns = (rows: unknown): readonly PlayerRun[] =>
     if (!isRecord(row) || typeof row.player_name !== 'string' || !isCount(row.run)) return [];
     return [{ playerName: row.is_you === true ? YOU : row.player_name, run: row.run }];
   });
+
+/** What hunch.group_head_to_head() returns: weeks newest first, players in pairing order. */
+export const toGroupHeadToHead = (value: unknown): GroupHeadToHead => {
+  const rows: readonly unknown[] = Array.isArray(value) ? value : [];
+  const [current, ...finished] = rows.map((week): HeadToHeadWeek => {
+    if (!isRecord(week) || typeof week.week_start !== 'string' || !Array.isArray(week.players))
+      throw new Error('group_head_to_head returned an unexpected week');
+    return {
+      weekStart: week.week_start,
+      players: week.players.map((player: unknown) => {
+        if (!isRecord(player) || typeof player.player_name !== 'string')
+          throw new Error('group_head_to_head returned an unexpected player');
+        return {
+          playerName: player.is_you === true ? YOU : player.player_name,
+          total: Number(player.total) || 0,
+        };
+      }),
+    };
+  });
+  if (!current) throw new Error('group_head_to_head returned no weeks');
+  return buildHeadToHead([current, ...finished], YOU);
+};

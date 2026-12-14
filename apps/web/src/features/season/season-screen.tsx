@@ -9,10 +9,13 @@ import {
   TOP_FOUR_SIZE,
   type SeasonAward,
 } from '@hunch/supabase';
+import { maxSeasonPoints, SEASON_POINTS } from '@hunch/scoring';
 import type { SeasonLeague, SeasonPicks } from '@hunch/types';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/page-header';
+import { SeasonPredictions } from '@/features/home/season-predictions';
+import { useActiveGroup } from '@/stores/active-group-store';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import {
@@ -26,7 +29,7 @@ import { BallonDorPicks } from './ballon-dor-picks';
 import { ClubLogos } from './club-logos';
 import { PastChampion, PastWinners } from './past-winner';
 import { PlayerPicker } from './player-picker';
-import { closesLabel } from './season-status';
+import { closesLabel, seasonStatus } from './season-status';
 
 /** The league tab that isn't a league. */
 const BALLON_DOR = 'Ballon d’Or';
@@ -102,7 +105,7 @@ const LeaguePicks = ({ league, saved }: LeaguePicksProps) => {
       </div>
       <div className="grid gap-5">
         <ClubLogos
-          label="Winner"
+          label={`Winner · ${SEASON_POINTS.winner} pts`}
           note={past ? <PastChampion label={`${PAST_SEASON} champions`} club={past.champion} /> : null}
           clubs={league.clubs}
           selected={draft.winner ? [draft.winner] : []}
@@ -114,7 +117,7 @@ const LeaguePicks = ({ league, saved }: LeaguePicksProps) => {
         {SEASON_AWARDS.map((award) => (
           <PlayerPicker
             key={award}
-            label={AWARDS[award].label}
+            label={`${AWARDS[award].label} · ${SEASON_POINTS.award} pts`}
             hint={AWARDS[award].hint}
             past={past ? <PastWinners label={`${PAST_SEASON} winner`} winners={past[award]} /> : null}
             players={league.contenders[award]}
@@ -125,7 +128,7 @@ const LeaguePicks = ({ league, saved }: LeaguePicksProps) => {
           />
         ))}
         <ClubLogos
-          label="Top four"
+          label={`Top four · ${SEASON_POINTS.topFourClub} pts each`}
           clubs={league.clubs}
           selected={draft.topFour}
           limit={TOP_FOUR_SIZE}
@@ -134,7 +137,7 @@ const LeaguePicks = ({ league, saved }: LeaguePicksProps) => {
           onToggle={(club) => update({ topFour: toggleIn(draft.topFour, club) })}
         />
         <ClubLogos
-          label="Relegated"
+          label={`Relegated · ${SEASON_POINTS.relegatedClub} pts each`}
           clubs={league.clubs}
           selected={draft.relegated}
           limit={league.relegationPlaces}
@@ -165,6 +168,8 @@ export const SeasonScreen = () => {
   const { data: picks } = useSeasonPicksQuery();
   const { data: ballonDorPick } = useBallonDorPickQuery();
   const [leagueName, setLeagueName] = useState<string | null>(null);
+  const group = useActiveGroup();
+  const isClosed = leagues ? seasonStatus(leagues, Date.now()).isClosed : false;
   const isBallonDor = leagueName === BALLON_DOR;
   const league = leagues?.find((candidate) => candidate.league === leagueName) ?? leagues?.[0];
   const tabs = [...(leagues ?? []).map((candidate) => candidate.league), BALLON_DOR];
@@ -175,7 +180,11 @@ export const SeasonScreen = () => {
         Call the season in each league: who wins it, who takes the Golden Boot, the assists and the Golden
         Glove, who makes the top four and who goes down. Then pick the Ballon d’Or. Change your mind until the
         window closes.
+        {leagues
+          ? ` Right calls are worth up to ${maxSeasonPoints(leagues).toLocaleString('en-GB')} points in your table, added when the season ends. A miss costs nothing.`
+          : ''}
       </PageHeader>
+      {isClosed && group ? <SeasonPredictions groupId={group.id} isOnSeasonPage /> : null}
       <div
         role="group"
         aria-label="League"

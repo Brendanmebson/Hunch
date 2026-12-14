@@ -112,7 +112,14 @@ export const Wardrobe = ({ outfit, ownedItemIds, clubColour, onTry, onToggleExtr
                 note={<PriceNote price={piece.price} isOwned={isOwned} />}
                 isLocked={piece.price > 0 && !isOwned}
                 onClick={() => (tab.slot === 'extra' ? onToggleExtra(piece.id) : onTry(tab.slot, piece.id))}
-                art={<AvatarFigure outfit={preview} clubColour={clubColour} crop={tab.crop} />}
+                art={
+                  <AvatarFigure
+                    outfit={preview}
+                    clubColour={clubColour}
+                    // Capes, wings and trophies are only worth seeing whole.
+                    crop={piece.zone === 'hand' || piece.zone === 'back' ? 'full' : tab.crop}
+                  />
+                }
               />
             );
           })}

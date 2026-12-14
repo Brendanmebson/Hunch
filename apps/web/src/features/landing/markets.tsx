@@ -61,6 +61,7 @@ export const Markets = () => (
       <Reveal delay={0.1} className="relative mt-8 hidden aspect-[4/3] overflow-hidden rounded-xl lg:block">
         <Image
           src="/landing/duel-low-angle.jpg"
+          loading="eager"
           alt="Two players challenge for the ball on a sunlit pitch"
           fill
           sizes="(min-width: 1024px) 40vw, 1px"

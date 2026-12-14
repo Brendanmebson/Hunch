@@ -12,6 +12,7 @@ export const ClosingCta = () => (
   >
     <Image
       src="/landing/goal-celebration.jpg"
+      loading="eager"
       alt=""
       fill
       sizes="100vw"

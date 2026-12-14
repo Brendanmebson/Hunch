@@ -186,7 +186,11 @@ const SlipBody = () => {
         </p>
       </div>
       <div className="grid gap-2 border-t border-line px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-        <Button size="lg" onClick={saveAll} disabled={!entries.length || hasContradiction || isOverLimit || save.isPending}>
+        <Button
+          size="lg"
+          onClick={saveAll}
+          disabled={!entries.length || hasContradiction || isOverLimit || save.isPending}
+        >
           {save.isPending
             ? 'Saving…'
             : entries.length
@@ -255,14 +259,20 @@ const ShareToGroupChat = ({ group }: { readonly group: Group }) => {
 /** The floating Hunch logo. It opens the slip and gets focus back when the slip closes. */
 const SlipTrigger = () => {
   const { pickCount } = useSlip();
+  const pathname = usePathname();
   // On a mini game it would sit on top of the controls.
-  if (usePathname().startsWith('/games/')) return null;
+  if (pathname.startsWith('/games/')) return null;
   return (
     <DialogPrimitive.Trigger
+      data-tour="slip"
       aria-label={
         pickCount ? `Open your Hunch Slip, ${plural(pickCount, 'unsaved pick')}` : 'Open your Hunch Slip'
       }
-      className="animate-slip-bob fixed right-[max(1.125rem,env(safe-area-inset-right))] bottom-[calc(3.5rem+env(safe-area-inset-bottom)+1rem)] z-40 grid size-16.5 place-items-center rounded-full border-3 border-referee bg-pitch-deep shadow-float transition-transform duration-150 ease-out active:scale-95 lg:bottom-[max(1.5rem,env(safe-area-inset-bottom))]"
+      className={cn(
+        'animate-slip-bob fixed right-[max(1.125rem,env(safe-area-inset-right))] bottom-[calc(3.5rem+var(--bar-inset)+1rem)] z-40 grid size-16.5 place-items-center rounded-full border-3 border-referee bg-pitch-deep shadow-float transition-transform duration-150 ease-out active:scale-95 lg:bottom-[max(1.5rem,env(safe-area-inset-bottom))]',
+        // On a phone it would crowd the chat's message bar.
+        pathname === '/chat' && 'max-lg:hidden',
+      )}
     >
       <HunchMark className="size-9.5" />
       {pickCount ? (

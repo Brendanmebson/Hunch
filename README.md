@@ -37,6 +37,8 @@ Run `pnpm check` for lint, typecheck and tests. Copy `.env.example` to `apps/web
 
 Every club, squad and league table the provider sends is saved to the `teams`, `players`, `standings` and `team_leagues` tables once Supabase is set up, and the weekly `sync-teams` job downloads every club and table.
 
+Season predictions earn their points from `season_results`. From May the daily `settle-season` job records each finished league's winner, top four, relegated clubs and Golden Boot. Enter `top_assist` and `golden_glove` there by hand, and the Ballon d'Or winner in `season_ballon_dor_result`.
+
 Hunch then offers a chosen set of real matches each matchweek: a weekend block (Fri–Mon) and a midweek block (Tue–Thu), in Lagos time. It picks automatically, up to 2 per league and 10 in all, preferring games between clubs high in the table and close to each other; every league gets its best match before any gets a second. The limits are in `packages/football-api/src/select.ts`, the competitions in `leagues.ts`.
 
 Live scores, crests, form, head to head, tables, results, and the real names and photos of the six players per side in player markets also come from API-Football. The key stays on the server: the browser calls `/api/football/*`.

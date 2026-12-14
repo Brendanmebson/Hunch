@@ -82,6 +82,7 @@ const GroupChat = ({ group }: { readonly group: SampleGroup }) => (
                 <span className="mb-0.5 px-1 text-micro font-semibold opacity-70">{message.from}</span>
               )}
               <p
+                lang={group.lang}
                 className={cn(
                   'rounded-2xl px-3.5 py-2 text-small leading-snug',
                   isViewer ? 'rounded-br-sm bg-referee text-referee-ink' : 'rounded-bl-sm bg-contrast-ink/12',
@@ -96,7 +97,10 @@ const GroupChat = ({ group }: { readonly group: SampleGroup }) => (
       })}
       <li className="self-start pl-9">
         <span className="sr-only">Sticker: </span>
-        <span className="inline-block -rotate-3 rounded-xl bg-pitch px-4 py-2 font-hero text-heading font-extrabold text-chalk italic shadow-float">
+        <span
+          lang={group.lang}
+          className="inline-block -rotate-3 rounded-xl bg-pitch px-4 py-2 font-hero text-heading font-extrabold text-chalk italic shadow-float"
+        >
           {group.sticker}
         </span>
       </li>

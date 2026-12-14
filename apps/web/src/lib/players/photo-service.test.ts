@@ -57,6 +57,12 @@ describe('player photos', () => {
     expect(squadOf).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps nothing for a name that is neither listed nor in the squad', async () => {
+    const { photo, records } = setup();
+    expect(await photo({ name: 'Made Up', club: 'Man City', unlisted: true })).toBeNull();
+    expect(records.size).toBe(0);
+  });
+
   it('saves nothing when the provider does not answer', async () => {
     const { photo, records, squadOf } = setup();
     squadOf.mockRejectedValueOnce(new Error('quota'));

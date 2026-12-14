@@ -1,8 +1,8 @@
 import { KeyRound, MessageCircle } from 'lucide-react';
 import { CoinIcon } from '@/components/coin-icon';
-import { Avatar } from './avatar';
-import { SAMPLE_PEOPLE, SHARE_SECTION, STEPS_SECTION } from './content';
+import { SHARE_SECTION, STEPS_SECTION } from './content';
 import { Reveal } from './reveal';
+import { PersonAvatar, PersonName } from './sample-person';
 import { SectionHeading } from './section-heading';
 
 /** The same design as the picture a shared link unfurls into. */
@@ -56,10 +56,12 @@ export const ShareInvite = () => (
           <p className="mt-1 text-small text-mute">{SHARE_SECTION.recap.body}</p>
           <ol className="mt-3 divide-y divide-line">
             {SHARE_SECTION.recap.rows.map((row, index) => (
-              <li key={row.name} className="flex items-center gap-3 py-2 text-small">
+              <li key={row.who} className="flex items-center gap-3 py-2 text-small">
                 <span className="w-4 text-mute tabular-nums">{index + 1}</span>
-                <Avatar avatar={SAMPLE_PEOPLE[row.name]} className="size-6" />
-                <span className="flex-1 font-semibold">{row.name}</span>
+                <PersonAvatar who={row.who} className="size-6" />
+                <span className="flex-1 font-semibold">
+                  <PersonName who={row.who} />
+                </span>
                 <span className="text-mute tabular-nums">{row.right} right</span>
                 <span className="w-14 text-right font-display font-bold tabular-nums">{row.points} pts</span>
               </li>

@@ -1,6 +1,5 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { LogOut, Settings, Target, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import {
@@ -15,10 +14,11 @@ import { getAuthService } from '@/features/auth/get-auth-service';
 import { PlayerFigure } from '@/features/profile/player-figure';
 import { queryKeys } from '@/lib/data/queries';
 import { useSignOut } from './use-sign-out';
+import { useHydratedQuery } from '@/lib/data/use-hydrated-query';
 
 /** The player's avatar: who's signed in, and signing out. */
 export const AccountMenu = () => {
-  const { data: session } = useQuery({
+  const { data: session } = useHydratedQuery({
     queryKey: queryKeys.session,
     queryFn: () => getAuthService().getSession(),
   });
@@ -29,6 +29,7 @@ export const AccountMenu = () => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        data-tour="top-account"
         aria-label="Account and settings"
         className="grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >

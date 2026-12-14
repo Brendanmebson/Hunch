@@ -12,13 +12,15 @@ type Reminder = { user_id: string; phone: string | null; fixtures: ClosingFixtur
 const MAX_LISTED = 4;
 const TIME_ZONE = 'Africa/Lagos';
 
-const escapeHtml = (text: string): string =>
-  text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 const lockTime = (iso: string): string =>
-  new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(
-    new Date(iso),
-  );
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone: TIME_ZONE,
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso));
 
 const compose = (fixtures: ClosingFixture[], siteUrl: string) => {
   const first = fixtures[0];
@@ -37,11 +39,16 @@ const compose = (fixtures: ClosingFixture[], siteUrl: string) => {
   ].join('\n');
   const html = `<p>Picks lock at <strong>${escapeHtml(locks)}</strong> (Lagos time) and you haven't called any of these yet:</p><ul>${lines
     .map((line) => `<li>${escapeHtml(line)}</li>`)
-    .join('')}</ul><p><a href="${siteUrl}/today">Make your calls</a></p><p style="color:#666;font-size:12px">Don't want these? <a href="${siteUrl}/profile">Turn off reminders in your profile</a>.</p>`;
+    .join(
+      '',
+    )}</ul><p><a href="${siteUrl}/today">Make your calls</a></p><p style="color:#666;font-size:12px">Don't want these? <a href="${siteUrl}/profile">Turn off reminders in your profile</a>.</p>`;
   return { subject, text, html };
 };
 
-const sendEmail = async (to: string, message: { subject: string; text: string; html: string }): Promise<boolean> => {
+const sendEmail = async (
+  to: string,
+  message: { subject: string; text: string; html: string },
+): Promise<boolean> => {
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${requireEnv('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
@@ -70,10 +77,12 @@ const sendWhatsApp = async (phone: string, fixtures: ClosingFixture[], siteUrl: 
         components: [
           {
             type: 'body',
-            parameters: [lockTime(first.locks_at), String(fixtures.length), `${siteUrl}/today`].map((text) => ({
-              type: 'text',
-              text,
-            })),
+            parameters: [lockTime(first.locks_at), String(fixtures.length), `${siteUrl}/today`].map(
+              (text) => ({
+                type: 'text',
+                text,
+              }),
+            ),
           },
         ],
       },

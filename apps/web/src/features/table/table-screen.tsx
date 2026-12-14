@@ -1,5 +1,6 @@
 'use client';
 
+import { BANKER_MULTIPLIER, MISS_POINTS } from '@hunch/markets';
 import { YOU } from '@hunch/supabase';
 import { Crest } from '@/components/crest';
 import { PageHeader } from '@/components/page-header';
@@ -10,6 +11,7 @@ import { cn } from '@/lib/cn';
 import { useActiveGroup } from '@/stores/active-group-store';
 import { ProgressPanel } from '@/features/progress/progress-panel';
 import { CrestPanel } from './crest-panel';
+import { HeadToHeadSection } from './head-to-head-table';
 import { ScoringPanel } from './scoring-panel';
 import { SeasonLeagueTable } from './season-league';
 import { useGroupTable, type FinishedMatch } from './use-table';
@@ -74,14 +76,13 @@ export const TableScreen = () => {
   return (
     <section className="mx-auto max-w-[1320px] px-4 pt-8 pb-24 sm:px-6">
       <PageHeader title={group ? `${group.name} table` : 'Table'}>
-        Today’s finished matches. One point for each right pick; three for an exact score, half-time score,
-        HT/FT, exact goals, first or last scorer and hat-tricks. Void picks (like draw no bet on a draw) don’t
-        count.
+        Today’s finished matches. A right pick wins more the less likely it was, a wrong one costs{' '}
+        {MISS_POINTS} and your Banker counts ×{BANKER_MULTIPLIER}. Void picks (like draw no bet on a draw)
+        score nothing.
       </PageHeader>
-      <ProgressPanel />
       <h2 className="mb-3 font-display text-heading font-bold">{group ? `${group.name} today` : 'Today'}</h2>
       {group?.kind === 'private' ? (
-        <div key={group.id}>
+        <div key={`perks-${group.id}`}>
           <CrestPanel group={group} />
           <ScoringPanel group={group} />
           <SeasonLeagueTable group={group} />
@@ -160,7 +161,11 @@ export const TableScreen = () => {
       ) : (
         <div className="h-80 animate-pulse rounded-xl bg-surface" aria-busy="true" />
       )}
+      <div className="mt-10">
+        <ProgressPanel />
+      </div>
       <GameBoardPanel />
+      {group ? <HeadToHeadSection key={`h2h-${group.id}`} group={group} /> : null}
     </section>
   );
 };

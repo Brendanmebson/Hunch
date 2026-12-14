@@ -41,3 +41,9 @@ export {
   type FootballDataClientOptions,
 } from './football-data';
 export { formOf, leagueNumbers, toLeagueTable } from './league-table';
+export {
+  seasonResultFrom,
+  type ScorerRecord,
+  type SeasonResult,
+  type SeasonResultOutcome,
+} from './season-results';

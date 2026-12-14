@@ -19,10 +19,15 @@ type FixtureWithTeams = {
   away: { name: string; colour: string } | null;
 };
 
-export const loadMarketFixture = async (client: SupabaseClient, fixtureId: string): Promise<MarketFixtureRow | null> => {
+export const loadMarketFixture = async (
+  client: SupabaseClient,
+  fixtureId: string,
+): Promise<MarketFixtureRow | null> => {
   const { data } = await client
     .from('fixtures')
-    .select('id, is_cup, home_rate, away_rate, home:teams!fixtures_home_team_id_fkey(name, colour), away:teams!fixtures_away_team_id_fkey(name, colour)')
+    .select(
+      'id, is_cup, home_rate, away_rate, home:teams!fixtures_home_team_id_fkey(name, colour), away:teams!fixtures_away_team_id_fkey(name, colour)',
+    )
     .eq('id', fixtureId)
     .maybeSingle<FixtureWithTeams>();
   if (!data?.home || !data.away) return null;

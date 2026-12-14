@@ -19,7 +19,8 @@ type MarketBoardProps = {
 
 /**
  * What a new player sees first: who wins, the score and who scores. Everything else is one tap away,
- * and opens on its own once the player has saved a pick anywhere or the match is locked.
+ * and opens on its own once the player has saved a pick anywhere. Once the match is locked there
+ * is nothing left to pick, so only the essentials and the player's own picks show until asked.
  */
 const ESSENTIAL_CATEGORIES: readonly MarketCategory[] = ['Result', 'Score', 'Goalscorer'];
 
@@ -45,13 +46,19 @@ export const MarketBoard = ({
   const track = useTrackEvent();
   const [expanded, setExpanded] = useState(false);
   const hasPlayed = Object.values(savedPicks).some((picks) => Object.keys(picks).length > 0);
-  const showAll = expanded || isLocked || hasPlayed;
-  const categories = MARKET_CATEGORIES.filter(
-    (category) =>
-      cards.some((card) => card.category === category) &&
-      (showAll || ESSENTIAL_CATEGORIES.includes(category)),
+  const showAll = expanded || (!isLocked && hasPlayed);
+  const picksHere = savedPicks[fixture.id];
+  const visibleCards = showAll
+    ? cards
+    : cards.filter(
+        (card) =>
+          ESSENTIAL_CATEGORIES.includes(card.category) ||
+          (isLocked && card.markets.some((market) => picksHere?.[market.key] !== undefined)),
+      );
+  const categories = MARKET_CATEGORIES.filter((category) =>
+    visibleCards.some((card) => card.category === category),
   );
-  const hiddenCards = cards.filter((card) => !ESSENTIAL_CATEGORIES.includes(card.category)).length;
+  const hiddenCards = cards.length - visibleCards.length;
   const callsByMarket = useMemo(
     () => new Map((call?.marketCalls ?? []).map((entry) => [entry.market.key, entry] as const)),
     [call],
@@ -101,7 +108,7 @@ export const MarketBoard = ({
             {category}
           </h2>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-3.5">
-            {cards
+            {visibleCards
               .filter((card) => card.category === category)
               .map((card) => (
                 <MarketCard
@@ -117,7 +124,7 @@ export const MarketBoard = ({
           </div>
         </section>
       ))}
-      {!showAll && hiddenCards > 0 ? (
+      {hiddenCards > 0 ? (
         <div className="mt-6 text-center">
           <Button
             variant="ghost"
@@ -127,9 +134,13 @@ export const MarketBoard = ({
               setExpanded(true);
             }}
           >
-            More markets ({hiddenCards})
+            {isLocked ? 'See all markets' : 'More markets'} ({hiddenCards})
           </Button>
-          <p className="mt-2 text-caption text-mute">Goals, corners, cards, players and more.</p>
+          <p className="mt-2 text-caption text-mute">
+            {isLocked
+              ? 'Picks are closed. This is what was on offer.'
+              : 'Goals, corners, cards, players and more.'}
+          </p>
         </div>
       ) : null}
     </>

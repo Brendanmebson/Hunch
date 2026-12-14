@@ -1,42 +1,12 @@
 import type { ReactNode } from 'react';
 import { StickerBanner } from './sticker-banner';
+import { Words } from './sticker-lettering';
 import { EYES, FaceSticker, MOUTHS, PROPS, type Eyes, type Mouth, type Prop } from './sticker-faces';
 
 /** The later stickers, in several styles so a pack doesn't look like one drawing recoloured. */
 
 const INK = '#1a1412';
 const GOLD = '#facc15';
-
-/** Words stacked in the middle of a shape, sized to the longest one. */
-const Words = ({
-  text,
-  y = 24,
-  fill = '#fff',
-}: {
-  readonly text: string;
-  readonly y?: number;
-  readonly fill?: string;
-}) => {
-  const lines = text.toUpperCase().split(' ');
-  const size = Math.min(11, 48 / Math.max(...lines.map((line) => line.length)), 27 / lines.length);
-  return (
-    <text
-      textAnchor="middle"
-      fontSize={size}
-      fontWeight="900"
-      fill={fill}
-      stroke={INK}
-      strokeWidth="1.6"
-      paintOrder="stroke"
-    >
-      {lines.map((line, index) => (
-        <tspan key={`${line}-${index}`} x="24" y={y + (index - (lines.length - 1) / 2) * size + size * 0.35}>
-          {line}
-        </tspan>
-      ))}
-    </text>
-  );
-};
 
 const BURST =
   '24,0 29,9 39,4 38,14 48,17 40,24 48,32 37,34 40,45 29,40 24,48 19,40 8,45 11,34 0,32 8,24 0,17 10,14 9,4 19,9';

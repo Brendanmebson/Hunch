@@ -31,21 +31,49 @@ export const Player = ({
   </span>
 );
 
+export type Pose = 'stand' | 'run' | 'kick';
+
+/** One leg from behind, hinged at the hip, so it can lift in a run or swing into a kick. */
+const Leg = ({
+  x,
+  pose,
+  isKicker = false,
+}: {
+  readonly x: number;
+  readonly pose: Pose;
+  readonly isKicker?: boolean;
+}) => (
+  <g
+    className={cn(pose === 'run' && 'motion-safe:animate-[leg-lift_0.3s_ease-in-out_infinite]')}
+    style={{
+      transformOrigin: `${x}px 45px`,
+      animationDelay: isKicker ? '0.15s' : undefined,
+      transform: pose === 'kick' && isKicker ? 'rotate(-48deg)' : undefined,
+      transition: 'transform 120ms ease-out',
+    }}
+  >
+    <path d={`M${x} 45v13`} stroke="#8a5a3c" strokeWidth="6" strokeLinecap="round" />
+    <path d={`M${x} 53v6`} stroke="#e8b400" strokeWidth="6.5" />
+    <path d={`M${x - 4} 59h8v5h-8z`} fill="#14141a" />
+  </g>
+);
+
 /** You, seen from behind, in the yellow number 10. */
 export const Runner = ({
   className,
   isRunning,
+  pose = isRunning ? 'run' : 'stand',
 }: {
   readonly className?: string;
   readonly isRunning: boolean;
+  readonly pose?: Pose;
 }) => (
   <span aria-hidden="true" className={cn('block w-12', className)}>
     <motion.span className="block origin-bottom" {...bob(isRunning)}>
-      <svg viewBox="0 0 48 66" className="block w-full">
+      <svg viewBox="0 0 48 66" className="block w-full overflow-visible">
         <ellipse cx="24" cy="63" rx="14" ry="3" fill="#000" opacity="0.25" />
-        <path d="M19 45v13M29 45v13" stroke="#8a5a3c" strokeWidth="6" strokeLinecap="round" />
-        <path d="M19 53v6M29 53v6" stroke="#e8b400" strokeWidth="6.5" />
-        <path d="M15 59h8v5h-8zM25 59h8v5h-8z" fill="#14141a" />
+        <Leg x={19} pose={pose} />
+        <Leg x={29} pose={pose} isKicker />
         <path d="M14 39h20l2 11-9 1-3-6-3 6-9-1z" fill="#14141a" />
         <path d="M13 24 6 36M35 24l7 12" stroke="#8a5a3c" strokeWidth="5" strokeLinecap="round" />
         <path d="M15 20h18l8 8-5 6-3-3v11H15V31l-3 3-5-6z" fill="#ffd23f" stroke="#8a6a00" />
@@ -61,6 +89,27 @@ export const Runner = ({
     </motion.span>
   </span>
 );
+
+/** How long the run-up takes before the ball is struck. */
+export const RUN_UP_MS = 550;
+
+/**
+ * You at the bottom of the frame, half out of shot until you take the kick, then
+ * running up to the ball in the middle.
+ */
+export const KickTaker = ({ pose }: { readonly pose: Pose }) => {
+  const isAway = pose === 'stand';
+  return (
+    <motion.div
+      className="pointer-events-none absolute bottom-0 left-1/2 z-10 -ml-24 w-20 sm:-ml-28 sm:w-24"
+      initial={false}
+      animate={isAway ? { x: -20, y: '46%', scale: 1.1 } : { x: 30, y: '-12%', scale: 0.9 }}
+      transition={{ duration: isAway ? 0.3 : RUN_UP_MS / 1000, ease: 'easeIn' }}
+    >
+      <Runner isRunning={pose === 'run'} pose={pose} className="w-full" />
+    </motion.div>
+  );
+};
 
 /** A keeper's glove. */
 export const Glove = ({ className }: { readonly className?: string }) => (

@@ -55,6 +55,7 @@ const fakeClient = (): FootballClient => ({
   headToHead: async () => [],
   squad: async () => squad,
   standings: async () => table,
+  topScorers: async () => [],
   teams: async () => [teamInfo],
   finishedFixtures: async () => [],
 });

@@ -39,6 +39,16 @@ export const HAIR_STYLES = [
   { id: 'hs-twists', name: 'Twists', price: 1300 },
   { id: 'hs-curly', name: 'Curly top', price: 1600 },
   { id: 'hs-mohawk', name: 'Mohawk', price: 2000 },
+  { id: 'hs-sidepart', name: 'Side part', price: 900 },
+  { id: 'hs-flattop', name: 'Flat top', price: 1100 },
+  { id: 'hs-ponytail', name: 'Ponytail', price: 1400 },
+  { id: 'hs-spikes', name: 'Spikes', price: 1500 },
+  { id: 'hs-quiff', name: 'Quiff', price: 1800 },
+  { id: 'hs-long', name: 'Long and loose', price: 2200 },
+  { id: 'hs-puffs', name: 'Afro puffs', price: 2400 },
+  { id: 'hs-boxbraids', name: 'Box braids', price: 2600 },
+  { id: 'hs-goldtips', name: 'Gold tips', price: 5000 },
+  { id: 'hs-flame', name: 'Flame hawk', price: 6000 },
 ] as const satisfies readonly HairStyle[];
 
 export const HAIR_COLOURS = [
@@ -54,7 +64,7 @@ export const HAIR_COLOURS = [
  * Where an accessory sits. Two accessories in the same zone would clash, so only
  * one can be worn there at a time. A hat and glasses are fine together.
  */
-export const EXTRA_ZONES = ['head', 'face', 'neck', 'arm', 'wrist'] as const;
+export const EXTRA_ZONES = ['head', 'face', 'neck', 'arm', 'wrist', 'hand', 'back'] as const;
 export type ExtraZone = (typeof EXTRA_ZONES)[number];
 
 export type WearPiece = {
@@ -81,6 +91,12 @@ export const WARDROBE = [
   { id: 'top-flame', slot: 'top', name: 'Matchday fire kit', price: 3500 },
   { id: 'top-gold', slot: 'top', name: 'Gold kit', price: 4000 },
   { id: 'top-diamond', slot: 'top', name: 'Diamond kit', price: 5000 },
+  { id: 'top-track', slot: 'top', name: 'Track jacket', price: 2200 },
+  { id: 'top-hoodie', slot: 'top', name: 'Street hoodie', price: 2400 },
+  { id: 'top-galaxy', slot: 'top', name: 'Galaxy kit', price: 5500 },
+  { id: 'top-tux', slot: 'top', name: 'Ballon d’Or tux', price: 6000 },
+  { id: 'top-royal', slot: 'top', name: 'Royal agbada', price: 6500 },
+  { id: 'top-legend', slot: 'top', name: 'Legend kit', price: 7000 },
 
   { id: 'bot-club', slot: 'bottom', name: 'Club shorts', price: 0 },
   { id: 'bot-joggers', slot: 'bottom', name: 'Grey joggers', price: 0 },
@@ -89,6 +105,9 @@ export const WARDROBE = [
   { id: 'bot-track', slot: 'bottom', name: 'Track pants', price: 1500 },
   { id: 'bot-tailored', slot: 'bottom', name: 'Tailored trousers', price: 2100 },
   { id: 'bot-gold', slot: 'bottom', name: 'Gold shorts', price: 3000 },
+  { id: 'bot-camo', slot: 'bottom', name: 'Camo shorts', price: 1800 },
+  { id: 'bot-galaxy', slot: 'bottom', name: 'Galaxy joggers', price: 5000 },
+  { id: 'bot-royal', slot: 'bottom', name: 'Royal trousers', price: 5500 },
 
   { id: 'boot-black', slot: 'boots', name: 'Classic boots', price: 0 },
   { id: 'boot-white', slot: 'boots', name: 'White trainers', price: 0 },
@@ -99,6 +118,9 @@ export const WARDROBE = [
   { id: 'boot-studs', slot: 'boots', name: 'Metal studs', price: 2100 },
   { id: 'boot-gold', slot: 'boots', name: 'Golden boots', price: 2500 },
   { id: 'boot-diamond', slot: 'boots', name: 'Diamond boots', price: 4000 },
+  { id: 'boot-flame', slot: 'boots', name: 'Fire boots', price: 5000 },
+  { id: 'boot-galaxy', slot: 'boots', name: 'Galaxy boots', price: 5500 },
+  { id: 'boot-wings', slot: 'boots', name: 'Winged boots', price: 7000 },
 
   { id: 'ex-headband', slot: 'extra', name: 'Headband', price: 0, zone: 'head' },
   { id: 'ex-cap', slot: 'extra', name: 'Snapback cap', price: 1000, zone: 'head' },
@@ -111,6 +133,15 @@ export const WARDROBE = [
   { id: 'ex-armband', slot: 'extra', name: 'Captain’s armband', price: 1500, zone: 'arm' },
   { id: 'ex-wristband', slot: 'extra', name: 'Sweatband', price: 800, zone: 'wrist' },
   { id: 'ex-watch', slot: 'extra', name: 'Match watch', price: 1600, zone: 'wrist' },
+  { id: 'ex-beanie', slot: 'extra', name: 'Beanie', price: 1100, zone: 'head' },
+  { id: 'ex-headphones', slot: 'extra', name: 'Headphones', price: 2500, zone: 'head' },
+  { id: 'ex-halo', slot: 'extra', name: 'Halo', price: 7000, zone: 'head' },
+  { id: 'ex-goldshades', slot: 'extra', name: 'Gold shades', price: 5000, zone: 'face' },
+  { id: 'ex-medal', slot: 'extra', name: 'Winner’s medal', price: 5500, zone: 'neck' },
+  { id: 'ex-goldwatch', slot: 'extra', name: 'Diamond watch', price: 6000, zone: 'wrist' },
+  { id: 'ex-trophy', slot: 'extra', name: 'Golden trophy', price: 7000, zone: 'hand' },
+  { id: 'ex-cape', slot: 'extra', name: 'Champion’s cape', price: 6000, zone: 'back' },
+  { id: 'ex-wings', slot: 'extra', name: 'Golden wings', price: 7000, zone: 'back' },
 
   { id: 'bg-pitch', slot: 'backdrop', name: 'Pitch', price: 0 },
   { id: 'bg-plain', slot: 'backdrop', name: 'Plain', price: 0 },
@@ -119,6 +150,9 @@ export const WARDROBE = [
   { id: 'bg-stadium', slot: 'backdrop', name: 'Stadium at dusk', price: 2250 },
   { id: 'bg-confetti', slot: 'backdrop', name: 'Trophy night', price: 3000 },
   { id: 'bg-neon', slot: 'backdrop', name: 'Neon city', price: 4000 },
+  { id: 'bg-champions', slot: 'backdrop', name: 'Champions fireworks', price: 5000 },
+  { id: 'bg-space', slot: 'backdrop', name: 'Out of this world', price: 6000 },
+  { id: 'bg-gold', slot: 'backdrop', name: 'Hall of fame', price: 7000 },
 ] as const satisfies readonly WearPiece[];
 
 export type WearPieceId = (typeof WARDROBE)[number]['id'];

@@ -18,6 +18,9 @@ const usernameFailureFrom = (error: PostgrestError): AuthFailure => {
   return 'unknown';
 };
 
+/** Kept on the account itself. Prefixed because other apps share these accounts. */
+const TOUR_SEEN_FIELD = 'hunch_tour_seen';
+
 type ProfileRow = { readonly username: string | null; readonly display_name: string };
 
 /**
@@ -77,6 +80,11 @@ export const createSupabaseAuthService = (supabase: HunchSupabaseClient): AuthSe
     },
     signOut: async () => {
       const { error } = await supabase.auth.signOut();
+      if (error) throw new AuthError(failureFrom(error), { cause: error });
+    },
+    hasSeenTour: async () => (await signedInUser())?.user_metadata[TOUR_SEEN_FIELD] === true,
+    markTourSeen: async () => {
+      const { error } = await supabase.auth.updateUser({ data: { [TOUR_SEEN_FIELD]: true } });
       if (error) throw new AuthError(failureFrom(error), { cause: error });
     },
   };

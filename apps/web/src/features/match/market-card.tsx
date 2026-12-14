@@ -2,8 +2,10 @@
 
 import type { GroupCall, MarketFixture } from '@hunch/markets';
 import type { Outcome, PickSet } from '@hunch/types';
+import { Lock } from 'lucide-react';
 import { memo } from 'react';
 import { useSlipStore } from '@/features/slip/slip-store';
+import { cn } from '@/lib/cn';
 import { toPercent } from '@/lib/format';
 import type { MarketCard as MarketCardModel } from './market-cards';
 import { MarketOptions } from './market-options';
@@ -40,9 +42,21 @@ export const MarketCard = memo(({ fixture, card, saved, isLocked, outcome, group
   return (
     <section className="rounded-lg border border-line bg-surface p-3.5" aria-label={card.title}>
       {/* Title on the left, options on the right: the options take the rest of the card. */}
-      <div className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] items-start gap-3">
+      <div
+        className={cn(
+          'grid items-start gap-3',
+          // Two squads side by side, with faces, need the card's whole width: title above.
+          card.markets[0].isPlayerMarket ? '' : 'grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)]',
+        )}
+      >
         <div className="min-w-0">
           <h3 className="font-display text-title font-bold break-words">{card.title}</h3>
+          {isLocked ? (
+            <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-soft px-2 py-0.5 text-micro font-semibold text-mute">
+              <Lock aria-hidden="true" className="size-3" />
+              Closed
+            </span>
+          ) : null}
           {note ? <p className="mt-1 text-caption text-mute">{note}</p> : null}
           {pickedCount ? (
             <small className="mt-1 block text-caption font-medium text-mute">{pickedCount} picked</small>

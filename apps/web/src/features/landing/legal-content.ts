@@ -59,6 +59,12 @@ export const PRIVACY: readonly LegalSection[] = [
     ],
   },
   {
+    heading: 'Credits',
+    paragraphs: [
+      'The ready-made profile pictures are art from DiceBear, including work by Davis Uche, Lisa Wischofsky, The Visual Team and vijay verma, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).',
+    ],
+  },
+  {
     heading: 'Changes',
     paragraphs: [
       'If this changes in a way that matters, we will say so in the app. The date at the top shows the latest version.',

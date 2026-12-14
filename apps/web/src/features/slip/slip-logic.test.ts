@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { countPicks, draftFor, removePick, samePicks, toggleBanker, togglePick, withDraft } from './slip-logic';
+import {
+  countPicks,
+  draftFor,
+  removePick,
+  samePicks,
+  toggleBanker,
+  togglePick,
+  withDraft,
+} from './slip-logic';
 
 describe('slip logic', () => {
   const saved = { 'che-avl': { '1x2': 'H' } };

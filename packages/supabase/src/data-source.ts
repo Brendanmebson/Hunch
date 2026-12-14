@@ -15,6 +15,7 @@ import type {
   TableRow,
   ScoringRules,
   SeasonPassView,
+  HeadToHeadRecord,
 } from '@hunch/scoring';
 import type {
   ChatMessage,
@@ -150,6 +151,8 @@ export type HunchDataSource = {
   readonly getRewards: () => Promise<Rewards>;
   /** This week's division, called-it streak and called-it picks. */
   readonly getProgress: () => Promise<PlayerProgress>;
+  /** A group's one-on-ones: this week's, the earlier ones and the table. Global is your division. */
+  readonly getHeadToHead: (groupId: string) => Promise<GroupHeadToHead>;
   /** Current runs of right picks for a group's members, longest first. */
   readonly getGroupRuns: (groupId: string) => Promise<readonly PlayerRun[]>;
   /** The season pass: XP, tier and every reward on both tracks. */
@@ -211,6 +214,8 @@ export type HunchDataSource = {
   readonly setGroupCrest: (groupId: string, crest: GroupCrest | null) => Promise<void>;
   /** The group's table over the whole season (the Season league perk). */
   readonly getSeasonTable: (groupId: string) => Promise<SeasonTable>;
+  /** Points each player's season predictions have earned, by name. Empty until results are in. */
+  readonly getGroupSeasonPoints: (groupId: string) => Promise<Readonly<Record<string, number>>>;
   /** Records something only the browser knows. Failures are ignored: measuring never gets in the way. */
   readonly trackEvent: (name: GrowthEvent) => Promise<void>;
 };
@@ -326,6 +331,13 @@ export type HeadToHeadMeeting = {
   readonly opponent: string | null;
   readonly yourTotal: number;
   readonly theirTotal: number;
+};
+
+export type GroupHeadToHead = {
+  readonly thisWeek: HeadToHeadMeeting;
+  /** Earlier weeks, newest first. */
+  readonly history: readonly HeadToHeadMeeting[];
+  readonly table: readonly HeadToHeadRecord[];
 };
 
 /** A group member's current run of right picks. Counts only, like the division. */

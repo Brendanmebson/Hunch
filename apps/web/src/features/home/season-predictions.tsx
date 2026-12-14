@@ -5,14 +5,18 @@ import {
   currentSeasonPicks,
   EMPTY_SEASON_PICKS,
   SEASON_AWARDS,
+  SEASON_CLOSES_AT,
   type SeasonAward,
 } from '@hunch/supabase';
 import type { GroupSeasonCall, SeasonLeague, SeasonPicks, SeasonPlayer } from '@hunch/types';
-import { ChevronRight, Lock } from 'lucide-react';
+import { ChevronRight, Lock, X } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { toast } from 'sonner';
+import { maxSeasonPoints } from '@hunch/scoring';
 import { Crest, LeagueLogo } from '@/components/crest';
 import { PlayerPhoto } from '@/components/player-photo';
+import { useSeasonPromptStore } from '@/features/season/season-prompt-store';
 import { closesLabel, seasonStatus } from '@/features/season/season-status';
 import { cn } from '@/lib/cn';
 import {
@@ -197,7 +201,7 @@ const BallonDorCard = ({
 };
 
 const Heading = ({ children }: { readonly children: ReactNode }) => (
-  <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+  <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 pr-12">
     <h2 id="season-predictions" className="font-display text-heading font-bold">
       Season predictions
     </h2>
@@ -213,11 +217,63 @@ const hasPrediction = (picks: SeasonPicks): boolean =>
     SEASON_AWARDS.some((award) => picks[award]),
   );
 
+/** Where the season stands for this player: still open, how much of it they've called, and what it's worth. */
+export const useSeasonPrompt = () => {
+  const { data: leagues } = useSeasonLeaguesQuery();
+  const { data: picks } = useSeasonPicksQuery();
+  const { data: ballonDorPick } = useBallonDorPickQuery();
+  const dismissedFor = useSeasonPromptStore((state) => state.dismissedFor);
+  if (!leagues || !picks || ballonDorPick === undefined) return null;
+  // The deadline is a real date, so it's read off the real clock.
+  const status = seasonStatus(leagues, Date.now());
+  const predicted = leagues.filter((league) =>
+    hasPrediction(currentSeasonPicks(league, picks[league.league] ?? EMPTY_SEASON_PICKS)),
+  ).length;
+  const isFilled = predicted === leagues.length && Boolean(ballonDorPick);
+  return {
+    status,
+    predicted,
+    leagueCount: leagues.length,
+    maxPoints: maxSeasonPoints(leagues),
+    /** The big section leads Home until it's filled in, put off, or closed. */
+    isUpFront: !status.isClosed && !isFilled && dismissedFor !== SEASON_CLOSES_AT,
+  };
+};
+
+const LaterButton = () => {
+  const dismiss = useSeasonPromptStore((state) => state.dismiss);
+  return (
+    <button
+      type="button"
+      aria-label="Do season predictions later"
+      onClick={() => {
+        dismiss(SEASON_CLOSES_AT);
+        toast(
+          'When you’re ready to make your season predictions, scroll down on Home. You’ll find it there.',
+          {
+            duration: 7000,
+          },
+        );
+      }}
+      className="absolute top-2 right-2 grid size-11 place-items-center rounded-full text-mute hover:bg-soft hover:text-ink"
+    >
+      <X aria-hidden="true" className="size-5" />
+    </button>
+  );
+};
+
 /**
  * The whole season, called league by league. While it's open each card shows your own picks; once it
  * closes the cards grey out and show what the group predicted.
  */
-export const SeasonPredictions = ({ groupId }: { readonly groupId: string }) => {
+export const SeasonPredictions = ({
+  groupId,
+  isOnSeasonPage = false,
+}: {
+  readonly groupId: string;
+  /** On the predictions page itself there is nowhere to link to and nothing to put off. */
+  readonly isOnSeasonPage?: boolean;
+}) => {
   const { data: leagues } = useSeasonLeaguesQuery();
   const { data: picks } = useSeasonPicksQuery();
   const { data: calls } = useGroupSeasonCallsQuery(groupId);
@@ -237,8 +293,12 @@ export const SeasonPredictions = ({ groupId }: { readonly groupId: string }) => 
   return (
     <section
       aria-labelledby="season-predictions"
-      className={cn('mb-6 rounded-xl border border-line p-4', status.isClosed ? 'bg-soft' : 'bg-surface')}
+      className={cn(
+        'relative mb-6 rounded-xl border border-line p-4',
+        status.isClosed ? 'bg-soft' : 'bg-surface',
+      )}
     >
+      {isOnSeasonPage || status.isClosed ? null : <LaterButton />}
       <Heading>
         {status.isClosed ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-caption font-bold text-canvas">
@@ -250,22 +310,24 @@ export const SeasonPredictions = ({ groupId }: { readonly groupId: string }) => 
             {plural(status.daysLeft, 'day')} left
           </span>
         )}
-        <Link
-          href="/season"
-          className="ml-auto inline-flex min-h-11 items-center gap-1 text-small font-semibold hover:underline"
-        >
-          {status.isClosed
-            ? 'See yours'
-            : predicted || ballonDorPick
-              ? 'Edit predictions'
-              : 'Make predictions'}
-          <ChevronRight aria-hidden="true" className="size-4" />
-        </Link>
+        {isOnSeasonPage ? null : (
+          <Link
+            href="/season"
+            className="inline-flex min-h-11 items-center gap-1 text-small font-semibold hover:underline max-sm:basis-full sm:ml-auto"
+          >
+            {status.isClosed
+              ? 'See yours'
+              : predicted || ballonDorPick
+                ? 'Edit predictions'
+                : 'Make predictions'}
+            <ChevronRight aria-hidden="true" className="size-4" />
+          </Link>
+        )}
       </Heading>
       <p className="mb-3 text-small text-mute">
         {status.isClosed
           ? 'What the group called for the season. Settled in May.'
-          : `Winners, the Golden Boot, assists, Golden Glove, Ballon d’Or and more. Closes ${closesLabel(status.closesAt)}. You’ve predicted ${predicted} of ${plural(leagues.length, 'league')}.`}
+          : `Right calls are worth up to ${maxSeasonPoints(leagues).toLocaleString('en-GB')} points in your table, added when the season ends. Closes ${closesLabel(status.closesAt)}. You’ve predicted ${predicted} of ${plural(leagues.length, 'league')}.`}
       </p>
       <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1">
         {leagues.map((league) => (

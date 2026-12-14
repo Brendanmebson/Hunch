@@ -17,6 +17,7 @@ export const TabNav = () => {
           <Link
             key={tab.href}
             href={tab.href}
+            data-tour={`tab-${tab.href.slice(1)}`}
             aria-current={active ? 'page' : undefined}
             className={cn(
               'inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-small font-semibold transition-colors lg:min-h-12 lg:text-body xl:px-5',

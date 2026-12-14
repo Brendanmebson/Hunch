@@ -395,6 +395,15 @@ export const createFootballDataClient = ({
       return { league: { id: leagueId, standings: [rows] } };
     },
 
+    topScorers: async (leagueId, season) => {
+      const code = COMPETITION_CODES[leagueId];
+      if (!code) return [];
+      const { scorers } = await get<{
+        scorers: { player: { name: string }; goals: number | null }[];
+      }>(`/competitions/${code}/scorers`, { season, limit: 20 });
+      return scorers.map(({ player, goals }) => ({ name: player.name, goals: goals ?? 0 }));
+    },
+
     finishedFixtures: async (leagueId, season) => {
       const code = COMPETITION_CODES[leagueId];
       if (!code) return [];

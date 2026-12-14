@@ -1,9 +1,8 @@
 'use client';
 
 import type { FormResult, LeagueNumbers, LeagueTable, LeagueTableRow } from '@hunch/types';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import { Crest, LeagueLogo } from '@/components/crest';
-import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { useLeagueTableQuery } from '@/lib/data/queries';
@@ -53,9 +52,9 @@ export const FormChips = ({
 
 const NumbersStrip = ({ numbers }: { readonly numbers: LeagueNumbers }) => (
   <section aria-labelledby="league-numbers" className="mb-4 rounded-xl border border-line bg-surface p-4">
-    <h2 id="league-numbers" className="text-small font-semibold text-mute">
+    <h3 id="league-numbers" className="text-small font-semibold text-mute">
       This season in numbers · {numbers.matches} matches
-    </h2>
+    </h3>
     <dl className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-[repeat(3,auto)_minmax(14rem,1fr)]">
       <div>
         <dt className="text-caption text-mute">Goals a match</dt>
@@ -169,22 +168,19 @@ const TableView = ({ table }: { readonly table: LeagueTable }) => (
 );
 
 /** Real tables for the leagues Hunch offers: positions, goals, form and how the season has gone. */
-export const LeaguesScreen = () => {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const requested = Number(searchParams.get('league'));
-  const league = realLeagueById(requested) ?? realLeagueById(DEFAULT_LEAGUE_ID);
-  const leagueId = league?.id ?? DEFAULT_LEAGUE_ID;
+export const LeaguesSection = () => {
+  const [leagueId, setLeagueId] = useState(DEFAULT_LEAGUE_ID);
+  const league = realLeagueById(leagueId);
   const { data: table, isError, isPending, refetch } = useLeagueTableQuery(leagueId);
 
-  const choose = (id: number) => router.replace(`${pathname}?league=${id}`, { scroll: false });
-
   return (
-    <section className="mx-auto max-w-[1320px] px-4 pt-8 pb-24 sm:px-6">
-      <PageHeader title="Leagues">
+    <section id="leagues" aria-labelledby="leagues-title" className="mt-10 scroll-mt-24">
+      <h2 id="leagues-title" className="font-display text-heading font-bold">
+        Leagues
+      </h2>
+      <p className="mt-1 mb-3 text-small text-mute">
         The real tables, updated through the day. Form is each club’s last five, newest on the right.
-      </PageHeader>
+      </p>
 
       <div
         role="group"
@@ -198,7 +194,7 @@ export const LeaguesScreen = () => {
               key={option.id}
               type="button"
               aria-pressed={isActive}
-              onClick={() => choose(option.id)}
+              onClick={() => setLeagueId(option.id)}
               className={cn(
                 'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-small font-semibold transition-colors',
                 isActive

@@ -12,9 +12,11 @@ import {
 } from '@hunch/supabase';
 import { createClient } from '@supabase/supabase-js';
 import { createFileCacheStore, createSupabaseCacheStore } from '@/lib/football/cache-stores';
+import { playingClubs } from '@/lib/football/server-feed';
 import { CLUB_API_IDS } from './club-ids';
 import type { SquadPlayer } from './match-player';
 import { createPhotoService, type Contender, type PhotoRecord, type PhotoStore } from './photo-service';
+import { pickTeam, searchTerm, type FoundTeam } from './team-search';
 
 const API_URL = 'https://v3.football.api-sports.io';
 const PHOTO_URL = 'https://media.api-sports.io/football/players';
@@ -23,6 +25,8 @@ const CALL_GAP_MS = 6_500;
 /** Rather than hold a picture open for minutes, give up and let the next visit fetch it. */
 const LONGEST_WAIT_MS = 20_000;
 const SQUAD_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+/** A club's id never changes. */
+const TEAM_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 10_000;
 
 const everyContender = [
@@ -33,7 +37,7 @@ const everyContender = [
 ];
 const contenders = new Map(everyContender.map((player) => [`${player.name}|${player.club}`, player]));
 
-/** Only players the app lists can be asked for, so nobody can spend the API quota on anyone else. */
+/** An award name the app lists. Anyone else has to be in their club's squad. */
 export const findContender = (name: string, club: string): Contender | undefined =>
   contenders.get(`${name}|${club}`);
 
@@ -127,38 +131,68 @@ const waitForTurn = async () => {
   await new Promise((resolve) => setTimeout(resolve, at - now));
 };
 
-type SquadAnswer = {
-  readonly errors?: unknown;
-  readonly response?: readonly { readonly players?: readonly SquadPlayer[] }[];
-};
-
-const askForSquad = async (teamId: number): Promise<readonly SquadPlayer[]> => {
+const askApi = async (query: string): Promise<readonly unknown[]> => {
   const apiKey = process.env.FOOTBALL_API_KEY?.trim();
   if (!apiKey) throw new Error('FOOTBALL_API_KEY is not set');
   await waitForTurn();
-  const response = await fetch(`${API_URL}/players/squads?team=${teamId}`, {
+  const response = await fetch(`${API_URL}${query}`, {
     headers: { 'x-apisports-key': apiKey },
     cache: 'no-store',
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
-  const answer = (await response.json()) as SquadAnswer;
-  const players = answer.response?.[0]?.players;
-  // Quota and rate errors come back as a 200 with no squad in it.
-  if (!response.ok || !players) throw new Error('No squad list from API-Football');
-  return players.map(({ id, name }) => ({ id, name }));
+  const answer = (await response.json()) as { errors?: object; response?: readonly unknown[] };
+  // Quota and rate errors come back as a 200 with the reason in "errors".
+  if (!response.ok || !answer.response || Object.keys(answer.errors ?? {}).length > 0) {
+    throw new Error('API-Football did not answer');
+  }
+  return answer.response;
 };
 
+const askForSquad = async (teamId: number): Promise<readonly SquadPlayer[]> => {
+  const [team] = (await askApi(`/players/squads?team=${teamId}`)) as { players?: SquadPlayer[] }[];
+  if (!team?.players) throw new Error('No squad list from API-Football');
+  return team.players.map(({ id, name, number }) => ({ id, name, number: number ?? null }));
+};
+
+/** Squad lists saved before shirt numbers were kept are asked for again. */
 const isSquad = (value: unknown): value is readonly SquadPlayer[] => Array.isArray(value);
+const hasNumbers = (squad: readonly SquadPlayer[]) => squad.every((player) => player.number !== undefined);
 
-/** Squad lists are kept too, so one call covers every contender at a club. */
+/** The API's id for a club: the ones the app knows, then any club with a match on the list. */
+const teamFinder =
+  (cache: CacheStore) =>
+  async (club: string): Promise<number | null> => {
+    const known = CLUB_API_IDS[club];
+    if (known !== undefined) return known;
+    const key = `photo-team:${searchTerm(club)}`;
+    const saved = await cache.read(key);
+    if (saved && saved.expiresAt > Date.now()) return typeof saved.value === 'number' ? saved.value : null;
+    // Only clubs that are really playing, so nobody can spend the API quota on searches.
+    if (!(await playingClubs()).includes(club)) return null;
+    const found = (await askApi(`/teams?search=${encodeURIComponent(searchTerm(club))}`)) as {
+      team: FoundTeam;
+    }[];
+    const id =
+      pickTeam(
+        club,
+        found.map((entry) => entry.team),
+      )?.id ?? null;
+    await cache.write(key, { value: id, expiresAt: Date.now() + (id === null ? SQUAD_TTL_MS : TEAM_TTL_MS) });
+    return id;
+  };
+
+/** Squad lists are kept too, so one call covers every player at a club. */
 const squadReader = (cache: CacheStore) => {
-  const pending = new Map<number, Promise<readonly SquadPlayer[]>>();
+  const pending = new Map<string, Promise<readonly SquadPlayer[]>>();
+  const teamIdOf = teamFinder(cache);
 
-  const load = async (teamId: number) => {
+  const load = async (club: string) => {
+    const teamId = await teamIdOf(club);
+    if (teamId === null) return [];
     const key = `photo-squad:${teamId}`;
     const saved = await cache.read(key);
     const squad = saved && isSquad(saved.value) ? saved.value : null;
-    if (squad && saved && saved.expiresAt > Date.now()) return squad;
+    if (squad && saved && saved.expiresAt > Date.now() && hasNumbers(squad)) return squad;
     try {
       const fresh = await askForSquad(teamId);
       await cache.write(key, { value: fresh, expiresAt: Date.now() + SQUAD_TTL_MS });
@@ -171,12 +205,10 @@ const squadReader = (cache: CacheStore) => {
   };
 
   return (club: string): Promise<readonly SquadPlayer[]> => {
-    const teamId = CLUB_API_IDS[club];
-    if (teamId === undefined) return Promise.resolve([]);
-    const running = pending.get(teamId);
+    const running = pending.get(club);
     if (running) return running;
-    const request = load(teamId).finally(() => pending.delete(teamId));
-    pending.set(teamId, request);
+    const request = load(club).finally(() => pending.delete(club));
+    pending.set(club, request);
     return request;
   };
 };
@@ -200,9 +232,14 @@ const createServerPhotos = () => {
   const cache = keys
     ? createSupabaseCacheStore(keys.url, keys.serviceRoleKey)
     : createFileCacheStore(directory());
-  return createPhotoService({ store, squadOf: squadReader(cache), download });
+  const squadOf = squadReader(cache);
+  return { squadOf, photo: createPhotoService({ store, squadOf, download }) };
 };
 
 let service: ReturnType<typeof createServerPhotos> | null = null;
+const serverPhotos = () => (service ??= createServerPhotos());
 
-export const playerPhoto = (contender: Contender) => (service ??= createServerPhotos())(contender);
+export const playerPhoto = (player: Contender) => serverPhotos().photo(player);
+
+/** A club's players with their shirt numbers. Empty for a club that can't be placed. */
+export const clubSquad = (club: string) => serverPhotos().squadOf(club);

@@ -9,7 +9,16 @@ export {
   type SettleRule,
 } from './catalogue';
 export { picksContradict } from './conflict';
-export { MAX_WIN_POINTS, MISS_POINTS, pricesFor, tagFor, winPoints, type PickTag, type Price, type PriceList } from './pricing';
+export {
+  MAX_WIN_POINTS,
+  MISS_POINTS,
+  pricesFor,
+  tagFor,
+  winPoints,
+  type PickTag,
+  type Price,
+  type PriceList,
+} from './pricing';
 export {
   BANKER_KEY,
   BANKER_MULTIPLIER,

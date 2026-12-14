@@ -193,6 +193,8 @@ export const withRecording = (
   };
 
   return {
+    // Names and goals only: nothing here to save.
+    topScorers: client.topScorers,
     fixturesOnDate: async (date, timezone) =>
       record(await client.fixturesOnDate(date, timezone), rowsFromFixtures),
     fixtureById: async (id, timezone) =>

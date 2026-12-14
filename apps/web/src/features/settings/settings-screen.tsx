@@ -1,14 +1,16 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { useId, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { useSignOut } from '@/features/app-shell/use-sign-out';
 import { getAuthService } from '@/features/auth/get-auth-service';
+import { useTourStore } from '@/features/tour/tour-store';
 import { queryKeys } from '@/lib/data/queries';
 import { ReminderControls } from './reminder-controls';
+import { StickerLanguagePicker } from './sticker-language-picker';
+import { useHydratedQuery } from '@/lib/data/use-hydrated-query';
 
 const ACCOUNT_LINKS = [
   { href: '/profile', label: 'Profile', note: 'Picture, club and your character' },
@@ -54,11 +56,12 @@ const LinkList = ({ links }: { readonly links: readonly LinkItem[] }) => (
 );
 
 export const SettingsScreen = () => {
-  const { data: session } = useQuery({
+  const { data: session } = useHydratedQuery({
     queryKey: queryKeys.session,
     queryFn: () => getAuthService().getSession(),
   });
   const { signOut, hasFailed } = useSignOut();
+  const startTour = useTourStore((state) => state.start);
 
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-8 pb-24 sm:px-6">
@@ -68,6 +71,9 @@ export const SettingsScreen = () => {
           <Card title="Reminders">
             <p className="mb-2 text-small text-mute">Only when you haven’t called a match.</p>
             <ReminderControls />
+          </Card>
+          <Card title="Stickers">
+            <StickerLanguagePicker />
           </Card>
           <Card title="Account">
             {session ? (
@@ -85,6 +91,9 @@ export const SettingsScreen = () => {
         <div className="grid gap-3">
           <Card title="Help and legal">
             <LinkList links={HELP_LINKS} />
+            <Button variant="ghost" className="mt-3 w-full" onClick={startTour}>
+              Take the tour again
+            </Button>
           </Card>
           <Button variant="ghost" size="lg" onClick={() => void signOut()}>
             <LogOut aria-hidden="true" />

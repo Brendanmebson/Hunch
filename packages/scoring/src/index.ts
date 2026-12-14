@@ -9,7 +9,8 @@ export {
   type CrestShape,
   type GroupCrest,
 } from './group-crest';
-export { buildTable, visibleTableRows, type FinishedFixture, type TableRow } from './table';
+export { addBonusPoints, buildTable, visibleTableRows, type FinishedFixture, type TableRow } from './table';
+export { maxSeasonPoints, SEASON_POINTS } from './season-points';
 export { markGroupCalls, type CallRecord, type MarkedCall } from './call-record';
 export {
   COIN_REWARDS,
@@ -106,6 +107,12 @@ export {
   type HeadToHeadState,
   type WeekScore,
 } from './progress';
+export {
+  buildHeadToHead,
+  HEAD_TO_HEAD_POINTS,
+  type HeadToHeadRecord,
+  type HeadToHeadWeek,
+} from './head-to-head';
 export {
   PASS_LAST_DAY,
   PASS_MAX_TIER,

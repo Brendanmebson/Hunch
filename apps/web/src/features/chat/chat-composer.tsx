@@ -3,11 +3,10 @@
 import { shopItemsIn, type ShopItem } from '@hunch/scoring';
 import { MAX_MESSAGE_LENGTH, YOU } from '@hunch/supabase';
 import type { ChatMessage, Group } from '@hunch/types';
-import { Check, Pencil, Reply, SendHorizontal, Sticker, Ticket, X } from 'lucide-react';
+import { Check, Pencil, Reply, SendHorizontal, Smile, Sticker, Ticket, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { toast } from 'sonner';
 import { GiftBoxIcon } from '@/components/shop-art';
-import { StickerArt } from '@/components/sticker-art';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StickerPackModal } from '@/features/shop/sticker-pack-modal';
@@ -18,6 +17,9 @@ import { GiftModal } from './gift-modal';
 import { completeTag, tagBeingTyped } from './mentions';
 import { previewOf } from './message-preview';
 import { SlipPickerModal } from './slip-picker-modal';
+import { useStickerLanguage } from '@/features/stickers/language';
+import { LocalStickerArt } from '@/features/stickers/local-sticker-art';
+import { stickerWords } from '@/features/stickers/words';
 
 type StickerPack = Extract<ShopItem, { category: 'chat' }>;
 
@@ -35,9 +37,10 @@ type ChatComposerProps = {
   readonly onDone: () => void;
 };
 
-/** Message box, stickers, slips and gifts. Sits above the tab bar and clear of the slip button. */
+/** Message box with stickers, slips and gifts behind the smiley. Sits above the tab bar. */
 export const ChatComposer = ({ group, replyingTo, editing, onDone }: ChatComposerProps) => {
   const send = useSendMessageMutation(group.id);
+  const language = useStickerLanguage();
   const change = useChangeMessageMutation(group.id);
   const [slipOpen, setSlipOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -45,9 +48,11 @@ export const ChatComposer = ({ group, replyingTo, editing, onDone }: ChatCompose
   const [text, setText] = useState('');
   const [giftOpen, setGiftOpen] = useState(false);
   const [stickersOpen, setStickersOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [shownPack, setShownPack] = useState<StickerPack | null>(null);
   const inputId = useId();
   const panelId = useId();
+  const toolsId = useId();
   const packs = shopItemsIn('chat').flatMap((item) => (item.category === 'chat' ? [item] : []));
   const owned = entitlements?.ownedItemIds ?? [];
   const mine = packs.filter((pack) => owned.includes(pack.id));
@@ -90,8 +95,13 @@ export const ChatComposer = ({ group, replyingTo, editing, onDone }: ChatCompose
     if (event.key === 'Escape') onDone();
   };
 
-  const sent = () => {
+  const closeTools = () => {
+    setToolsOpen(false);
     setStickersOpen(false);
+  };
+
+  const sent = () => {
+    closeTools();
     setSlipOpen(false);
     onDone();
   };
@@ -119,30 +129,32 @@ export const ChatComposer = ({ group, replyingTo, editing, onDone }: ChatCompose
   };
 
   return (
-    <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-canvas/95 px-4 pt-3 pb-3 pr-24 backdrop-blur lg:bottom-0 lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pr-28">
+    <div className="sticky bottom-[calc(3.5rem+var(--bar-inset))] z-20 border-t border-line bg-canvas/95 px-4 pt-3 pb-3 backdrop-blur sm:px-6 lg:bottom-0 lg:pr-28 lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <div className="mx-auto max-w-[760px] lg:max-w-none">
-        <div className="mb-2 flex gap-1.5">
-          <button
-            type="button"
-            aria-expanded={stickersOpen}
-            aria-controls={panelId}
-            onClick={() => setStickersOpen((open) => !open)}
-            className={cn(chipClasses, stickersOpen && 'border-pick bg-pick text-pick-ink')}
-          >
-            <Sticker aria-hidden className="size-4" />
-            Stickers
-          </button>
-          <button type="button" onClick={() => setSlipOpen(true)} className={chipClasses}>
-            <Ticket aria-hidden className="size-4" />
-            Slip
-          </button>
-          {canGift ? (
-            <button type="button" onClick={() => setGiftOpen(true)} className={chipClasses}>
-              <GiftBoxIcon />
-              Gift
+        {toolsOpen ? (
+          <div id={toolsId} className="mb-2 flex gap-1.5 overflow-x-auto">
+            <button
+              type="button"
+              aria-expanded={stickersOpen}
+              aria-controls={panelId}
+              onClick={() => setStickersOpen((open) => !open)}
+              className={cn(chipClasses, stickersOpen && 'border-pick bg-pick text-pick-ink')}
+            >
+              <Sticker aria-hidden className="size-4" />
+              Stickers
             </button>
-          ) : null}
-        </div>
+            <button type="button" onClick={() => setSlipOpen(true)} className={chipClasses}>
+              <Ticket aria-hidden className="size-4" />
+              Slip
+            </button>
+            {canGift ? (
+              <button type="button" onClick={() => setGiftOpen(true)} className={chipClasses}>
+                <GiftBoxIcon />
+                Gift
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
         {stickersOpen ? (
           <div id={panelId} className="mb-2 max-h-[38dvh] overflow-y-auto rounded-xl bg-soft p-3">
@@ -154,7 +166,7 @@ export const ChatComposer = ({ group, replyingTo, editing, onDone }: ChatCompose
                     <button
                       key={sticker}
                       type="button"
-                      aria-label={`Send sticker: ${sticker}`}
+                      aria-label={`Send sticker: ${stickerWords(sticker, language)}`}
                       disabled={send.isPending}
                       onClick={() =>
                         send.mutate(
@@ -164,7 +176,7 @@ export const ChatComposer = ({ group, replyingTo, editing, onDone }: ChatCompose
                       }
                       className="grid place-items-center rounded-lg bg-surface p-1.5 active:scale-95"
                     >
-                      <StickerArt sticker={sticker} className="size-16" />
+                      <LocalStickerArt sticker={sticker} className="size-16" />
                     </button>
                   ))}
                 </div>
@@ -183,7 +195,7 @@ export const ChatComposer = ({ group, replyingTo, editing, onDone }: ChatCompose
                       onClick={() => setShownPack(pack)}
                       className="grid place-items-center gap-1 rounded-lg border border-line bg-surface p-2 text-center text-micro font-semibold"
                     >
-                      <StickerArt sticker={pack.stickers[0] ?? ''} className="size-12" />
+                      <LocalStickerArt sticker={pack.stickers[0] ?? ''} className="size-12" />
                       {pack.name.replace(' stickers', '')}
                     </button>
                   ))}
@@ -220,7 +232,7 @@ export const ChatComposer = ({ group, replyingTo, editing, onDone }: ChatCompose
                   : `Replying to ${replyingTo?.author === YOU ? 'yourself' : replyingTo?.author}`}
               </b>
               {replyingTo ? (
-                <span className="block truncate text-mute">{previewOf(replyingTo.body)}</span>
+                <span className="block truncate text-mute">{previewOf(replyingTo.body, language)}</span>
               ) : null}
             </p>
             <button
@@ -234,7 +246,20 @@ export const ChatComposer = ({ group, replyingTo, editing, onDone }: ChatCompose
           </div>
         ) : null}
 
-        <form onSubmit={submit} className="flex gap-2">
+        <form onSubmit={submit} className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label={canGift ? 'Stickers, slip and gifts' : 'Stickers and slip'}
+            aria-expanded={toolsOpen}
+            aria-controls={toolsId}
+            onClick={() => (toolsOpen ? closeTools() : setToolsOpen(true))}
+            className={cn(
+              'grid size-11 shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-3 focus-visible:outline-focus',
+              toolsOpen ? 'bg-pick text-pick-ink' : 'text-mute hover:bg-soft',
+            )}
+          >
+            <Smile aria-hidden="true" className="size-6" />
+          </button>
           <label htmlFor={inputId} className="sr-only">
             Message {group.name}
           </label>
@@ -248,6 +273,7 @@ export const ChatComposer = ({ group, replyingTo, editing, onDone }: ChatCompose
             placeholder={`Message ${group.name}`}
             autoComplete="off"
             enterKeyHint="send"
+            className="min-w-0 flex-1"
           />
           <Button
             type="submit"

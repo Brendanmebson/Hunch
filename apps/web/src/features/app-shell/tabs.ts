@@ -16,15 +16,15 @@ export type AppTab = {
 };
 
 /**
- * Home is the group you're in at a glance (its table, head-to-head, division, run and
- * chat); the full table and group management open from there. Leagues are the real
- * tables; Hunch Slips are your picks, match by match.
+ * Home is the group you're in at a glance (head-to-head, division, run and chat) and the
+ * real league tables. Table is that group's standings and head-to-head. Hunch Slips are
+ * your picks, match by match.
  */
 export const APP_TABS: readonly AppTab[] = [
   { href: '/today', label: 'Today', icon: CalendarDays, sections: ['/today', '/match', '/live'] },
-  { href: '/home', label: 'Home', icon: House, sections: ['/home', '/table', '/groups', '/group'] },
+  { href: '/home', label: 'Home', icon: House, sections: ['/home', '/groups', '/group', '/leagues'] },
   { href: '/chat', label: 'Chat', icon: MessageCircle, sections: ['/chat'] },
-  { href: '/leagues', label: 'Leagues', icon: ListOrdered, sections: ['/leagues'] },
+  { href: '/table', label: 'Table', icon: ListOrdered, sections: ['/table'] },
   { href: '/slips', label: 'Hunch Slips', icon: ClipboardList, sections: ['/slips'] },
 ];
 

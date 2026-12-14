@@ -1,7 +1,7 @@
 'use client';
 
 import { GAME_RULES } from '@hunch/scoring';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { CharacterLine } from './characters';
 import { Confetti, Ripple } from './effects';
@@ -12,12 +12,20 @@ import { Stadium } from './scene';
 import { buzz, sounds } from './sound';
 import { useFinishGame } from './use-finish-game';
 
-/** Court and ball sizes in pixels; speeds in pixels a second. */
-const HEIGHT = 420;
-const BALL = 72;
+/** Court and ball sizes in pixels, for a laptop and, a bit smaller, for a phone. */
+const FULL = { height: 420, ball: 72 } as const;
+const COMPACT = { height: 360, ball: 56 } as const;
+/** Speeds in pixels a second on the full court. The phone's are scaled, so the timing is the same. */
 const GRAVITY = 900;
 const KICK = 520;
 const DRIFT = 140;
+
+const PHONE = '(max-width: 639px)';
+const onPhoneChange = (notify: () => void) => {
+  const media = window.matchMedia(PHONE);
+  media.addEventListener('change', notify);
+  return () => media.removeEventListener('change', notify);
+};
 
 type Ball = { x: number; y: number; vx: number; vy: number; turn: number };
 type Phase = 'ready' | 'playing' | 'over';
@@ -29,6 +37,13 @@ const PRAISE = ['Nice!', 'Silky!', 'Baller!', 'Magician!', 'Unreal!'] as const;
 
 /** Tap the ball to keep it up. It drifts off each kick, so you have to follow it. */
 export const KeepyUpsGame = () => {
+  const isPhone = useSyncExternalStore(
+    onPhoneChange,
+    () => window.matchMedia(PHONE).matches,
+    () => false,
+  );
+  const { height, ball: size } = isPhone ? COMPACT : FULL;
+  const scale = height / FULL.height;
   const [phase, setPhase] = useState<Phase>('ready');
   const [count, setCount] = useState(0);
   const [miss, setMiss] = useState<Miss>('ground');
@@ -48,11 +63,12 @@ export const KeepyUpsGame = () => {
     let previous = performance.now();
     const step = (time: number) => {
       // Capped, so a tab left in the background doesn't drop the ball in one jump.
-      const seconds = Math.min((time - previous) / 1000, 0.032);
+      // A frame can be stamped before the loop started, so a step is never negative.
+      const seconds = Math.max(0, Math.min((time - previous) / 1000, 0.032));
       previous = time;
-      const width = (court.current?.clientWidth ?? BALL) - BALL;
+      const width = (court.current?.clientWidth ?? size) - size;
       const at = ball.current;
-      at.vy += GRAVITY * seconds;
+      at.vy += GRAVITY * scale * seconds;
       at.x += at.vx * seconds;
       at.y += at.vy * seconds;
       at.turn += at.vx * seconds * 1.5;
@@ -61,12 +77,12 @@ export const KeepyUpsGame = () => {
       if (element.current) element.current.style.transform = `translate(${at.x}px, ${Math.max(0, at.y)}px)`;
       if (panels.current) panels.current.style.transform = `rotate(${at.turn}deg)`;
       // The nearer the ground, the bigger and darker the shadow.
-      const near = Math.min(1, Math.max(0, at.y / (HEIGHT - BALL)));
+      const near = Math.min(1, Math.max(0, at.y / (height - size)));
       if (shadow.current) {
         shadow.current.style.transform = `translateX(${at.x}px) scale(${0.45 + near * 0.55})`;
         shadow.current.style.opacity = `${0.15 + near * 0.45}`;
       }
-      if (at.y <= 0 || at.y >= HEIGHT - BALL) {
+      if (at.y <= 0 || at.y >= height - size) {
         setMiss(at.y <= 0 ? 'top' : 'ground');
         sounds.groan();
         buzz(120);
@@ -78,10 +94,10 @@ export const KeepyUpsGame = () => {
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [phase, finish]);
+  }, [phase, finish, height, size, scale]);
 
   const start = () => {
-    ball.current = { x: ((court.current?.clientWidth ?? BALL) - BALL) / 2, y: 100, vx: 0, vy: 0, turn: 0 };
+    ball.current = { x: ((court.current?.clientWidth ?? size) - size) / 2, y: 90, vx: 0, vy: 0, turn: 0 };
     kicks.current = 0;
     setCount(0);
     setTouch(null);
@@ -93,11 +109,11 @@ export const KeepyUpsGame = () => {
 
   const kick = () => {
     if (phase !== 'playing') return;
-    ball.current.vy = -KICK;
-    ball.current.vx = (Math.random() * 2 - 1) * DRIFT;
+    ball.current.vy = -KICK * scale;
+    ball.current.vx = (Math.random() * 2 - 1) * DRIFT * scale;
     kicks.current += 1;
     setCount(kicks.current);
-    setTouch({ x: ball.current.x + BALL / 2, y: ball.current.y + BALL / 2 });
+    setTouch({ x: ball.current.x + size / 2, y: ball.current.y + size / 2 });
     sounds.tap(kicks.current);
     if (kicks.current % 5 === 0) sounds.cheer();
     buzz(15);
@@ -125,12 +141,12 @@ export const KeepyUpsGame = () => {
             : 'Soft touches. Let it drop first.'
         }
       />
-      <Stadium ref={court} horizon={72} className="lg:[zoom:1.2]" style={{ height: HEIGHT }}>
+      <Stadium ref={court} horizon={72} className="lg:[zoom:1.2]" style={{ height }}>
         <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-danger" />
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-chalk/60" />
         <p
           aria-live="polite"
-          className="absolute inset-x-0 top-5 text-center font-display text-[6rem] leading-none font-bold text-white tabular-nums opacity-80 [text-shadow:0_4px_0_rgb(0_0_0/0.35)]"
+          className="absolute inset-x-0 top-5 text-center font-display text-[4.5rem] leading-none sm:text-[6rem] font-bold text-white tabular-nums opacity-80 [text-shadow:0_4px_0_rgb(0_0_0/0.35)]"
         >
           {count}
         </p>
@@ -149,7 +165,7 @@ export const KeepyUpsGame = () => {
             ref={shadow}
             aria-hidden="true"
             className="absolute bottom-1.5 left-0 h-3 rounded-[50%] bg-black blur-[3px]"
-            style={{ width: BALL }}
+            style={{ width: size }}
           />
         ) : null}
         {phase === 'playing' ? (
@@ -161,8 +177,8 @@ export const KeepyUpsGame = () => {
             onPointerDown={kick}
             // Keyboard presses arrive as clicks with no pointer detail.
             onClick={(event) => event.detail === 0 && kick()}
-            className="absolute top-0 left-0 touch-none rounded-full select-none"
-            style={{ width: BALL, height: BALL }}
+            className="absolute top-0 left-0 touch-none rounded-full select-none after:absolute after:-inset-2 after:content-['']"
+            style={{ width: size, height: size }}
           >
             <Football className="pointer-events-none size-full" patternRef={panels} />
           </button>
@@ -170,7 +186,7 @@ export const KeepyUpsGame = () => {
           <div className="absolute inset-0 grid place-items-center">
             {phase === 'ready' ? (
               <div className="grid justify-items-center gap-4">
-                <Football className="size-20 drop-shadow-lg" />
+                <Football className="size-14 drop-shadow-lg sm:size-20" />
                 <Button size="lg" className="bg-referee text-referee-ink hover:bg-referee/90" onClick={start}>
                   Kick off
                 </Button>

@@ -1,10 +1,11 @@
 import type { GroupCallSummary } from '@hunch/markets';
 import type { Fixture } from '@hunch/types';
+import { Lock } from 'lucide-react';
 import Link from 'next/link';
 import { memo } from 'react';
 import { Crest } from '@/components/crest';
 import { CallChips } from '@/features/calls/call-chips';
-import { hasStarted, statusLabel } from '@/features/fixtures/fixture-status';
+import { statusLabel } from '@/features/fixtures/fixture-status';
 import { cn } from '@/lib/cn';
 import { plural, toPercent } from '@/lib/format';
 
@@ -13,6 +14,7 @@ type FixtureCardProps = {
   readonly call: GroupCallSummary | undefined;
   readonly canSeeCall: boolean;
   readonly myPickCount: number;
+  readonly isClosed: boolean;
   readonly callsLoading: boolean;
 };
 
@@ -39,27 +41,44 @@ const Scoreboard = ({ goals }: { readonly goals: number }) => (
 
 /** One match on Today: kick-off, teams, the group's top four calls and how many people agree. */
 export const FixtureCard = memo(
-  ({ fixture, call, canSeeCall, myPickCount, callsLoading }: FixtureCardProps) => {
+  ({ fixture, call, canSeeCall, myPickCount, isClosed, callsLoading }: FixtureCardProps) => {
     const href = `/match/${fixture.id}`;
     // Live and finished matches show their score on a scoreboard down the right; the top line stays the status.
     const scores = fixture.status.kind === 'scheduled' ? null : fixture.status.score;
     const showCalls = canSeeCall && call;
+    // Finished matches already read as over; this marks the ones that still look open.
+    const isViewOnly = isClosed && fixture.status.kind !== 'finished';
     const youLabel = myPickCount
       ? `You: ${plural(myPickCount, 'pick')}`
-      : hasStarted(fixture)
-        ? 'Closed'
-        : 'Not picked';
+      : isViewOnly
+        ? 'You didn’t pick'
+        : isClosed
+          ? 'Closed'
+          : 'Not picked';
 
     return (
-      <article className="relative flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 transition-colors focus-within:border-pick focus-within:ring-3 focus-within:ring-focus hover:border-pick">
+      <article
+        className={cn(
+          'relative flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 transition-colors focus-within:border-pick focus-within:ring-3 focus-within:ring-focus hover:border-pick',
+          isViewOnly && 'border-dashed bg-soft/50 hover:border-mute',
+        )}
+      >
         <div className="flex justify-between gap-2 text-caption text-mute">
-          <span
-            className={cn(
-              'font-bold whitespace-nowrap',
-              fixture.status.kind === 'live' ? 'text-danger' : 'text-ink',
-            )}
-          >
-            {statusLabel(fixture)}
+          <span className="flex items-center gap-2">
+            <span
+              className={cn(
+                'font-bold whitespace-nowrap',
+                fixture.status.kind === 'live' ? 'text-danger' : 'text-ink',
+              )}
+            >
+              {statusLabel(fixture)}
+            </span>
+            {isViewOnly ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2 py-0.5 text-micro font-semibold whitespace-nowrap text-surface">
+                <Lock aria-hidden="true" className="size-3" />
+                Picks closed
+              </span>
+            ) : null}
           </span>
           <span className="truncate">{fixture.league}</span>
         </div>
@@ -80,7 +99,9 @@ export const FixtureCard = memo(
               <TeamName team={fixture.away} />
               {scores ? <Scoreboard goals={scores[1]} /> : null}
             </span>
-            <span className="sr-only">, {statusLabel(fixture)}. Open match</span>
+            <span className="sr-only">
+              , {statusLabel(fixture)}. {isViewOnly ? 'Picks closed. View match' : 'Open match'}
+            </span>
           </Link>
         </h3>
 

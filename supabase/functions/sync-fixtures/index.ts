@@ -13,7 +13,10 @@ const TIME_ZONE = 'Africa/Lagos';
 Deno.serve(async (request) => {
   if (!isEnabled('FOOTBALL_API_ENABLED')) return json(503, { error: 'football_api_disabled' });
   const body: unknown = await request.json().catch(() => ({}));
-  const scope = typeof body === 'object' && body !== null && 'scope' in body && body.scope === 'live' ? 'live' : 'matchweek';
+  const scope =
+    typeof body === 'object' && body !== null && 'scope' in body && body.scope === 'live'
+      ? 'live'
+      : 'matchweek';
   const supabase = serviceClient();
 
   const feed = createFootballFeed({
@@ -23,7 +26,8 @@ Deno.serve(async (request) => {
   });
 
   const fixtures = await feed.listFixtures();
-  const relevant = scope === 'live' ? fixtures.filter((fixture) => fixture.status.kind !== 'scheduled') : fixtures;
+  const relevant =
+    scope === 'live' ? fixtures.filter((fixture) => fixture.status.kind !== 'scheduled') : fixtures;
   if (!relevant.length) return json(200, { synced: 0 });
 
   const teams = new Map<string, { id: string; name: string; colour: string; crest_url: string | null }>();
@@ -66,7 +70,9 @@ Deno.serve(async (request) => {
   for (const fixture of relevant.filter((candidate) => candidate.status.kind === 'finished')) {
     const outcome = await feed.getOutcome(fixture.id);
     if (!outcome) continue;
-    await supabase.from('match_stats').upsert({ fixture_id: fixture.id, outcome, updated_at: new Date().toISOString() });
+    await supabase
+      .from('match_stats')
+      .upsert({ fixture_id: fixture.id, outcome, updated_at: new Date().toISOString() });
     results += 1;
   }
   // Squads and standings are saved by the recording client as they're downloaded.

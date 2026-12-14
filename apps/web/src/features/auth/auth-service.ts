@@ -39,6 +39,9 @@ export type AuthService = {
   /** Saves the signed-in player's username. Throws username_taken or invalid_username. */
   readonly setUsername: (username: string) => Promise<HunchSession>;
   readonly signOut: () => Promise<void>;
+  /** Whether this account has finished or skipped the first-visit tour, on any device. */
+  readonly hasSeenTour: () => Promise<boolean>;
+  readonly markTourSeen: () => Promise<void>;
 };
 
 /** Cookie the proxy checks in demo mode. It only says "signed in to the demo", never who. */

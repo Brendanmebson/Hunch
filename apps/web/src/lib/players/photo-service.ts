@@ -16,7 +16,13 @@ export type PhotoStore = {
   readonly write: (record: PhotoRecord) => Promise<void>;
 };
 
-export type Contender = { readonly name: string; readonly club: string; readonly squadName?: string };
+export type Contender = {
+  readonly name: string;
+  readonly club: string;
+  readonly squadName?: string;
+  /** Not one of the app's own award names, so only worth keeping if the club's squad has them. */
+  readonly unlisted?: boolean;
+};
 
 export type Photo = { readonly bytes: Buffer; readonly contentType: string };
 
@@ -52,6 +58,8 @@ export const createPhotoService = ({
   const fetchAndSave = async (key: string, contender: Contender): Promise<Photo | null> => {
     const { name, club, squadName } = contender;
     const player = matchPlayer(squadName ?? name, await squadOf(club));
+    // Saving every made-up name anyone asks for would fill the table with rubbish.
+    if (!player && contender.unlisted) return null;
     const photo = player ? await download(player.id) : null;
     await store.write({
       key,

@@ -18,7 +18,10 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
 Deno.serve(async (request) => {
   if (!isEnabled('FOOTBALL_API_ENABLED')) return json(503, { error: 'football_api_disabled' });
   const body: unknown = await request.json().catch(() => ({}));
-  const kind = typeof body === 'object' && body !== null && 'kind' in body && body.kind === 'standings' ? 'standings' : 'teams';
+  const kind =
+    typeof body === 'object' && body !== null && 'kind' in body && body.kind === 'standings'
+      ? 'standings'
+      : 'teams';
   const client = recordingFootballClient(serviceClient());
   const season = currentSeason(new Date());
 

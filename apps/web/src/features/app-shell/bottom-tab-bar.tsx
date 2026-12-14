@@ -11,7 +11,7 @@ export const BottomTabBar = () => {
   return (
     <nav
       aria-label="Sections"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pr-[max(env(safe-area-inset-right),0.75rem)] pb-(--bar-inset) pl-[max(env(safe-area-inset-left),0.75rem)] backdrop-blur-md lg:hidden"
     >
       <ul className="grid grid-cols-5">
         {APP_TABS.map((tab) => {
@@ -21,6 +21,7 @@ export const BottomTabBar = () => {
             <li key={tab.href}>
               <Link
                 href={tab.href}
+                data-tour={`tab-${tab.href.slice(1)}`}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-micro font-semibold transition-colors',
@@ -42,4 +43,4 @@ export const BottomTabBar = () => {
 };
 
 /** Space at the bottom of the page so content clears the tab bar. */
-export const BOTTOM_TAB_BAR_CLEARANCE = 'pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0';
+export const BOTTOM_TAB_BAR_CLEARANCE = 'pb-[calc(3.5rem+var(--bar-inset))] lg:pb-0';

@@ -22,8 +22,14 @@ Deno.serve(async () => {
   for (const row of finished ?? []) {
     const fixture = await loadMarketFixture(supabase, row.fixture_id);
     if (!fixture) continue;
-    const { data: picks } = await supabase.from('picks').select('user_id, market_key, option_key').eq('fixture_id', row.fixture_id);
-    const { data: done } = await supabase.from('settlements').select('user_id').eq('fixture_id', row.fixture_id);
+    const { data: picks } = await supabase
+      .from('picks')
+      .select('user_id, market_key, option_key')
+      .eq('fixture_id', row.fixture_id);
+    const { data: done } = await supabase
+      .from('settlements')
+      .select('user_id')
+      .eq('fixture_id', row.fixture_id);
     const alreadySettled = new Set((done ?? []).map((entry) => entry.user_id));
 
     // Backers per option and pickers per market, across every player on this match.
@@ -60,8 +66,11 @@ Deno.serve(async () => {
       }),
     );
     if (rows.length) {
-      const { error: writeError } = await supabase.from('settlements').upsert(rows, { ignoreDuplicates: true });
-      if (writeError) return json(500, { error: 'settle_failed', fixture: row.fixture_id, detail: writeError.message });
+      const { error: writeError } = await supabase
+        .from('settlements')
+        .upsert(rows, { ignoreDuplicates: true });
+      if (writeError)
+        return json(500, { error: 'settle_failed', fixture: row.fixture_id, detail: writeError.message });
       settled += rows.length;
     }
   }

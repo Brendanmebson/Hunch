@@ -17,6 +17,7 @@ import { whatsAppShareUrl } from '@/features/groups/invite';
 import { resultCard, resultLink, resultMessage } from '@/features/share/share-links';
 import { cn } from '@/lib/cn';
 import { useOutcomeQuery, useTrackEvent } from '@/lib/data/queries';
+import { useSquadFixtures } from '@/lib/data/use-squad-fixtures';
 import { formatKickoff, formatMatchdays, plural } from '@/lib/format';
 
 export type SlipState = 'open' | 'locked' | 'finished';
@@ -67,7 +68,8 @@ type SlipTicketProps = {
 };
 
 /** One match's Hunch Slip as a ticket: the calls, and how they've gone once it's full time. */
-export const SlipTicket = ({ fixture, picks, state }: SlipTicketProps) => {
+export const SlipTicket = ({ fixture: listed, picks, state }: SlipTicketProps) => {
+  const [fixture = listed] = useSquadFixtures([listed], { [listed.id]: picks });
   const { data: outcome } = useOutcomeQuery(fixture.id, state === 'finished');
   const track = useTrackEvent();
   const markets = marketMapFor(fixture);

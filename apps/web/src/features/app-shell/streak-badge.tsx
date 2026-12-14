@@ -24,6 +24,7 @@ export const StreakBadge = () => {
   return (
     <Link
       href="/shop#check-in"
+      data-tour="top-streak"
       aria-label={
         rewards
           ? `${rewards.streakDays}-day streak. ${isLit ? 'Done for today.' : 'Make a prediction or play a game to light it.'}`
@@ -31,7 +32,9 @@ export const StreakBadge = () => {
       }
       className={cn(
         'inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-full border py-1 pr-2.5 pl-2 sm:gap-1 sm:pr-3 sm:pl-2.5 text-small font-bold tabular-nums transition-colors',
-        isLit ? 'border-referee-deep bg-referee/25 text-ink' : 'border-line bg-surface text-mute hover:bg-soft',
+        isLit
+          ? 'border-referee-deep bg-referee/25 text-ink'
+          : 'border-line bg-surface text-mute hover:bg-soft',
       )}
     >
       <Flame aria-hidden="true" className={cn('size-5', isLit && 'fill-referee text-[#e8590c]')} />

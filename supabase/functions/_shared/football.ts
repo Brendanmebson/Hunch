@@ -17,9 +17,15 @@ import { requireEnv } from './http.ts';
 const providerClient = () => {
   const footballDataKey = Deno.env.get('FOOTBALL_DATA_API_KEY')?.trim();
   if (footballDataKey) {
-    return { provider: 'football-data' as const, client: createFootballDataClient({ apiKey: footballDataKey }) };
+    return {
+      provider: 'football-data' as const,
+      client: createFootballDataClient({ apiKey: footballDataKey }),
+    };
   }
-  return { provider: 'api-football' as const, client: createApiFootballClient({ apiKey: requireEnv('FOOTBALL_API_KEY') }) };
+  return {
+    provider: 'api-football' as const,
+    client: createApiFootballClient({ apiKey: requireEnv('FOOTBALL_API_KEY') }),
+  };
 };
 
 /**
@@ -45,17 +51,27 @@ export const recordingFootballClient = (supabase: SupabaseClient) => {
  * stretches. Each provider's answers are kept under their own keys.
  */
 export const footballCache = (supabase: SupabaseClient) =>
-  createTtlCache(Date.now, prefixedStore({
-    read: async (key: string) => {
-      const { data } = await supabase.from('football_cache').select('value, expires_at').eq('key', key).maybeSingle();
-      return data ? { value: data.value, expiresAt: Date.parse(data.expires_at) } : null;
-    },
-    write: async (key: string, entry: { value: unknown; expiresAt: number }) => {
-      await supabase.from('football_cache').upsert({
-        key,
-        value: entry.value,
-        expires_at: new Date(entry.expiresAt).toISOString(),
-        updated_at: new Date().toISOString(),
-      });
-    },
-  }, cacheKeyPrefix(providerClient().provider)));
+  createTtlCache(
+    Date.now,
+    prefixedStore(
+      {
+        read: async (key: string) => {
+          const { data } = await supabase
+            .from('football_cache')
+            .select('value, expires_at')
+            .eq('key', key)
+            .maybeSingle();
+          return data ? { value: data.value, expiresAt: Date.parse(data.expires_at) } : null;
+        },
+        write: async (key: string, entry: { value: unknown; expiresAt: number }) => {
+          await supabase.from('football_cache').upsert({
+            key,
+            value: entry.value,
+            expires_at: new Date(entry.expiresAt).toISOString(),
+            updated_at: new Date().toISOString(),
+          });
+        },
+      },
+      cacheKeyPrefix(providerClient().provider),
+    ),
+  );

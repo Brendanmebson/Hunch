@@ -6,16 +6,28 @@ import { coinPackById } from '../_shared/hunch.bundle.js';
 import { serviceClient } from '../_shared/clients.ts';
 import { isEnabled, json, requireEnv } from '../_shared/http.ts';
 
-const toHex = (buffer: ArrayBuffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+const toHex = (buffer: ArrayBuffer) =>
+  [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 
-const signatureMatches = async (rawBody: string, signature: string | null, secret: string): Promise<boolean> => {
+const signatureMatches = async (
+  rawBody: string,
+  signature: string | null,
+  secret: string,
+): Promise<boolean> => {
   if (!signature) return false;
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign']);
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-512' },
+    false,
+    ['sign'],
+  );
   const expected = toHex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(rawBody)));
   // Constant-time comparison.
   if (expected.length !== signature.length) return false;
   let difference = 0;
-  for (let index = 0; index < expected.length; index++) difference |= expected.charCodeAt(index) ^ signature.charCodeAt(index);
+  for (let index = 0; index < expected.length; index++)
+    difference |= expected.charCodeAt(index) ^ signature.charCodeAt(index);
   return difference === 0;
 };
 
@@ -37,7 +49,13 @@ type PaystackEvent = {
 Deno.serve(async (request) => {
   if (!isEnabled('PAYMENTS_ENABLED')) return json(503, { error: 'payments_disabled' });
   const rawBody = await request.text();
-  if (!(await signatureMatches(rawBody, request.headers.get('x-paystack-signature'), requireEnv('PAYSTACK_SECRET_KEY')))) {
+  if (
+    !(await signatureMatches(
+      rawBody,
+      request.headers.get('x-paystack-signature'),
+      requireEnv('PAYSTACK_SECRET_KEY'),
+    ))
+  ) {
     return json(401, { error: 'bad_signature' });
   }
   const event = JSON.parse(rawBody) as PaystackEvent;
@@ -58,7 +76,8 @@ Deno.serve(async (request) => {
     if (meta.kind === 'coin_pack') {
       const pack = meta.packId ? coinPackById(meta.packId) : undefined;
       // Only credit what was actually paid for: the amount must match the catalogue price.
-      if (!pack || event.data.amount !== pack.priceNaira * 100) return json(200, { status: 'amount_mismatch' });
+      if (!pack || event.data.amount !== pack.priceNaira * 100)
+        return json(200, { status: 'amount_mismatch' });
       await supabase.from('coin_ledger').insert({
         user_id: meta.userId,
         delta: pack.coins,
@@ -69,7 +88,10 @@ Deno.serve(async (request) => {
       if (pack.itemId) {
         await supabase
           .from('owned_items')
-          .upsert({ user_id: meta.userId, item_id: pack.itemId }, { onConflict: 'user_id,item_id', ignoreDuplicates: true });
+          .upsert(
+            { user_id: meta.userId, item_id: pack.itemId },
+            { onConflict: 'user_id,item_id', ignoreDuplicates: true },
+          );
       }
     } else if (meta.kind === 'pro' || meta.kind === 'group_pro') {
       await supabase.rpc('grant_pro_coins', { p_user_id: meta.userId });
@@ -96,7 +118,10 @@ Deno.serve(async (request) => {
     return json(200, { status: 'ok' });
   }
 
-  if (['subscription.not_renew', 'subscription.disable'].includes(event.event) && event.data.subscription_code) {
+  if (
+    ['subscription.not_renew', 'subscription.disable'].includes(event.event) &&
+    event.data.subscription_code
+  ) {
     await supabase
       .from('subscriptions')
       .update({ status: event.event === 'subscription.disable' ? 'cancelled' : 'non_renewing' })

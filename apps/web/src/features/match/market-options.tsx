@@ -40,7 +40,7 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
         .map((option) => option.key),
     );
   }, [isLocked, fixture, market, draft, saved]);
-  const renderOption = (option: MarketOption, className?: string) => (
+  const renderOption = (option: MarketOption, className?: string, isPlayer = false) => (
     <OptionButton
       key={option.key}
       option={option}
@@ -52,6 +52,7 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
       isFull={isFull}
       verdict={outcome && picked === option.key ? market.settle(outcome, option.key) : null}
       onPick={onPick}
+      isPlayer={isPlayer}
       {...(className === undefined ? {} : { className })}
     />
   );
@@ -87,10 +88,10 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
               ['A', fixture.away.name],
             ] as const
           ).map(([prefix, team]) => (
-            <div key={prefix}>
+            <div key={prefix} className="min-w-0">
               <p className="mb-1.5 text-caption font-bold break-words">{team}</p>
               <div className="flex flex-col gap-1.5">
-                {side(prefix).map((option) => renderOption(option))}
+                {side(prefix).map((option) => renderOption(option, undefined, true))}
               </div>
             </div>
           ))}

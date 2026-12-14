@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  MAX_PICKS_PER_MATCH,
-  MISS_POINTS,
-  pickCount,
-  picksContradict,
-  settlePicks,
-} from '@hunch/markets';
+import { MAX_PICKS_PER_MATCH, MISS_POINTS, pickCount, picksContradict, settlePicks } from '@hunch/markets';
 import type { Fixture, Outcome, PickSet } from '@hunch/types';
 import { useSlipStore } from '@/features/slip/slip-store';
 import { cn } from '@/lib/cn';

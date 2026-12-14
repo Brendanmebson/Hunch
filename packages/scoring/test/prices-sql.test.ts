@@ -9,6 +9,8 @@ const migration = (name: string) =>
 const sql = migration('20261214000000_games_and_prices');
 /** Sticker packs added later carry their price in their own row. */
 const chatSql = migration('20261217000000_chat_and_stickers');
+/** As do later looks and wardrobe pieces. */
+const looksSql = migration('20261224000000_more_looks');
 
 describe('games and prices migration', () => {
   it('charges what the catalogue shows', () => {
@@ -19,6 +21,7 @@ describe('games and prices migration', () => {
     ];
     const isCharged = ({ id, price }: { readonly id: string; readonly price: number }) =>
       sql.includes(`('${id}', ${price})`) ||
+      new RegExp(`\\('${id}', '(wear|look)', '([^']|'')*', ${price},`).test(looksSql) ||
       new RegExp(`\\('${id}', 'chat', '[^']*', ${price},`).test(chatSql);
     expect(priced.filter((item) => !isCharged(item)).map((item) => item.id)).toEqual([]);
   });

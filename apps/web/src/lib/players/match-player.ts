@@ -1,5 +1,10 @@
 /** A player in an API-Football squad list. */
-export type SquadPlayer = { readonly id: number; readonly name: string };
+export type SquadPlayer = {
+  readonly id: number;
+  readonly name: string;
+  /** Shirt number, when the squad list gives one. */
+  readonly number?: number | null;
+};
 
 /** Lower case, no accents or punctuation, as words. */
 const words = (name: string): readonly string[] =>

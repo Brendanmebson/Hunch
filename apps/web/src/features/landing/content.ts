@@ -1,4 +1,5 @@
 import { COIN_REWARDS, FIRST_PICK_COINS, GAME_REWARD_COINS, INVITE_WELCOME_COINS } from '@hunch/scoring';
+import { winPoints } from '@hunch/markets';
 import type { CountryCode } from '@/lib/countries';
 import type { LeagueName } from '@/lib/football-logos';
 
@@ -88,8 +89,8 @@ export const STEPS_SECTION = {
     },
     {
       title: 'Points at full time',
-      body: 'Every right pick scores. The table updates at the final whistle, and the chat takes it from there.',
-      detail: '+3 pts',
+      body: 'Right picks score, and bolder ones score more. The table updates at the final whistle, and the chat takes it from there.',
+      detail: `+${winPoints(0.5)} pts`,
     },
   ],
 } as const;
@@ -295,14 +296,30 @@ export const VIEWER_AVATAR: Avatar = picture('adventurer-mango');
 
 /** The people in the small sample tables: the same faces wherever they appear. */
 export const SAMPLE_PEOPLE = {
-  You: VIEWER_AVATAR,
-  Ama: picture('big-ears-comet'),
-  Tobi: picture('bottts-turbo'),
+  you: VIEWER_AVATAR,
+  first: picture('big-ears-comet'),
+  second: picture('bottts-turbo'),
+  third: picture('croodles-pickle'),
 } as const satisfies Readonly<Record<string, Avatar>>;
 
-/** Nigeria keeps the prototype's Pidgin banter; everywhere else gets plain English. */
-const BANTER = {
-  pidgin: {
+export type SamplePerson = keyof typeof SAMPLE_PEOPLE;
+
+/** Who each sample player is in a country: the same three names its group chat starts with. */
+export const sampleNameFor = (who: SamplePerson, code: CountryCode): string => {
+  const [first, second, third] = GROUP_NAMES[code];
+  return { you: 'You', first, second, third }[who];
+};
+
+type Banter = {
+  /** Set where the chat is not in English, so screen readers pronounce it properly. */
+  readonly lang?: string;
+  readonly lines: readonly [string, string, string, string];
+  readonly sticker: string;
+};
+
+/** Each country's sample chat in its own voice: an opener, a dare, the viewer's call and the leader's reply. */
+const BANTER: Readonly<Record<CountryCode, Banter>> = {
+  NG: {
     lines: [
       'Over 2.5 for Liverpool v Man City na free money',
       'Who still dey back Man City? Make I see una hands',
@@ -311,7 +328,92 @@ const BANTER = {
     ],
     sticker: 'Na so!',
   },
-  english: {
+  GH: {
+    lines: [
+      'Chale, over 2.5 in Liverpool v Man City be sure thing',
+      'Who still dey for Man City? Show yourself',
+      '2–1. Screenshot am make you keep',
+      'Full time we go talk',
+    ],
+    sticker: 'Ei!',
+  },
+  KE: {
+    lines: [
+      'Over 2.5 in Liverpool v Man City, hiyo ni rahisi',
+      'Nani bado anaamini Man City? Mikono juu',
+      'Correct score 2–1. Screenshot hii',
+      'Tuonane full time, wasee',
+    ],
+    sticker: 'Sawa sawa!',
+  },
+  ZA: {
+    lines: [
+      'Eish, over 2.5 in Liverpool v Man City is a sure thing',
+      'Who’s still backing Man City? Don’t be shy, bru',
+      '2–1. Screenshot it, neh',
+      'Sharp sharp, see you at full time',
+    ],
+    sticker: 'Yoh!',
+  },
+  GB: {
+    lines: [
+      'Over 2.5 in Liverpool v Man City. Nailed on',
+      'Who’s still backing Man City? Be honest',
+      '2–1, mate. Screenshot that',
+      'Talk to me at full time',
+    ],
+    sticker: 'Get in!',
+  },
+  US: {
+    lines: [
+      'Over 2.5 in Liverpool v Man City. Total lock',
+      'Who’s still riding with Man City? Hands up',
+      'Calling it now, 2–1. Screenshot this',
+      'See y’all at the final whistle',
+    ],
+    sticker: 'Let’s go!',
+  },
+  DE: {
+    lang: 'de',
+    lines: [
+      'Über 2,5 bei Liverpool gegen Man City ist geschenkt',
+      'Wer glaubt noch an Man City? Hände hoch',
+      '2:1. Macht einen Screenshot',
+      'Wir sprechen uns nach Abpfiff',
+    ],
+    sticker: 'Sag ich doch!',
+  },
+  ES: {
+    lang: 'es',
+    lines: [
+      'Más de 2,5 en el Liverpool-City, regalado',
+      '¿Quién sigue con el City? Que levante la mano',
+      '2-1. Haced captura',
+      'Hablamos al final del partido',
+    ],
+    sticker: '¡Toma ya!',
+  },
+  FR: {
+    lang: 'fr',
+    lines: [
+      'Plus de 2,5 sur Liverpool-City, c’est cadeau',
+      'Qui croit encore en City ? Levez la main',
+      '2-1. Faites une capture',
+      'On en reparle au coup de sifflet final',
+    ],
+    sticker: 'Trop fort !',
+  },
+  IT: {
+    lang: 'it',
+    lines: [
+      'Over 2,5 in Liverpool-City, è regalato',
+      'Chi crede ancora nel City? Alzate la mano',
+      'Finisce 2-1. Fate lo screenshot',
+      'Ne riparliamo al fischio finale',
+    ],
+    sticker: 'Te l’ho detto!',
+  },
+  INTL: {
     lines: [
       'Over 2.5 in Liverpool v Man City. Easiest call all weekend',
       'Who’s still backing Man City? Hands up',
@@ -320,9 +422,8 @@ const BANTER = {
     ],
     sticker: 'Called it!',
   },
-} as const;
+};
 
-/** The sample group's table and chat for a country: the viewer sits second, the leader gets the last word. */
 type GroupRow = {
   readonly name: string;
   readonly right: number;
@@ -342,9 +443,10 @@ export const sampleGroupFor = (
   readonly table: readonly GroupRow[];
   readonly chat: readonly ChatMessage[];
   readonly sticker: string;
+  readonly lang: string | undefined;
 } => {
   const [leader, second, third, fourth, fifth, sixth] = GROUP_NAMES[code];
-  const banter = code === 'NG' ? BANTER.pidgin : BANTER.english;
+  const banter = BANTER[code];
   const [opener, challenge, viewerCall, reply] = banter.lines;
   const [favouriteClub, rivalClub] = CREST_PICTURES[code];
   const leaderAvatar = picture('pixel-art-ninja');
@@ -363,6 +465,7 @@ export const sampleGroupFor = (
       { from: leader, time: '09:33', text: reply, avatar: leaderAvatar },
     ],
     sticker: banter.sticker,
+    lang: banter.lang,
   };
 };
 
@@ -581,10 +684,10 @@ export const STICKERS_SECTION = {
   title: 'Banter with stickers and gifts',
   body: 'Send a sticker when a pick goes wrong, or a gift when someone’s been right all week. Chat lives in private groups.',
   messages: [
-    { name: 'Tobi', sticker: 'GOAL!' },
-    { name: 'Ama', sticker: 'Who send you?' },
-    { name: 'Brian', sticker: 'Park the bus' },
-    { name: 'Ama', sticker: 'Cooked' },
+    { who: 'second', sticker: 'GOAL!' },
+    { who: 'first', sticker: 'Who send you?' },
+    { who: 'third', sticker: 'Park the bus' },
+    { who: 'first', sticker: 'Cooked' },
   ],
 } as const;
 
@@ -619,9 +722,9 @@ export const PERKS_SECTION = {
     title: 'Season league',
     body: 'A second table that runs all season, not just the week.',
     rows: [
-      { name: 'You', points: 412 },
-      { name: 'Ama', points: 398 },
-      { name: 'Tobi', points: 371 },
+      { who: 'you', points: 412 },
+      { who: 'first', points: 398 },
+      { who: 'second', points: 371 },
     ],
   },
 } as const;
@@ -639,9 +742,9 @@ export const SHARE_SECTION = {
     title: 'The week, wrapped up',
     body: 'Your group’s best callers over the last seven days.',
     rows: [
-      { name: 'Ama', right: 14, points: 22 },
-      { name: 'You', right: 12, points: 19 },
-      { name: 'Tobi', right: 9, points: 13 },
+      { who: 'first', right: 14, points: 22 },
+      { who: 'you', right: 12, points: 19 },
+      { who: 'second', right: 9, points: 13 },
     ],
   },
 } as const;
