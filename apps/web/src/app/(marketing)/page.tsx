@@ -5,7 +5,9 @@ import {
   Divisions,
   Faq,
   Fixtures,
+  Games,
   GroupBanter,
+  GroupPerks,
   Hero,
   HowItWorks,
   LeagueStrip,
@@ -13,7 +15,9 @@ import {
   Markets,
   Pricing,
   Season,
+  ShareInvite,
   Stickers,
+  YourPlayer,
 } from '@/features/landing';
 
 const LandingPage = () => (
@@ -25,10 +29,14 @@ const LandingPage = () => (
     <HowItWorks />
     <Fixtures />
     <Markets />
+    <Games />
     <Leagues />
     <Divisions />
     <GroupBanter />
+    <GroupPerks />
     <Stickers />
+    <ShareInvite />
+    <YourPlayer />
     <Season />
     <Pricing />
     <Faq />

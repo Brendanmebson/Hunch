@@ -4,13 +4,14 @@ import { motion } from 'motion/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CharacterLine } from './characters';
-import { Attempts, Flash, PowerMeter } from './effects';
-import { Player } from './figures';
+import { Flash, PowerMeter, Ripple, Scoreboard } from './effects';
+import { Player, Runner } from './figures';
 import { Football } from './football-art';
 import { GameOver } from './game-over';
 import { GameShell } from './game-shell';
 import { Keeper } from './keeper-art';
 import { Goal, Stadium } from './scene';
+import { buzz, sounds } from './sound';
 import { useFinishGame } from './use-finish-game';
 import { useSweep } from './use-sweep';
 
@@ -56,35 +57,46 @@ export const FreeKickGame = () => {
   const goals = results.filter((result) => result === 'goal').length;
   const last = step === 'struck' || isOver ? results.at(-1) : undefined;
 
+  /** What each result sounds like, lined up with the ball arriving. */
+  const play = (result: Result) => {
+    sounds.kick();
+    if (result === 'goal') sounds.cheer(0.5);
+    else {
+      if (result === 'saved' || result === 'wall') sounds.block(result === 'wall' ? 0.25 : 0.45);
+      sounds.groan(0.55);
+    }
+    buzz(result === 'goal' ? [30, 60, 90] : 40);
+  };
+
   const act = () => {
     if (step === 'aim') {
+      sounds.tap();
       setAim(aimSweep);
       setStep('power');
     } else if (step === 'power') {
       const dive = 28 + Math.random() * 44;
       const next = [...results, judge(aim, powerSweep, dive)];
+      play(next[next.length - 1] as Result);
       setPower(powerSweep);
       setKeeper(dive);
       setResults(next);
       setStep('struck');
       if (next.length === KICKS) finish(next.filter((result) => result === 'goal').length);
-    } else setStep('aim');
+    } else {
+      sounds.whistle();
+      setStep('aim');
+    }
   };
 
   const struck = last !== undefined;
+  const endLeft = last === 'wall' ? 50 : aim;
+  const endTop = last === 'wall' ? 62 : last === 'over' ? 2 : last === 'saved' ? 40 : power > 70 ? 22 : 34;
+  /** Out wide on the way, then back in. A blocked shot goes straight into the wall. */
+  const bend = last === 'wall' ? 0 : aim < 50 ? -9 : 9;
   const ballTarget = {
-    left: `${last === 'wall' ? 50 : aim}%`,
-    top:
-      last === 'wall'
-        ? '62%'
-        : last === 'over'
-          ? '2%'
-          : last === 'saved'
-            ? '40%'
-            : power > 70
-              ? '22%'
-              : '34%',
-    scale: 0.7,
+    left: ['50%', `${(50 + endLeft) / 2 + bend}%`, `${endLeft}%`],
+    top: ['84%', `${(84 + endTop) / 2 - 8}%`, `${endTop}%`],
+    scale: [1, 0.85, 0.7],
   };
 
   return (
@@ -115,12 +127,12 @@ export const FreeKickGame = () => {
         <motion.div
           key={`wall-${results.length}-${struck}`}
           aria-hidden="true"
-          className="absolute top-[47%] left-1/2 flex -translate-x-1/2"
+          className="absolute top-[46%] left-1/2 flex -translate-x-1/2"
           animate={struck ? { y: [0, -18, 0] } : { y: 0 }}
           transition={{ duration: 0.55 }}
         >
           {(['bobo', 'kaka', 'musa'] as const).map((who) => (
-            <Player key={who} who={who} className="w-11" />
+            <Player key={who} who={who} className="-mx-2 w-16" />
           ))}
         </motion.div>
         {struck || isOver ? null : (
@@ -147,6 +159,16 @@ export const FreeKickGame = () => {
           </>
         )}
         <motion.div
+          key={`taker-${results.length}-${struck}`}
+          className="absolute bottom-0 left-1/2 z-10 -ml-20"
+          initial={{ x: -24, y: 6 }}
+          animate={struck ? { x: 24, y: -8 } : { x: 0, y: 0 }}
+          transition={{ duration: 0.22, ease: 'easeOut' }}
+        >
+          <Runner isRunning={false} />
+        </motion.div>
+        {struck ? <Ripple key={`strike-${results.length}`} x="50%" y="86%" /> : null}
+        <motion.div
           key={results.length + (struck ? 'shot' : 'set')}
           className="absolute z-20 -ml-5 size-10"
           initial={{ left: '50%', top: '84%', scale: 1 }}
@@ -156,18 +178,22 @@ export const FreeKickGame = () => {
           <Football className="size-full drop-shadow-lg" spin={struck ? 540 : 0} spinSeconds={0.55} />
         </motion.div>
         {last ? (
-          <Flash key={results.length} text={WORDS[last][0]} isGood={last === 'goal'} delay={0.45} />
+          <Flash
+            key={`flash-${results.length}`}
+            text={WORDS[last][0]}
+            isGood={last === 'goal'}
+            delay={0.45}
+          />
         ) : null}
       </Stadium>
 
       <PowerMeter value={step === 'power' ? powerSweep : step === 'struck' ? power : 0} />
-      <p role="status" className="mt-2 flex justify-between font-semibold">
-        <span>{last ? WORDS[last][0] : ''}</span>
-        <span className="tabular-nums">
-          {goals} goals · kick {Math.min(results.length + (step === 'struck' ? 0 : 1), KICKS)} of {KICKS}
-        </span>
-      </p>
-      <Attempts results={results.map((result) => result === 'goal')} total={KICKS} />
+      <Scoreboard
+        message={last ? WORDS[last][0] : step === 'aim' ? 'Aim' : 'Power'}
+        detail={`${goals} goals · kick ${Math.min(results.length + (step === 'struck' ? 0 : 1), KICKS)} of ${KICKS}`}
+        results={results.map((result) => result === 'goal')}
+        total={KICKS}
+      />
       {isOver ? (
         <GameOver
           headline={`I scored ${goals} of ${KICKS} free kicks`}

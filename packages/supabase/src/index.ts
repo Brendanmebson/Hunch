@@ -15,6 +15,7 @@ export {
   MAX_INVITE_CODE_LENGTH,
   MAX_SLIP_LINE_LENGTH,
   MAX_SLIP_LINES,
+  CHAT_REACTIONS,
   MAX_MESSAGE_LENGTH,
   NotOwnedError,
   ShopRuleError,
@@ -48,12 +49,24 @@ export { createMemoryStorage, type KeyValueStorage } from './storage';
 export { createSeedDataSource, type SeedDataSourceOptions } from './seed/seed-data-source';
 export { SEED_STATE_KEY, type SeedPlayerState } from './seed/state';
 export {
+  currentSeasonPicks,
   EMPTY_SEASON_PICKS,
+  SEASON_AWARDS,
+  SEASON_CLOSES_AT,
   SEED_SEASON_LEAGUES,
   seasonPicksProblem,
   TOP_FOUR_SIZE,
+  type SeasonAward,
   type SeasonPicksProblem,
 } from './seed/season';
+export { BALLON_DOR_CONTENDERS, SEASON_CONTENDERS } from './seed/season-players';
+export {
+  PAST_BALLON_DOR,
+  PAST_HONOURS,
+  PAST_SEASON,
+  type LeagueHonours,
+  type PastWinner,
+} from './seed/season-honours';
 export { makeInviteCode } from './seed/chat';
 export { lagosDate, SEED_OUTCOMES, SEED_TIME_ZONE, seedFixtures } from './seed/fixtures';
 export { GLOBAL_GROUP_ID, SEED_GROUPS, SEED_JOINABLE_GROUPS } from './seed/groups';

@@ -74,6 +74,8 @@ export const isMessageBody = (value: unknown): value is ChatMessageBody => {
       return typeof value.gift === 'string' && typeof value.recipient === 'string';
     case 'slip':
       return Array.isArray(value.lines) && value.lines.every((line) => typeof line === 'string');
+    case 'deleted':
+      return true;
     default:
       return false;
   }

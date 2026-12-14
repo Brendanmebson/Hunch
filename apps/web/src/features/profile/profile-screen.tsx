@@ -24,14 +24,11 @@ import { BadgeList } from '@/features/shop/shop-parts';
 import { coinCount, shopErrorMessage } from '@/features/shop/shop-copy';
 import { cn } from '@/lib/cn';
 import { AccuracyBreakdown } from './accuracy-breakdown';
-import { WhatsAppField } from './whatsapp-field';
 import {
   queryKeys,
   useBuyWearMutation,
   useCoinBalanceQuery,
   useEntitlementsQuery,
-  useRemindersQuery,
-  useSetRemindersMutation,
   useMyPicksQuery,
   useProfileQuery,
   useProgressQuery,
@@ -63,7 +60,7 @@ export const ProfileScreen = () => {
 
   if (isError) {
     return (
-      <div className="mx-auto max-w-[1180px] px-4 pt-8 sm:px-6">
+      <div className="mx-auto max-w-[1320px] px-4 pt-8 sm:px-6">
         <p role="alert" className="font-semibold">
           Couldn’t load your profile.
         </p>
@@ -85,7 +82,7 @@ export const ProfileScreen = () => {
   return (
     <>
       <ProfileHero profile={profile} outfit={outfit} clubColour={clubColour} name={name} />
-      <div className="mx-auto max-w-[1180px] px-4 pb-24 sm:px-6">
+      <div className="mx-auto max-w-[1320px] px-4 pb-24 sm:px-6">
         <StatsSection />
         <Section id="accuracy" title="Your accuracy">
           <AccuracyBreakdown hasPro={entitlements.isPro || entitlements.groupProGroupId !== null} />
@@ -115,36 +112,8 @@ export const ProfileScreen = () => {
             />
           </div>
         </Section>
-        <ReminderSection />
       </div>
     </>
-  );
-};
-
-/** One switch: an email before picks lock on matches you haven't called. */
-const ReminderSection = () => {
-  const { data: on } = useRemindersQuery();
-  const setReminders = useSetRemindersMutation();
-  return (
-    <Section id="reminders" title="Reminders" note="Only when you haven’t called a match.">
-      <label className="flex min-h-11 items-center gap-3 text-body font-medium">
-        <input
-          type="checkbox"
-          className="size-5 accent-pitch"
-          checked={on ?? true}
-          disabled={on === undefined || setReminders.isPending}
-          onChange={(event) => setReminders.mutate(event.target.checked)}
-        />
-        Remind me before picks lock
-      </label>
-      <p className="text-caption text-mute">By email, or on WhatsApp if you add a number.</p>
-      {on === false ? null : <WhatsAppField />}
-      {setReminders.isError ? (
-        <p role="alert" className="mt-2 text-small text-danger">
-          Couldn’t save that. Try again.
-        </p>
-      ) : null}
-    </Section>
   );
 };
 
@@ -159,12 +128,12 @@ type HeroProps = {
 
 const ProfileHero = ({ profile, outfit, clubColour, name }: HeroProps) => {
   const { data: progress } = useProgressQuery();
-  const [isPickingClub, setIsPickingClub] = useState(!profile.favouriteClub);
+  const [isPickingClub, setIsPickingClub] = useState(false);
   const club = clubByName(profile.favouriteClub);
 
   return (
     <section className="bg-pitch px-4 py-8 text-chalk sm:px-6 sm:py-11">
-      <div className="mx-auto grid max-w-[1180px] grid-cols-[minmax(0,1fr)] items-center gap-5 text-center md:grid-cols-[auto_minmax(0,1fr)] md:items-start md:gap-10 md:text-left">
+      <div className="mx-auto grid max-w-[1320px] grid-cols-[minmax(0,1fr)] items-center gap-5 text-center md:grid-cols-[auto_minmax(0,1fr)] md:items-start md:gap-10 md:text-left">
         <div className="mx-auto w-44 overflow-hidden rounded-2xl shadow-card ring-4 ring-referee min-[400px]:w-52 sm:w-60 md:mx-0">
           <AvatarFigure
             outfit={outfit}
@@ -204,23 +173,20 @@ const ProfileHero = ({ profile, outfit, clubColour, name }: HeroProps) => {
                 Dress up
               </a>
             </Button>
-            {club ? (
-              <Button
-                variant="ghost"
-                className="border-chalk/40 text-chalk hover:bg-chalk/10"
-                aria-expanded={isPickingClub}
-                onClick={() => setIsPickingClub((open) => !open)}
-              >
-                {isPickingClub ? 'Keep my club' : 'Change club'}
-              </Button>
-            ) : null}
+            <PhotoPicker hasPhoto={profile.photo !== null} />
+            <Button
+              variant="ghost"
+              className="border-chalk/40 text-chalk hover:bg-chalk/10"
+              aria-expanded={isPickingClub}
+              onClick={() => setIsPickingClub((open) => !open)}
+            >
+              {isPickingClub ? 'Close clubs' : club ? 'Change club' : 'Choose your club'}
+            </Button>
           </div>
 
           {isPickingClub ? (
             <ClubPanel current={profile.favouriteClub} onDone={() => setIsPickingClub(false)} />
           ) : null}
-
-          <PhotoPicker hasPhoto={profile.photo !== null} />
         </div>
       </div>
     </section>
@@ -241,7 +207,7 @@ const ClubPanel = ({ current, onDone }: { readonly current: string | null; reado
     });
   };
   return (
-    <div className="mt-5 max-w-[36rem] rounded-xl bg-surface p-3.5 text-left text-ink shadow-card sm:p-4">
+    <div className="mt-5 max-w-[36rem] rounded-xl bg-surface lg:max-w-none p-3.5 text-left text-ink shadow-card sm:p-4">
       <p className="font-display text-title font-bold">
         {current ? 'Change your club' : 'Who do you support?'}
       </p>

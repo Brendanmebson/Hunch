@@ -45,7 +45,7 @@ export const Flash = ({
     {isGood ? <Confetti delay={delay} /> : null}
     <motion.p
       className={cn(
-        'font-display text-[3.5rem] leading-none font-bold uppercase italic [text-shadow:0_3px_0_rgb(0_0_0/0.45)]',
+        'px-3 text-center font-display text-[2.75rem] leading-none font-bold uppercase italic [text-shadow:0_3px_0_rgb(0_0_0/0.45)]',
         isGood ? 'text-referee' : 'text-white',
       )}
       initial={{ scale: 0.4, opacity: 0 }}
@@ -75,7 +75,11 @@ export const Attempts = ({
           animate={{ scale: 1 }}
           className={cn(
             'grid aspect-square w-full max-w-8 place-items-center rounded-full text-white',
-            result === undefined ? 'border-2 border-line bg-surface' : result ? 'bg-pick' : 'bg-danger',
+            result === undefined
+              ? 'border-2 border-white/25 bg-white/10'
+              : result
+                ? 'bg-[#1f9d5c]'
+                : 'bg-danger',
           )}
         >
           {result === undefined ? null : result ? <Check className="size-3/5" /> : <X className="size-3/5" />}
@@ -83,6 +87,39 @@ export const Attempts = ({
       );
     })}
   </ol>
+);
+
+/** The panel under a pitch: what just happened, the score, and each go so far. */
+export const Scoreboard = ({
+  message,
+  detail,
+  results,
+  total,
+}: {
+  readonly message: string;
+  readonly detail: string;
+  readonly results: readonly boolean[];
+  readonly total: number;
+}) => (
+  <div className="mt-3 rounded-xl bg-[linear-gradient(#16212b,#0b1218)] p-3 text-white shadow-card">
+    <p role="status" className="flex items-center justify-between gap-3">
+      <span className="font-display text-title font-bold text-referee uppercase italic">{message}</span>
+      <span className="text-small font-semibold tabular-nums">{detail}</span>
+    </p>
+    <Attempts results={results} total={total} />
+  </div>
+);
+
+/** A ring spreading out from where something was struck. Give it a new key to show it again. */
+export const Ripple = ({ x, y }: { readonly x: string | number; readonly y: string | number }) => (
+  <motion.span
+    aria-hidden="true"
+    className="pointer-events-none absolute z-20 -mt-8 -ml-8 size-16 rounded-full border-4 border-white"
+    style={{ left: x, top: y }}
+    initial={{ scale: 0.2, opacity: 0.9 }}
+    animate={{ scale: 1.6, opacity: 0 }}
+    transition={{ duration: 0.45, ease: 'easeOut' }}
+  />
 );
 
 /** A power bar. `zone` marks the part worth stopping in. */

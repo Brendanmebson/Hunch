@@ -1,6 +1,12 @@
 'use client';
 
-import { picksContradict, settlePicks } from '@hunch/markets';
+import {
+  MAX_PICKS_PER_MATCH,
+  MISS_POINTS,
+  pickCount,
+  picksContradict,
+  settlePicks,
+} from '@hunch/markets';
 import type { Fixture, Outcome, PickSet } from '@hunch/types';
 import { useSlipStore } from '@/features/slip/slip-store';
 import { cn } from '@/lib/cn';
@@ -37,7 +43,7 @@ export const YourPicksStatus = ({ fixture, isLocked, outcome, saved }: YourPicks
     );
 
   const current = draft ?? saved ?? {};
-  const count = Object.keys(current).length;
+  const count = pickCount(current);
   const contradicts = picksContradict(fixture, current);
   const message = contradicts
     ? 'Some of your picks on this match contradict each other. Fix them before saving.'
@@ -46,12 +52,13 @@ export const YourPicksStatus = ({ fixture, isLocked, outcome, saved }: YourPicks
       : count
         ? `${plural(count, 'saved pick')}. Change anything and it goes back on your slip.`
         : 'Tap options to add them to your Hunch Slip.';
+  const rules = `${count} of ${MAX_PICKS_PER_MATCH} picks used. A wrong pick costs ${MISS_POINTS}.`;
   return (
     <p
       role={contradicts ? 'alert' : undefined}
       className={cn('mb-3 text-small', contradicts ? 'font-semibold text-danger' : 'text-mute')}
     >
-      {message}
+      {message} {rules}
     </p>
   );
 };

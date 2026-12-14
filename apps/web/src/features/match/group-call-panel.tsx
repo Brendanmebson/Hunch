@@ -1,11 +1,18 @@
-import { MARKET_CATEGORIES, type GroupCallSummary } from '@hunch/markets';
+import { MARKET_CATEGORIES, type GroupCallSummary, type Market } from '@hunch/markets';
 import type { Fixture, Group } from '@hunch/types';
 import { inkOn } from '@hunch/ui-tokens';
 import { ChevronDown, Lock } from 'lucide-react';
+import { PickPhoto } from '@/components/pick-photo';
 import { CallChips } from '@/features/calls/call-chips';
 import { GoalsLadder } from '@/features/calls/goals-ladder';
 import { StrengthTag } from '@/features/calls/strength-tag';
 import { plural, toPercent } from '@/lib/format';
+
+/** The face of the player a group backed, when the option is a player we have a photo of. */
+const PlayerFace = ({ market, label }: { readonly market: Market; readonly label: string }) => {
+  const src = market.options.find((option) => option.label === label)?.photoUrl;
+  return src ? <PickPhoto src={src} className="mr-1.5 inline-block align-middle" /> : null;
+};
 
 /** Shares under this are too narrow to print inside the bar. */
 const MIN_LABELLED_SHARE = 12;
@@ -133,7 +140,7 @@ const MostPickedScores = ({ call }: { readonly call: GroupCallSummary }) => {
   );
 };
 
-/** Every call beyond the top three, closed until asked for. Split markets are one line, not rows. */
+/** Every call beyond the top four, closed until asked for. Split markets are one line, not rows. */
 const EveryCall = ({ call, groupName }: { readonly call: GroupCallSummary; readonly groupName: string }) => (
   <details className="group/every mt-6 border-t border-line pt-4">
     <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-display text-title font-bold [&::-webkit-details-marker]:hidden">
@@ -171,6 +178,7 @@ const EveryCall = ({ call, groupName }: { readonly call: GroupCallSummary; reado
                 >
                   <span className="col-span-full text-mute md:col-span-1">{entry.market.card}</span>
                   <span className="font-bold break-words">
+                    <PlayerFace market={entry.market} label={entry.optionLabel} />
                     {entry.optionLabel}
                     {entry.runnerUp ? (
                       <small className="block text-caption font-normal text-mute">

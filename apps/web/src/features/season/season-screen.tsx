@@ -1,30 +1,41 @@
 'use client';
 
-import { EMPTY_SEASON_PICKS, TOP_FOUR_SIZE } from '@hunch/supabase';
+import {
+  currentSeasonPicks,
+  EMPTY_SEASON_PICKS,
+  PAST_HONOURS,
+  PAST_SEASON,
+  SEASON_AWARDS,
+  TOP_FOUR_SIZE,
+  type SeasonAward,
+} from '@hunch/supabase';
 import type { SeasonLeague, SeasonPicks } from '@hunch/types';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemText,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { cn } from '@/lib/cn';
-import { useSaveSeasonPicksMutation, useSeasonLeaguesQuery, useSeasonPicksQuery } from '@/lib/data/queries';
+import {
+  useBallonDorPickQuery,
+  useSaveSeasonPicksMutation,
+  useSeasonLeaguesQuery,
+  useSeasonPicksQuery,
+} from '@/lib/data/queries';
 import { SEASON_PROBLEM_MESSAGES } from './season-copy';
-import { ClubChips } from './club-chips';
+import { BallonDorPicks } from './ballon-dor-picks';
+import { ClubLogos } from './club-logos';
+import { PastChampion, PastWinners } from './past-winner';
+import { PlayerPicker } from './player-picker';
+import { closesLabel } from './season-status';
 
-const NO_PICK = 'none';
-const closesFormat = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'Africa/Lagos',
-});
+/** The league tab that isn't a league. */
+const BALLON_DOR = 'Ballon d’Or';
+
+const AWARDS: Readonly<Record<SeasonAward, { readonly label: string; readonly hint: string }>> = {
+  goldenBoot: { label: 'Golden Boot', hint: 'Scores the most league goals.' },
+  topAssist: { label: 'Top assists', hint: 'Sets up the most league goals.' },
+  goldenGlove: { label: 'Golden Glove', hint: 'The keeper with the most clean sheets.' },
+};
 
 const sameClubs = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && [...a].sort().join('|') === [...b].sort().join('|');
@@ -32,50 +43,12 @@ const sameClubs = (a: readonly string[], b: readonly string[]) =>
 /** Same picks, ignoring the order clubs were tapped in. */
 const sameSeasonPicks = (a: SeasonPicks, b: SeasonPicks) =>
   a.winner === b.winner &&
-  a.goldenBootClub === b.goldenBootClub &&
+  SEASON_AWARDS.every((award) => a[award] === b[award]) &&
   sameClubs(a.topFour, b.topFour) &&
   sameClubs(a.relegated, b.relegated);
 
 const toggleIn = (list: readonly string[], club: string): string[] =>
   list.includes(club) ? list.filter((item) => item !== club) : [...list, club];
-
-type ClubSelectProps = {
-  readonly label: string;
-  readonly clubs: readonly string[];
-  readonly value: string | null;
-  readonly disabled: boolean;
-  readonly onChange: (club: string | null) => void;
-};
-
-const ClubSelect = ({ label, clubs, value, disabled, onChange }: ClubSelectProps) => {
-  const labelId = useId();
-  return (
-    <div>
-      <p id={labelId} className="mb-2 text-small font-semibold">
-        {label}
-      </p>
-      <Select
-        value={value ?? NO_PICK}
-        onValueChange={(next) => onChange(next === NO_PICK ? null : next)}
-        disabled={disabled}
-      >
-        <SelectTrigger aria-labelledby={labelId} className="w-full rounded-lg">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={NO_PICK}>
-            <SelectItemText>No pick yet</SelectItemText>
-          </SelectItem>
-          {clubs.map((club) => (
-            <SelectItem key={club} value={club}>
-              <SelectItemText>{club}</SelectItemText>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-};
 
 type LeaguePicksProps = { readonly league: SeasonLeague; readonly saved: SeasonPicks };
 
@@ -87,6 +60,7 @@ const LeaguePicks = ({ league, saved }: LeaguePicksProps) => {
   // The season deadline is a real date, so it's checked against the real clock (the seed's matchday clock is for kick-offs).
   const isClosed = Date.now() >= Date.parse(league.closesAt);
   const isChanged = !sameSeasonPicks(draft, saved);
+  const past = PAST_HONOURS[league.league];
 
   const update = (change: Partial<SeasonPicks>) => {
     setMessage(null);
@@ -100,11 +74,11 @@ const LeaguePicks = ({ league, saved }: LeaguePicksProps) => {
         onSuccess: (result) => {
           if (result.status === 'saved') {
             setMessage(null);
-            toast.success(`${league.league} season picks saved`);
+            toast.success(`${league.league} predictions saved`);
           } else {
             setMessage(
               result.status === 'closed'
-                ? 'Season picks have closed for this league.'
+                ? 'Predictions have closed for this league.'
                 : SEASON_PROBLEM_MESSAGES[result.problem],
             );
           }
@@ -114,36 +88,43 @@ const LeaguePicks = ({ league, saved }: LeaguePicksProps) => {
     );
 
   return (
-    <section aria-labelledby={headingId} className="rounded-xl border border-line bg-surface p-4 sm:p-5">
+    <section
+      aria-labelledby={headingId}
+      className={cn('rounded-xl border border-line bg-surface p-4 sm:p-5', isClosed && 'grayscale')}
+    >
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id={headingId} className="font-display text-heading font-bold">
           {league.league}
         </h2>
         <p className="text-caption text-mute">
-          {isClosed ? 'Closed' : `Picks close ${closesFormat.format(new Date(league.closesAt))}`}
+          {isClosed ? 'Predictions are in' : `Closes ${closesLabel(league.closesAt)}`}
         </p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <ClubSelect
+      <div className="grid gap-5">
+        <ClubLogos
           label="Winner"
-          clubs={league.clubs.filter((club) => !draft.relegated.includes(club))}
-          value={draft.winner}
-          disabled={isClosed}
-          onChange={(winner) => update({ winner })}
-        />
-        <ClubSelect
-          label="Golden Boot club"
+          note={past ? <PastChampion label={`${PAST_SEASON} champions`} club={past.champion} /> : null}
           clubs={league.clubs}
-          value={draft.goldenBootClub}
+          selected={draft.winner ? [draft.winner] : []}
+          limit={1}
+          unavailable={draft.relegated}
           disabled={isClosed}
-          onChange={(goldenBootClub) => update({ goldenBootClub })}
+          onToggle={(club) => update({ winner: draft.winner === club ? null : club })}
         />
-      </div>
-      <p className="mt-1.5 text-caption text-mute">
-        Golden Boot club: the club whose player finishes top scorer.
-      </p>
-      <div className="mt-5 grid gap-5">
-        <ClubChips
+        {SEASON_AWARDS.map((award) => (
+          <PlayerPicker
+            key={award}
+            label={AWARDS[award].label}
+            hint={AWARDS[award].hint}
+            past={past ? <PastWinners label={`${PAST_SEASON} winner`} winners={past[award]} /> : null}
+            players={league.contenders[award]}
+            value={draft[award]}
+            disabled={isClosed}
+            layout="row"
+            onChange={(player) => update({ [award]: player })}
+          />
+        ))}
+        <ClubLogos
           label="Top four"
           clubs={league.clubs}
           selected={draft.topFour}
@@ -152,7 +133,7 @@ const LeaguePicks = ({ league, saved }: LeaguePicksProps) => {
           disabled={isClosed}
           onToggle={(club) => update({ topFour: toggleIn(draft.topFour, club) })}
         />
-        <ClubChips
+        <ClubLogos
           label="Relegated"
           clubs={league.clubs}
           selected={draft.relegated}
@@ -164,7 +145,7 @@ const LeaguePicks = ({ league, saved }: LeaguePicksProps) => {
       </div>
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <Button onClick={submit} disabled={isClosed || !isChanged || save.isPending}>
-          {save.isPending ? 'Saving…' : isChanged ? 'Save season picks' : 'Saved'}
+          {save.isPending ? 'Saving…' : isChanged ? 'Save predictions' : 'Saved'}
         </Button>
         {isChanged ? (
           <Button variant="ghost" onClick={() => setDraft(saved)} disabled={save.isPending}>
@@ -182,36 +163,39 @@ const LeaguePicks = ({ league, saved }: LeaguePicksProps) => {
 export const SeasonScreen = () => {
   const { data: leagues } = useSeasonLeaguesQuery();
   const { data: picks } = useSeasonPicksQuery();
+  const { data: ballonDorPick } = useBallonDorPickQuery();
   const [leagueName, setLeagueName] = useState<string | null>(null);
+  const isBallonDor = leagueName === BALLON_DOR;
   const league = leagues?.find((candidate) => candidate.league === leagueName) ?? leagues?.[0];
+  const tabs = [...(leagues ?? []).map((candidate) => candidate.league), BALLON_DOR];
 
   return (
-    <section className="mx-auto max-w-[1180px] px-4 pt-8 pb-24 sm:px-6">
-      <PageHeader title="Season picks">
-        Call the season in each league: who wins it, whose striker takes the Golden Boot, who makes the top
-        four and who goes down. Change your mind until the window closes.
+    <section className="mx-auto max-w-[1320px] px-4 pt-8 pb-24 sm:px-6">
+      <PageHeader title="Season predictions">
+        Call the season in each league: who wins it, who takes the Golden Boot, the assists and the Golden
+        Glove, who makes the top four and who goes down. Then pick the Ballon d’Or. Change your mind until the
+        window closes.
       </PageHeader>
       <div
         role="group"
         aria-label="League"
         className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
       >
-        {(leagues ?? []).map((candidate) => {
-          const isOn = candidate.league === league?.league;
-          const hasPicks = Boolean(picks?.[candidate.league]);
+        {tabs.map((tab) => {
+          const isOn = tab === (isBallonDor ? BALLON_DOR : league?.league);
           return (
             <button
-              key={candidate.league}
+              key={tab}
               type="button"
               aria-pressed={isOn}
-              onClick={() => setLeagueName(candidate.league)}
+              onClick={() => setLeagueName(tab)}
               className={cn(
                 'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-small font-medium transition-colors',
                 isOn ? 'border-pick bg-pick text-pick-ink' : 'border-line bg-surface hover:border-pick',
               )}
             >
-              {candidate.league}
-              {hasPicks ? (
+              {tab}
+              {picks?.[tab] || (tab === BALLON_DOR && ballonDorPick) ? (
                 <>
                   <span aria-hidden="true" className="size-1.5 rounded-full bg-referee" />
                   <span className="sr-only">, picked</span>
@@ -221,13 +205,19 @@ export const SeasonScreen = () => {
           );
         })}
       </div>
-      {league && picks ? (
-        <LeaguePicks key={league.league} league={league} saved={picks[league.league] ?? EMPTY_SEASON_PICKS} />
+      {isBallonDor ? (
+        <BallonDorPicks />
+      ) : league && picks ? (
+        <LeaguePicks
+          key={league.league}
+          league={league}
+          saved={currentSeasonPicks(league, picks[league.league] ?? EMPTY_SEASON_PICKS)}
+        />
       ) : (
         <div className="h-96 animate-pulse rounded-xl bg-surface" aria-busy="true" />
       )}
       <p className="mt-6 text-caption text-mute">
-        Sample club lists for 2025/26. The live version takes each league’s clubs from the standings feed.
+        2026/27 clubs and contenders as they stood in December 2026.
       </p>
     </section>
   );

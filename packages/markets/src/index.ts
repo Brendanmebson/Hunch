@@ -9,6 +9,15 @@ export {
   type SettleRule,
 } from './catalogue';
 export { picksContradict } from './conflict';
+export { MAX_WIN_POINTS, MISS_POINTS, pricesFor, tagFor, winPoints, type PickTag, type Price, type PriceList } from './pricing';
+export {
+  BANKER_KEY,
+  BANKER_MULTIPLIER,
+  hasTooManyPicks,
+  MAX_PICKS_PER_MATCH,
+  pickCount,
+  pickEntries,
+} from './slip-rules';
 export { settlePicks, type SettledPick, type SettlementSummary } from './settle';
 export {
   buildGroupCall,

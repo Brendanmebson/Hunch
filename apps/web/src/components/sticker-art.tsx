@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { StickerBanner } from './sticker-banner';
+import { EXTRA_STICKERS } from './sticker-extras';
 import { FACES, FaceSticker } from './sticker-faces';
 
 /**
@@ -17,9 +19,22 @@ const Frame = ({ className, children }: StickerArtProps & { readonly children: R
   </svg>
 );
 
-/** Na so! — a tick draws itself in. */
-const NaSo = ({ className }: StickerArtProps) => (
+/** A drawing shrunk to make room for its words underneath. */
+const Captioned = ({
+  caption,
+  className,
+  children,
+}: StickerArtProps & { readonly caption: string; readonly children: ReactNode }) => (
   <Frame className={className}>
+    <circle cx="24" cy="21" r="21" className="fill-chalk stroke-ink/15" strokeWidth="1" />
+    <g transform="translate(6 2) scale(0.75)">{children}</g>
+    <StickerBanner caption={caption} />
+  </Frame>
+);
+
+/** Na so! — a tick draws itself in. */
+const NaSo = () => (
+  <>
     <circle cx="24" cy="24" r="19" className="fill-pitch" />
     <path
       d="M14 25l7 7 13-14"
@@ -30,12 +45,12 @@ const NaSo = ({ className }: StickerArtProps) => (
       strokeLinecap="round"
       strokeLinejoin="round"
     />
-  </Frame>
+  </>
 );
 
 /** E don cast — a glass that tips over and rocks, done for. */
-const EDonCast = ({ className }: StickerArtProps) => (
-  <Frame className={className}>
+const EDonCast = () => (
+  <>
     <g className="stk-tip">
       <path
         d="M14 10h20l-3 26H17Z"
@@ -52,24 +67,24 @@ const EDonCast = ({ className }: StickerArtProps) => (
       />
     </g>
     <path d="M7 42h34" className="stroke-ink/30" strokeWidth="2" strokeLinecap="round" />
-  </Frame>
+  </>
 );
 
 /** Omo! — a shocked face that wobbles. */
-const Omo = ({ className }: StickerArtProps) => (
-  <Frame className={className}>
+const Omo = () => (
+  <>
     <g className="stk-wobble">
       <circle cx="24" cy="24" r="18" className="fill-referee stroke-referee-deep" strokeWidth="2" />
       <circle cx="17.5" cy="20" r="2.4" className="fill-referee-ink" />
       <circle cx="30.5" cy="20" r="2.4" className="fill-referee-ink" />
       <ellipse cx="24" cy="31.5" rx="4.5" ry="5.5" className="fill-referee-ink" />
     </g>
-  </Frame>
+  </>
 );
 
 /** We move — a figure runs in from the left with speed lines behind. */
-const WeMove = ({ className }: StickerArtProps) => (
-  <Frame className={className}>
+const WeMove = () => (
+  <>
     <g className="stk-run">
       <circle cx="26" cy="13" r="4.2" className="fill-pitch" />
       <path
@@ -87,12 +102,12 @@ const WeMove = ({ className }: StickerArtProps) => (
       strokeWidth="2"
       strokeLinecap="round"
     />
-  </Frame>
+  </>
 );
 
 /** Free money — coins drop onto a stack. */
-const FreeMoney = ({ className }: StickerArtProps) => (
-  <Frame className={className}>
+const FreeMoney = () => (
+  <>
     <ellipse cx="24" cy="38" rx="16" ry="4.5" className="fill-referee-deep" />
     <rect x="8" y="33" width="32" height="5" className="fill-referee-deep" />
     <ellipse
@@ -113,12 +128,12 @@ const FreeMoney = ({ className }: StickerArtProps) => (
         strokeWidth="1.5"
       />
     ))}
-  </Frame>
+  </>
 );
 
 /** Who send you? — a question mark that bobs, with a head tilted to match. */
-const WhoSendYou = ({ className }: StickerArtProps) => (
-  <Frame className={className}>
+const WhoSendYou = () => (
+  <>
     <g className="stk-bob">
       <path
         d="M17 18a7 7 0 1 1 9.5 6.5c-1.6.7-2.5 1.8-2.5 3.5v1.5"
@@ -129,20 +144,19 @@ const WhoSendYou = ({ className }: StickerArtProps) => (
       />
       <circle cx="24" cy="39" r="2.6" className="fill-pitch" />
     </g>
-  </Frame>
+  </>
 );
 
 /** GOAL! — the ball flies into the net, which flashes. */
-const Goal = ({ className }: StickerArtProps) => (
-  <Frame className={className}>
+const Goal = () => (
+  <>
     <rect
       x="6"
       y="10"
       width="36"
       height="26"
       rx="1"
-      fill="none"
-      className="stroke-chalk/70"
+      className="fill-pitch stroke-chalk/70"
       strokeWidth="1.6"
     />
     <path
@@ -151,12 +165,12 @@ const Goal = ({ className }: StickerArtProps) => (
       strokeWidth="1"
     />
     <circle cx="24" cy="36" r="5" className="stk-ball fill-chalk stroke-ink" strokeWidth="1.2" />
-  </Frame>
+  </>
 );
 
 /** VAR check — a TV screen with a scan line running over a replay. */
-const VarCheck = ({ className }: StickerArtProps) => (
-  <Frame className={className}>
+const VarCheck = () => (
+  <>
     <rect x="5" y="8" width="38" height="26" rx="3" className="fill-ink" />
     <rect x="9" y="12" width="30" height="18" rx="1" className="fill-pitch" />
     <g className="stk-scan">
@@ -164,24 +178,24 @@ const VarCheck = ({ className }: StickerArtProps) => (
     </g>
     <path d="M18 36h12l-1.5 5h-9Z" className="fill-ink" />
     <path d="M14 42h20" className="stroke-ink" strokeWidth="2.4" strokeLinecap="round" />
-  </Frame>
+  </>
 );
 
 /** Fraud! — a magnifying glass sweeps over a banknote. */
-const Fraud = ({ className }: StickerArtProps) => (
-  <Frame className={className}>
+const Fraud = () => (
+  <>
     <rect x="4" y="22" width="26" height="14" rx="2" className="fill-pitch/55" />
     <circle cx="17" cy="29" r="3.4" className="fill-referee" />
     <g className="stk-sweep">
       <circle cx="24" cy="20" r="9" className="fill-surface/80 stroke-ink" strokeWidth="2.6" />
       <path d="M30.5 26.5l9 9" className="stroke-ink" strokeWidth="4.2" strokeLinecap="round" />
     </g>
-  </Frame>
+  </>
 );
 
 /** Cooked — a pan with flames that flicker. */
-const Cooked = ({ className }: StickerArtProps) => (
-  <Frame className={className}>
+const Cooked = () => (
+  <>
     <path
       d="M24 14c-2.5 3-5 5-5 8.5a5 5 0 0 0 10 0c0-3.5-2.5-5.5-5-8.5Z"
       className="stk-flame fill-referee"
@@ -192,12 +206,12 @@ const Cooked = ({ className }: StickerArtProps) => (
     />
     <ellipse cx="24" cy="34" rx="16" ry="4" className="fill-ink" />
     <path d="M40 34h5" className="stroke-ink" strokeWidth="3" strokeLinecap="round" />
-  </Frame>
+  </>
 );
 
 /** Park the bus — a bus rolls in from the right, stops, and its wheels settle. */
-const ParkTheBus = ({ className }: StickerArtProps) => (
-  <Frame className={className}>
+const ParkTheBus = () => (
+  <>
     <g className="stk-park">
       <rect x="6" y="13" width="34" height="22" rx="4" className="fill-pitch" />
       <rect x="11" y="18" width="7" height="6" rx="1" className="fill-chalk" />
@@ -208,12 +222,12 @@ const ParkTheBus = ({ className }: StickerArtProps) => (
       <circle cx="32" cy="37" r="4.2" className="fill-ink" />
     </g>
     <path d="M4 42h40" className="stroke-ink/30" strokeWidth="2" strokeLinecap="round" />
-  </Frame>
+  </>
 );
 
 /** Ref, abeg — a whistle blows, with puffs of air. */
-const RefAbeg = ({ className }: StickerArtProps) => (
-  <Frame className={className}>
+const RefAbeg = () => (
+  <>
     <g className="stk-blow">
       <path
         d="M10 26h18a6 6 0 0 1 6-6h4v12h-4a6 6 0 0 1-6-6H10Z"
@@ -226,10 +240,10 @@ const RefAbeg = ({ className }: StickerArtProps) => (
     <circle cx="8" cy="18" r="2.4" className="stk-puff fill-ink/40" />
     <circle cx="4" cy="26" r="2" className="stk-puff stk-puff-2 fill-ink/40" />
     <circle cx="9" cy="34" r="2.2" className="stk-puff stk-puff-3 fill-ink/40" />
-  </Frame>
+  </>
 );
 
-const STICKER_ART: Readonly<Record<string, (props: StickerArtProps) => ReactNode>> = {
+const STICKER_ART: Readonly<Record<string, () => ReactNode>> = {
   'Na so!': NaSo,
   'E don cast': EDonCast,
   'Omo!': Omo,
@@ -246,16 +260,26 @@ const STICKER_ART: Readonly<Record<string, (props: StickerArtProps) => ReactNode
 
 /** Whether a sticker has an illustration. */
 export const hasStickerArt = (sticker: string): boolean =>
-  Object.hasOwn(STICKER_ART, sticker) || Object.hasOwn(FACES, sticker);
+  [STICKER_ART, FACES, EXTRA_STICKERS].some((set) => Object.hasOwn(set, sticker));
 
 /** The animated picture for a sticker, or nothing if it has none yet. */
 export const StickerArt = ({ sticker, className }: StickerArtProps & { readonly sticker: string }) => {
-  const Picture = Object.hasOwn(STICKER_ART, sticker) ? STICKER_ART[sticker] : undefined;
-  if (Picture) return <Picture {...(className ? { className } : {})} />;
+  const Drawing = Object.hasOwn(STICKER_ART, sticker) ? STICKER_ART[sticker] : undefined;
+  if (Drawing) {
+    return (
+      <Captioned caption={sticker.toUpperCase()} className={className}>
+        <Drawing />
+      </Captioned>
+    );
+  }
   const face = Object.hasOwn(FACES, sticker) ? FACES[sticker] : undefined;
-  return face ? (
-    <Frame className={className}>
-      <FaceSticker face={face} />
-    </Frame>
-  ) : null;
+  if (face) {
+    return (
+      <Frame className={className}>
+        <FaceSticker face={face} />
+      </Frame>
+    );
+  }
+  const extra = Object.hasOwn(EXTRA_STICKERS, sticker) ? EXTRA_STICKERS[sticker] : undefined;
+  return extra ? <Frame className={className}>{extra}</Frame> : null;
 };

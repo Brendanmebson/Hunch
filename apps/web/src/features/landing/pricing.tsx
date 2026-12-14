@@ -31,7 +31,7 @@ const PlanCard = ({ plan, country }: { readonly plan: Plan; readonly country: Co
   >
     {plan.featured ? (
       <span className="absolute top-5 right-5 rounded-full bg-referee px-2.5 py-1 text-micro font-bold text-referee-ink">
-        Most picked
+        Recommended
       </span>
     ) : null}
     <h3 id={`plan-${plan.id}`} className="font-hero text-title font-extrabold uppercase italic">

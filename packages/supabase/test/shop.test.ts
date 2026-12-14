@@ -19,28 +19,29 @@ describe('rewards', () => {
     await expect(data.claimReward('right-che-avl')).rejects.toThrow('isn’t ready');
   });
 
-  it('checks in once a day and grows the streak', async () => {
+  it('checks in by itself the first time the player does something that counts', async () => {
     const data = source();
-    await expect(data.claimReward('check-in')).rejects.toThrow('isn’t ready');
     await data.recordGamePlay('keepy-ups', 4);
-    await expect(data.claimReward('check-in')).rejects.toThrow('isn’t ready');
+    expect((await data.getRewards()).checkedInToday).toBe(false);
     await data.recordGamePlay('quiz', 0);
-    await data.claimReward('check-in');
     expect(await data.getCoinBalance()).toBe(105);
     const rewards = await data.getRewards();
-    expect(rewards.streakDays).toBe(3);
-    expect(rewards.rows[0]?.note).toBe('Back tomorrow');
-    await expect(data.claimReward('check-in')).rejects.toThrow();
+    expect(rewards).toMatchObject({ checkedInToday: true, streakDays: 3 });
+    expect(rewards.rows[0]?.note).toBe('Done today');
     expect(rewards.rows.find((row) => row.id === 'streak-bonus')?.status).toBe('available');
+    // Only once a day, and never by claiming.
+    await data.recordGamePlay('quiz', 1);
+    expect(await data.getCoinBalance()).toBe(105);
+    await expect(data.claimReward('check-in')).rejects.toThrow('isn’t ready');
   });
 
   it('resets a broken streak unless a shield covers it', async () => {
-    const lastWeek = { streakDays: 6, lastCheckInDate: '2026-11-22', gamePlays: { '2026-11-29|quiz': 3 } };
+    const lastWeek = { streakDays: 6, lastCheckInDate: '2026-11-22' };
     const broken = source(lastWeek);
-    await broken.claimReward('check-in');
+    await broken.recordGamePlay('quiz', 3);
     expect((await broken.getRewards()).streakDays).toBe(1);
     const shielded = source({ ...lastWeek, streakShields: 1 });
-    await shielded.claimReward('check-in');
+    await shielded.recordGamePlay('quiz', 3);
     expect((await shielded.getRewards()).streakDays).toBe(7);
     expect((await shielded.getEntitlements()).streakShields).toBe(0);
   });

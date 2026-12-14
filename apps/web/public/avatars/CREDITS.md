@@ -1,12 +1,16 @@
 # Sample profile pictures
 
-Used for the made-up group on the landing page. Replace or clear them before launch.
+Used for made-up people on the landing page and in the demo app. Replace or clear them before launch.
 
-| Folder | Source | Licence |
+| Files | Source | Licence |
 | --- | --- | --- |
-| `photos/person-{id}.jpg` | randomuser.me portraits (`/api/portraits/men/{id}.jpg`) | Placeholder portraits for mock-ups; check terms before launch |
 | `cartoons/fun-emoji-*.svg` | DiceBear "Fun Emoji" by Davis Uche | CC BY 4.0, credit required |
 | `cartoons/big-smile-*.svg` | DiceBear "Big Smile" by Ashley Seo | Free for personal and commercial use |
+| `cartoons/bottts-*.svg` | DiceBear "Bottts" by Pablo Stanley | Free for personal and commercial use |
+| `cartoons/pixel-art-*.svg` | DiceBear "Pixel Art" by DiceBear | CC0 1.0 |
+| `cartoons/adventurer-*.svg` | DiceBear "Adventurer" by Lisa Wischofsky | CC BY 4.0, credit required |
+| `cartoons/big-ears-*.svg` | DiceBear "Big Ears" by The Visual Team | CC BY 4.0, credit required |
+| `cartoons/croodles-*.svg` | DiceBear "Croodles" by vijay verma | CC BY 4.0, credit required |
+| `photos/person-{id}.jpg` | randomuser.me portraits. No longer used | Delete, or check terms before using |
 
-The viewer's picture is a crop of `public/landing/fan-face-paint.jpg` (see `public/landing/CREDITS.md`).
 Crest pictures use the files in `public/crests` (see `public/crests/CREDITS.md`).

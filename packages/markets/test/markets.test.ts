@@ -342,13 +342,6 @@ describe('catalogue', () => {
     }
   });
 
-  it('scores 3 points on the hard markets and 1 elsewhere', () => {
-    const hard = marketsFor(LEAGUE_FIXTURE)
-      .filter((market) => market.points === 3)
-      .map((market) => market.key);
-    expect(hard.sort()).toEqual(['cs', 'exg', 'fgs', 'hat', 'htcs', 'htft', 'lgs'].sort());
-  });
-
   it('labels options with team names', () => {
     const doubleChance = marketMapFor(LEAGUE_FIXTURE).get('dc');
     expect(doubleChance?.options.map((option) => option.label)).toEqual([

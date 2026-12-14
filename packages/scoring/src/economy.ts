@@ -6,6 +6,8 @@ export const COIN_PACKS = [
   { id: 'pack-700', coins: 700, priceNaira: 500 },
   { id: 'pack-1500', coins: 1500, priceNaira: 1000 },
   { id: 'pack-4000', coins: 4000, priceNaira: 2500 },
+  // Big enough to buy anything in the shop, Gold legends included, in one go.
+  { id: 'pack-7000', coins: 7000, priceNaira: 4000 },
 ] as const;
 
 export type CoinPack = (typeof COIN_PACKS)[number];
@@ -25,7 +27,7 @@ export const STARTER_PACK = {
 /** The labels on the coin packs: one marked as the usual pick, the biggest as the best deal. */
 export const COIN_PACK_TAGS: Readonly<Record<string, string>> = {
   'pack-1500': 'Most popular',
-  'pack-4000': 'Best value',
+  'pack-7000': 'Best value',
 };
 
 /** Any coin pack Hunch sells, the starter pack included. */
@@ -201,8 +203,6 @@ export type RewardRow = {
 
 export type RewardInput = {
   readonly checkedInToday: boolean;
-  /** Whether the player has called a match or finished a game today. The check-in waits for it. */
-  readonly playedToday: boolean;
   readonly streakDays: number;
   /** A Double check-in helper is in the player's pack: the next check-in pays twice. */
   readonly doubleCheckIn?: boolean;
@@ -224,7 +224,6 @@ const statusOf = (id: string, canClaim: boolean, claimedIds: readonly string[]):
  */
 export const rewardRows = ({
   checkedInToday,
-  playedToday,
   streakDays,
   claimedIds,
   settledMatches,
@@ -234,15 +233,16 @@ export const rewardRows = ({
     id: 'check-in',
     title: 'Daily check-in',
     detail: [
-      checkedInToday || playedToday ? null : 'Call a match or play a game first',
+      checkedInToday ? null : 'Make a prediction or play a game and it ticks by itself',
       doubleCheckIn ? 'Doubled by a Double check-in' : null,
       `Streak: ${streakDays} ${streakDays === 1 ? 'day' : 'days'}`,
     ]
       .filter(Boolean)
       .join(' · '),
     coins: doubleCheckIn ? COIN_REWARDS.dailyCheckIn * 2 : COIN_REWARDS.dailyCheckIn,
-    status: checkedInToday || !playedToday ? 'not_yet' : 'available',
-    note: checkedInToday ? 'Back tomorrow' : playedToday ? null : 'Play first',
+    // Never claimed by hand: playing checks the player in.
+    status: 'not_yet',
+    note: checkedInToday ? 'Done today' : 'Not yet',
   },
   ...settledMatches.map(({ fixtureId, title, rightPicks }): RewardRow => {
     const id = `right-${fixtureId}`;

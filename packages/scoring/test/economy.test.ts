@@ -4,7 +4,6 @@ import { badgesFor, COIN_PACKS, coinPackBonusPercent, nextStreak, rewardRows } f
 describe('rewardRows', () => {
   const rows = rewardRows({
     checkedInToday: false,
-    playedToday: true,
     streakDays: 2,
     claimedIds: ['right-get-sev'],
     settledMatches: [
@@ -37,18 +36,17 @@ describe('rewardRows', () => {
     expect(rows.find((row) => row.id === 'season')?.status).toBe('locked');
   });
 
-  it('says "Back tomorrow" after checking in', () => {
+  it('says "Done today" after checking in', () => {
     expect(
       rewardRows({
         checkedInToday: true,
-        playedToday: true,
         streakDays: 3,
         claimedIds: [],
         settledMatches: [],
       })[0],
     ).toMatchObject({
       status: 'not_yet',
-      note: 'Back tomorrow',
+      note: 'Done today',
     });
   });
 });
@@ -114,20 +112,19 @@ describe('badgesFor', () => {
 describe('coin packs', () => {
   it('show the same bonus labels as the prototype', () => {
     expect(COIN_PACKS.map((pack) => coinPackBonusPercent(pack.coins, pack.priceNaira))).toEqual([
-      0, 12, 20, 28,
+      0, 12, 20, 28, 40,
     ]);
   });
 });
 
 describe('check-in', () => {
-  it('waits until the player has done something today', () => {
+  it('is never claimed by hand', () => {
     const [checkIn] = rewardRows({
       checkedInToday: false,
-      playedToday: false,
       streakDays: 2,
       claimedIds: [],
       settledMatches: [],
     });
-    expect(checkIn).toMatchObject({ status: 'not_yet', note: 'Play first' });
+    expect(checkIn).toMatchObject({ status: 'not_yet', note: 'Not yet' });
   });
 });

@@ -2,36 +2,13 @@
 
 import { motion } from 'motion/react';
 import { cn } from '@/lib/cn';
-import { CAST, CharacterFace, type CharacterId } from './characters';
+import { AvatarFigure } from '@/features/profile/avatar-figure';
+import { CAST, type CharacterId } from './characters';
 
-const stride = (isRunning: boolean, delay: number) =>
+const bob = (isRunning: boolean) =>
   isRunning
-    ? { animate: { y: [0, -5, 0] }, transition: { repeat: Infinity, duration: 0.36, delay } }
-    : { animate: { y: 0 } };
-
-/** Kit, arms and legs. The legs take turns lifting when running. */
-const Body = ({ colour, isRunning }: { readonly colour: string; readonly isRunning: boolean }) => (
-  <svg viewBox="0 0 48 46" className="block w-full overflow-visible" aria-hidden="true">
-    {[
-      { d: 'M19 27V39', boot: 'M15 39h7v4h-8z', delay: 0 },
-      { d: 'M29 27V39', boot: 'M26 39h7l1 4h-8z', delay: 0.18 },
-    ].map((leg) => (
-      <motion.g key={leg.d} {...stride(isRunning, leg.delay)}>
-        <path d={leg.d} stroke="#8a5a3c" strokeWidth="6" strokeLinecap="round" />
-        <path d={leg.boot} fill="#14141a" />
-      </motion.g>
-    ))}
-    <path d="M14 22h20l2 10-9 1-3-5-3 5-9-1z" fill="#14141a" />
-    <path d="M13 6 5 18M35 6l8 12" stroke="#8a5a3c" strokeWidth="5" strokeLinecap="round" />
-    <path
-      d="M15 2h18l8 8-5 6-3-3v13H15V13l-3 3-5-6z"
-      fill={colour}
-      stroke="#fff"
-      strokeOpacity="0.7"
-      strokeWidth="1.2"
-    />
-  </svg>
-);
+    ? { animate: { y: [0, -4, 0], rotate: [-3, 3, -3] }, transition: { repeat: Infinity, duration: 0.42 } }
+    : { animate: { y: 0, rotate: 0 } };
 
 /** A member of the cast, standing on the pitch. */
 export const Player = ({
@@ -43,16 +20,18 @@ export const Player = ({
   readonly className?: string;
   readonly isRunning?: boolean;
 }) => (
-  <span aria-hidden="true" className={cn('relative block w-12', className)}>
-    <CharacterFace who={who} className="relative z-10 mx-auto size-9 ring-2 ring-white/80" />
-    <span className="-mt-1 block">
-      <Body colour={CAST[who].colour} isRunning={isRunning} />
-    </span>
-    <span className="absolute inset-x-2 -bottom-1 -z-10 h-2 rounded-[50%] bg-black/35 blur-[2px]" />
+  <span aria-hidden="true" className={cn('relative block w-14', className)}>
+    <motion.span className="block origin-bottom" {...bob(isRunning)}>
+      <AvatarFigure
+        outfit={{ ...CAST[who].outfit, backdrop: 'bg-none' }}
+        clubColour={CAST[who].colour}
+        className="block aspect-[4/5] w-full"
+      />
+    </motion.span>
   </span>
 );
 
-/** You, seen from behind, in the yellow shirt. */
+/** You, seen from behind, in the yellow number 10. */
 export const Runner = ({
   className,
   isRunning,
@@ -60,11 +39,26 @@ export const Runner = ({
   readonly className?: string;
   readonly isRunning: boolean;
 }) => (
-  <span aria-hidden="true" className={cn('block w-11', className)}>
-    <span className="relative z-10 mx-auto block size-7 rounded-full bg-[#1c120c] ring-2 ring-white/70" />
-    <span className="-mt-1 block">
-      <Body colour="#e8b400" isRunning={isRunning} />
-    </span>
+  <span aria-hidden="true" className={cn('block w-12', className)}>
+    <motion.span className="block origin-bottom" {...bob(isRunning)}>
+      <svg viewBox="0 0 48 66" className="block w-full">
+        <ellipse cx="24" cy="63" rx="14" ry="3" fill="#000" opacity="0.25" />
+        <path d="M19 45v13M29 45v13" stroke="#8a5a3c" strokeWidth="6" strokeLinecap="round" />
+        <path d="M19 53v6M29 53v6" stroke="#e8b400" strokeWidth="6.5" />
+        <path d="M15 59h8v5h-8zM25 59h8v5h-8z" fill="#14141a" />
+        <path d="M14 39h20l2 11-9 1-3-6-3 6-9-1z" fill="#14141a" />
+        <path d="M13 24 6 36M35 24l7 12" stroke="#8a5a3c" strokeWidth="5" strokeLinecap="round" />
+        <path d="M15 20h18l8 8-5 6-3-3v11H15V31l-3 3-5-6z" fill="#ffd23f" stroke="#8a6a00" />
+        <text x="24" y="36" textAnchor="middle" fontSize="11" fontWeight="800" fill="#14141a">
+          10
+        </text>
+        <path d="M20 15h8v6h-8z" fill="#8a5a3c" />
+        <circle cx="14.5" cy="11" r="2.5" fill="#8a5a3c" />
+        <circle cx="33.5" cy="11" r="2.5" fill="#8a5a3c" />
+        <circle cx="24" cy="10" r="9.5" fill="#1c120c" />
+        <path d="M19 16q5 3 10 0" stroke="#8a5a3c" strokeWidth="2" fill="none" />
+      </svg>
+    </motion.span>
   </span>
 );
 

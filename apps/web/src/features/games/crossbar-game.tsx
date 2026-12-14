@@ -4,12 +4,13 @@ import { motion } from 'motion/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CharacterLine } from './characters';
-import { Attempts, Flash, PowerMeter } from './effects';
+import { Flash, PowerMeter, Ripple, Scoreboard } from './effects';
 import { Player } from './figures';
 import { Football } from './football-art';
 import { GameOver } from './game-over';
 import { GameShell } from './game-shell';
 import { Goal, Stadium } from './scene';
+import { buzz, sounds } from './sound';
 import { useFinishGame } from './use-finish-game';
 import { useSweep } from './use-sweep';
 
@@ -34,8 +35,18 @@ export const CrossbarGame = () => {
   const target = Math.min(shots.length, SHOTS - 1);
 
   const act = () => {
-    if (!isAiming) return setAiming(true);
+    if (!isAiming) {
+      sounds.tap();
+      return setAiming(true);
+    }
     const next = [...shots, sweep];
+    const hit = isHit(sweep, shots.length);
+    sounds.kick();
+    if (hit) {
+      sounds.post(0.45);
+      sounds.cheer(0.55);
+    } else sounds.groan(0.55);
+    buzz(hit ? [30, 60, 90] : 40);
     setShots(next);
     setAiming(false);
     if (next.length === SHOTS) finish(next.filter(isHit).length);
@@ -70,7 +81,7 @@ export const CrossbarGame = () => {
         >
           <Goal className="inset-0" />
         </motion.div>
-        <Player who="kaka" className="absolute bottom-2 left-[34%]" />
+        <Player who="kaka" className="absolute bottom-1 left-[28%] w-16" />
         <motion.div
           key={`ball-${shots.length}-${last === undefined}`}
           className="absolute left-1/2 z-10 -ml-5 size-10"
@@ -88,8 +99,24 @@ export const CrossbarGame = () => {
         >
           <Football className="size-full drop-shadow-lg" spin={last === undefined ? 0 : 620} />
         </motion.div>
+        {lastHit ? (
+          <motion.div
+            key={`ring-${shots.length}`}
+            className="absolute inset-0"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.45, duration: 0.01 }}
+          >
+            <Ripple x="50%" y="30%" />
+          </motion.div>
+        ) : null}
         {last === undefined ? null : (
-          <Flash key={shots.length} text={lastHit ? 'Crossbar!' : 'Missed!'} isGood={lastHit} delay={0.45} />
+          <Flash
+            key={`flash-${shots.length}`}
+            text={lastHit ? 'Crossbar!' : 'Missed!'}
+            isGood={lastHit}
+            delay={0.45}
+          />
         )}
       </Stadium>
 
@@ -97,13 +124,14 @@ export const CrossbarGame = () => {
         value={isAiming && !isOver ? sweep : (shots.at(-1) ?? 0)}
         zone={{ from: SWEET - margin(target), width: margin(target) * 2 }}
       />
-      <p role="status" className="mt-2 flex justify-between font-semibold">
-        <span>{last === undefined ? '' : lastHit ? 'Crossbar!' : 'Missed.'}</span>
-        <span className="tabular-nums">
-          {hits} hits · {shots.length} of {SHOTS} taken
-        </span>
-      </p>
-      <Attempts results={shots.map(isHit)} total={SHOTS} />
+      <Scoreboard
+        message={
+          last === undefined ? `Shot ${Math.min(shots.length + 1, SHOTS)}` : lastHit ? 'Crossbar!' : 'Missed.'
+        }
+        detail={`${hits} hits · ${shots.length} of ${SHOTS} taken`}
+        results={shots.map(isHit)}
+        total={SHOTS}
+      />
       {isOver ? (
         <GameOver
           headline={`I hit the bar ${hits} of ${SHOTS} times`}

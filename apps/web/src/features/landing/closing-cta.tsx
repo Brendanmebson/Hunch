@@ -8,18 +8,18 @@ import { Reveal } from './reveal';
 export const ClosingCta = () => (
   <section
     aria-labelledby="closing-title"
-    className="relative mx-2 mt-20 mb-8 isolate overflow-hidden rounded-xxl bg-pitch-night px-6 py-20 text-center text-chalk sm:mx-6 sm:mt-28 sm:py-28 lg:mx-8"
+    className="relative mx-2 mt-20 mb-8 isolate overflow-hidden rounded-xxl bg-pitch-night px-6 pt-56 pb-14 text-center text-chalk sm:mx-6 sm:mt-28 sm:pt-72 sm:pb-16 lg:mx-8"
   >
     <Image
       src="/landing/goal-celebration.jpg"
       alt=""
       fill
       sizes="100vw"
-      className="-z-10 object-cover opacity-45 mix-blend-luminosity"
+      className="-z-10 object-cover object-top opacity-70 mix-blend-luminosity"
     />
     <div
       aria-hidden="true"
-      className="absolute inset-0 -z-10 bg-gradient-to-t from-pitch-night via-pitch-night/70 to-pitch-night/30"
+      className="absolute inset-0 -z-10 bg-gradient-to-t from-pitch-night via-pitch-night/75 to-transparent"
     />
     <Reveal className="mx-auto max-w-[36rem]">
       <h2

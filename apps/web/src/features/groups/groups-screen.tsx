@@ -20,7 +20,7 @@ export const GroupsScreen = () => {
   };
 
   return (
-    <section className="mx-auto max-w-[1180px] px-4 pt-8 pb-24 sm:px-6">
+    <section className="mx-auto max-w-[1320px] px-4 pt-8 pb-24 sm:px-6">
       <PageHeader title="Groups">
         Global is everyone on Hunch. Private groups are just you and the people you share the code with. Your
         picks on a match count in every group you’re in.

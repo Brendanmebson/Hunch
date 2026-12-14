@@ -53,7 +53,7 @@ const CardTable = ({ group }: { readonly group: Group }) => {
         >
           <span className="text-right text-mute tabular-nums">{row.rank}</span>
           <span className="truncate">
-            <PlayerName name={row.playerName} />
+            <PlayerName name={row.playerName} picture />
           </span>
           <span className="font-display font-bold tabular-nums">{row.points} pts</span>
         </li>

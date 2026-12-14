@@ -1,4 +1,5 @@
 import { Crest, LeagueLogo } from '@/components/crest';
+import { PlayerPhoto } from '@/components/player-photo';
 import { LEAGUE_LOGOS } from '@/lib/football-logos';
 import { SEASON_SECTION } from './content';
 import { Reveal } from './reveal';
@@ -27,14 +28,10 @@ const SeasonCard = ({ season }: { readonly season: SeasonLeague }) => (
 
     <dl className="mt-3 grid gap-3 text-small">
       <div className="flex items-center justify-between gap-3 rounded-lg bg-surface p-3">
-        <dt className="text-mute">Golden Boot club</dt>
+        <dt className="text-mute">Golden Boot</dt>
         <dd className="flex min-w-0 items-center gap-2 font-semibold">
-          <Crest
-            teamName={season.goldenBoot.name}
-            colour={season.goldenBoot.colour}
-            className="size-6 text-[0.55rem]"
-          />
           <span className="truncate">{season.goldenBoot.name}</span>
+          <PlayerPhoto name={season.goldenBoot.name} club={season.goldenBoot.club} className="size-10" />
         </dd>
       </div>
       <div className="flex items-center justify-between gap-3 rounded-lg bg-surface p-3">

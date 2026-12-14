@@ -105,7 +105,7 @@ export const GameBoardPanel = ({ game }: { readonly game?: GameId }) => {
               >
                 <span className="w-7 text-right tabular-nums">{row.rank}</span>
                 <span className="min-w-0 flex-1 truncate">
-                  <PlayerName name={row.playerName} />
+                  <PlayerName name={row.playerName} picture />
                 </span>
                 <span className="text-caption text-mute">{plural(row.days, 'day')}</span>
                 <span className="w-10 text-right font-display text-title font-bold tabular-nums">
@@ -122,7 +122,7 @@ export const GameBoardPanel = ({ game }: { readonly game?: GameId }) => {
                 className="flex items-center gap-3 rounded-md bg-soft px-3 py-2 text-small"
               >
                 <span className="min-w-0 flex-1 truncate font-semibold">
-                  <PlayerName name={play.playerName} />
+                  <PlayerName name={play.playerName} picture />
                 </span>
                 <span className="text-caption text-mute">
                   {DAY_FORMAT.format(new Date(`${play.date}T00:00:00`))}

@@ -1,5 +1,6 @@
 import type { FixtureFeed } from '@hunch/supabase';
-import type { LeagueTable } from '@hunch/types';
+import type { Fixture, LeagueTable } from '@hunch/types';
+import { withPlayerPhotos } from '@/lib/players/saved-photo';
 
 export class FootballFeedError extends Error {
   override readonly name = 'FootballFeedError';
@@ -23,7 +24,10 @@ export const fetchLeagueTable = (leagueId: number) =>
 /** The browser's side of the football feed: the server routes hold the API key and the cache. */
 export const createHttpFixtureFeed = (): FixtureFeed => ({
   listFixtures: async () => (await getJson('/api/football/fixtures')) ?? [],
-  getFixture: (fixtureId) => getJson(fixturePath(fixtureId)),
+  getFixture: async (fixtureId) => {
+    const fixture = await getJson<Fixture>(fixturePath(fixtureId));
+    return fixture && withPlayerPhotos(fixture);
+  },
   getOutcome: (fixtureId) => getJson(`${fixturePath(fixtureId)}/outcome`),
   getFixtureStats: (fixtureId) => getJson(`${fixturePath(fixtureId)}/stats`),
 });

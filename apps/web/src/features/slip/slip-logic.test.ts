@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countPicks, draftFor, removePick, samePicks, togglePick, withDraft } from './slip-logic';
+import { countPicks, draftFor, removePick, samePicks, toggleBanker, togglePick, withDraft } from './slip-logic';
 
 describe('slip logic', () => {
   const saved = { 'che-avl': { '1x2': 'H' } };
@@ -40,5 +40,22 @@ describe('slip logic', () => {
   it('compares pick sets by content', () => {
     expect(samePicks({ a: '1', b: '2' }, { b: '2', a: '1' })).toBe(true);
     expect(samePicks({ a: '1' }, { a: '2' })).toBe(false);
+  });
+});
+
+describe('the five-pick limit and the Banker', () => {
+  const full = { a: '1', b: '1', c: '1', d: '1', e: '1' };
+
+  it('ignores a sixth market but lets a picked one change', () => {
+    expect(togglePick(full, 'f', '1')).toEqual(full);
+    expect(togglePick(full, 'a', '2')).toEqual({ ...full, a: '2' });
+  });
+
+  it('does not count the Banker as a pick, and drops it with its pick', () => {
+    const banked = toggleBanker(full, 'a');
+    expect(countPicks({ match: banked }, ['match'])).toBe(5);
+    expect(togglePick(banked, 'a', '1')).toEqual({ b: '1', c: '1', d: '1', e: '1' });
+    expect(removePick(banked, 'b')).toMatchObject({ banker: 'a' });
+    expect(toggleBanker(banked, 'a')).toEqual(full);
   });
 });

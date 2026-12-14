@@ -403,6 +403,7 @@ const STACKS_BY_PACK: Readonly<Record<string, readonly number[]>> = {
   'pack-700': [4, 2],
   'pack-1500': [5, 4],
   'pack-4000': [4, 6, 3],
+  'pack-7000': [5, 7, 6],
 };
 
 export const CoinStackArt = ({ packId, className }: ArtProps & { readonly packId: string }) => {
@@ -683,6 +684,55 @@ const RedCard = ({ className }: ArtProps) => (
   </Art>
 );
 
+/** Derby day: two flags facing off. */
+const DerbyFlags = ({ className }: ArtProps) => (
+  <Art className={className}>
+    <path d="M12 8v32M36 8v32" className="stroke-ink" strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M13 10h13l-3 6 3 6H13Z" className="fill-referee stroke-referee-deep" strokeWidth="1.4" />
+    <path d="M35 18H22l3 6-3 6h13Z" className="fill-pitch" />
+  </Art>
+);
+
+/** Big reactions: a face laughing till it cries. */
+const LaughingFace = ({ className }: ArtProps) => (
+  <Art className={className}>
+    <circle cx="24" cy="24" r="17" className="fill-referee stroke-referee-deep" strokeWidth="1.6" />
+    <path
+      d="M14 20q4-5 8 0M26 20q4-5 8 0"
+      fill="none"
+      className="stroke-ink"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    />
+    <path d="M15 27h18a9 9 0 0 1-18 0Z" className="fill-ink" />
+  </Art>
+);
+
+/** Animal FC: a paw print. */
+const PawPrint = ({ className }: ArtProps) => (
+  <Art className={className}>
+    <circle cx="24" cy="24" r="19" className="fill-pitch" />
+    <ellipse cx="24" cy="31" rx="9" ry="7" className="fill-chalk" />
+    <circle cx="13" cy="22" r="3.6" className="fill-chalk" />
+    <circle cx="20" cy="15" r="3.6" className="fill-chalk" />
+    <circle cx="29" cy="15" r="3.6" className="fill-chalk" />
+    <circle cx="36" cy="22" r="3.6" className="fill-chalk" />
+  </Art>
+);
+
+/** Gold legends: a crown on black. */
+const Crown = ({ className }: ArtProps) => (
+  <Art className={className}>
+    <circle cx="24" cy="24" r="20" className="fill-ink stroke-referee" strokeWidth="2" />
+    <path
+      d="M12 31 10 15l8 7 6-11 6 11 8-7-2 16Z"
+      className="fill-referee stroke-referee-deep"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+    />
+  </Art>
+);
+
 // Lookups ------------------------------------------------------------------------
 
 const ITEM_ART: Readonly<Record<string, (props: ArtProps) => ReactNode>> = {
@@ -700,6 +750,10 @@ const ITEM_ART: Readonly<Record<string, (props: ArtProps) => ReactNode>> = {
   'st-wahala': WahalaBubble,
   'st-terrace': Megaphone,
   'st-tactics': TacticsArrows,
+  'st-derby': DerbyFlags,
+  'st-reactions': LaughingFace,
+  'st-animals': PawPrint,
+  'st-legends': Crown,
   'h-double': DoubleCoin,
   glove: GoldenGlove,
   hattrick: HatTrickBalls,

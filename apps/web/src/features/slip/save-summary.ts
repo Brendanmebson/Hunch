@@ -10,6 +10,7 @@ export const saveSummary = (results: readonly SavePicksResult[]): string => {
   const saved = count('saved');
   const locked = count('locked');
   const contradicts = count('contradicts');
+  const tooMany = count('too_many');
   const unknown = count('unknown_fixture');
   return [
     saved ? `Saved ${matchesLabel(saved)}. The group calls now include you.` : '',
@@ -17,6 +18,7 @@ export const saveSummary = (results: readonly SavePicksResult[]): string => {
     contradicts
       ? `${matchesLabel(contradicts)} still ${contradicts === 1 ? 'has' : 'have'} picks that contradict each other.`
       : '',
+    tooMany ? `${matchesLabel(tooMany)} still over the pick limit.` : '',
     unknown
       ? `${matchesLabel(unknown)} ${unknown === 1 ? 'is' : 'are'} no longer listed, so ${unknown === 1 ? 'it was' : 'they were'} removed.`
       : '',

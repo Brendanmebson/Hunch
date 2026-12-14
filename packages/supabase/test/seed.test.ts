@@ -124,3 +124,12 @@ describe('seed stats', () => {
     await expect(broke.unlockDeepStats('liv-mci')).rejects.toThrow('Not enough coins');
   });
 });
+
+describe('daily check-in', () => {
+  it('happens by itself when a prediction is saved', async () => {
+    const data = createSeedDataSource({ storage: createMemoryStorage({}), now: () => MATCHDAY });
+    expect((await data.getRewards()).checkedInToday).toBe(false);
+    await data.savePicks({ 'liv-mci': { '1x2': 'A' } });
+    expect(await data.getRewards()).toMatchObject({ checkedInToday: true, streakDays: 3 });
+  });
+});

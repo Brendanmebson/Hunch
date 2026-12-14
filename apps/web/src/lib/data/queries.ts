@@ -5,6 +5,7 @@ import type { GroupCrest, PassTrack, ScoringRules, GameId } from '@hunch/scoring
 import type { DemoPurchase, GrowthEvent, OwnMessageBody, Slip, GameRange } from '@hunch/supabase';
 import { fetchLeagueTable } from '@/lib/football/http-feed';
 import { startPurchase } from '@/lib/payments/start-purchase';
+import { useHydrated } from '@/lib/use-hydrated';
 import type { ChatMessage, SeasonPicks } from '@hunch/types';
 import { useEffect } from 'react';
 import { useDataSource } from './data-source-context';
@@ -24,6 +25,9 @@ export const queryKeys = {
   session: ['session'] as const,
   seasonLeagues: ['season-leagues'] as const,
   seasonPicks: ['season-picks'] as const,
+  seasonCalls: (groupId: string) => ['season-calls', groupId] as const,
+  ballonDorPick: ['ballon-dor-pick'] as const,
+  ballonDorCall: (groupId: string) => ['ballon-dor-call', groupId] as const,
   groupByCode: (code: string) => ['group-by-code', code] as const,
   messages: (groupId: string) => ['messages', groupId] as const,
   rewards: ['rewards'] as const,
@@ -36,6 +40,7 @@ export const queryKeys = {
   groupRuns: (groupId: string) => ['group-runs', groupId] as const,
   leagueTable: (leagueId: number) => ['league-table', leagueId] as const,
   profile: ['profile'] as const,
+  memberPictures: ['member-pictures'] as const,
   reminders: ['reminders'] as const,
 };
 
@@ -66,6 +71,15 @@ export const useLeagueTableQuery = (leagueId: number) =>
 export const useGroupsQuery = () => {
   const dataSource = useDataSource();
   return useQuery({ queryKey: queryKeys.groups, queryFn: dataSource.listGroups });
+};
+
+export const useMemberPicturesQuery = () => {
+  const dataSource = useDataSource();
+  return useQuery({
+    queryKey: queryKeys.memberPictures,
+    queryFn: dataSource.getMemberPictures,
+    staleTime: 5 * 60_000,
+  });
 };
 
 export const useCoinBalanceQuery = () => {
@@ -133,7 +147,7 @@ export const useSavePicksMutation = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.myPicks });
       void queryClient.invalidateQueries({ queryKey: queryKeys.allGroupPicks });
       void queryClient.invalidateQueries({ queryKey: queryKeys.seasonPass });
-      // A call unlocks the day's check-in.
+      // A call checks the player in for the day.
       void queryClient.invalidateQueries({ queryKey: queryKeys.rewards });
       // The first pick pays a bonus.
       void queryClient.invalidateQueries({ queryKey: queryKeys.coinBalance });
@@ -168,6 +182,15 @@ export const useSeasonPicksQuery = () => {
   return useQuery({ queryKey: queryKeys.seasonPicks, queryFn: dataSource.getSeasonPicks });
 };
 
+/** What a group predicted for the season. Empty until predictions close. */
+export const useGroupSeasonCallsQuery = (groupId: string) => {
+  const dataSource = useDataSource();
+  return useQuery({
+    queryKey: queryKeys.seasonCalls(groupId),
+    queryFn: () => dataSource.getGroupSeasonCalls(groupId),
+  });
+};
+
 export const useSaveSeasonPicksMutation = () => {
   const dataSource = useDataSource();
   const queryClient = useQueryClient();
@@ -175,6 +198,29 @@ export const useSaveSeasonPicksMutation = () => {
     mutationFn: ({ league, picks }: { readonly league: string; readonly picks: SeasonPicks }) =>
       dataSource.saveSeasonPicks(league, picks),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.seasonPicks }),
+  });
+};
+
+export const useBallonDorPickQuery = () => {
+  const dataSource = useDataSource();
+  return useQuery({ queryKey: queryKeys.ballonDorPick, queryFn: dataSource.getBallonDorPick });
+};
+
+/** Who a group backed for the Ballon d'Or. Null until predictions close. */
+export const useGroupBallonDorCallQuery = (groupId: string) => {
+  const dataSource = useDataSource();
+  return useQuery({
+    queryKey: queryKeys.ballonDorCall(groupId),
+    queryFn: () => dataSource.getGroupBallonDorCall(groupId),
+  });
+};
+
+export const useSaveBallonDorPickMutation = () => {
+  const dataSource = useDataSource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (player: string | null) => dataSource.saveBallonDorPick(player),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.ballonDorPick }),
   });
 };
 
@@ -203,8 +249,13 @@ export const useGroupByCodeQuery = (code: string) => {
 
 const appendMessage =
   (message: ChatMessage) =>
-  (current: readonly ChatMessage[] | undefined): readonly ChatMessage[] | undefined =>
-    current && !current.some((existing) => existing.id === message.id) ? [...current, message] : current;
+  (current: readonly ChatMessage[] | undefined): readonly ChatMessage[] | undefined => {
+    if (!current) return current;
+    // A message seen before has been edited, deleted or reacted to.
+    return current.some((existing) => existing.id === message.id)
+      ? current.map((existing) => (existing.id === message.id ? message : existing))
+      : [...current, message];
+  };
 
 /**
  * A group's chat, kept live. New messages from the subscription are appended to
@@ -238,7 +289,37 @@ export const useSendMessageMutation = (groupId: string) => {
   const dataSource = useDataSource();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: OwnMessageBody) => dataSource.sendMessage(groupId, body),
+    mutationFn: ({
+      body,
+      replyTo,
+    }: {
+      readonly body: OwnMessageBody;
+      readonly replyTo?: string | undefined;
+    }) => dataSource.sendMessage(groupId, body, replyTo),
+    onSuccess: (message) => queryClient.setQueryData(queryKeys.messages(groupId), appendMessage(message)),
+  });
+};
+
+/** Editing, deleting and reacting all hand back the message as it now stands. */
+export const useChangeMessageMutation = (groupId: string) => {
+  const dataSource = useDataSource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      change:
+        | { readonly kind: 'edit'; readonly id: string; readonly text: string }
+        | { readonly kind: 'delete'; readonly id: string }
+        | { readonly kind: 'react'; readonly id: string; readonly emoji: string | null },
+    ) => {
+      switch (change.kind) {
+        case 'edit':
+          return dataSource.editMessage(groupId, change.id, change.text);
+        case 'delete':
+          return dataSource.deleteMessage(groupId, change.id);
+        case 'react':
+          return dataSource.reactToMessage(groupId, change.id, change.emoji);
+      }
+    },
     onSuccess: (message) => queryClient.setQueryData(queryKeys.messages(groupId), appendMessage(message)),
   });
 };
@@ -258,7 +339,10 @@ export const useSendGiftMutation = (groupId: string) => {
 
 export const useRewardsQuery = () => {
   const dataSource = useDataSource();
-  return useQuery({ queryKey: queryKeys.rewards, queryFn: dataSource.getRewards });
+  const isHydrated = useHydrated();
+  const query = useQuery({ queryKey: queryKeys.rewards, queryFn: dataSource.getRewards });
+  // The header loads rewards early, so a page still hydrating must not see them before the server's HTML matches.
+  return { ...query, data: isHydrated ? query.data : undefined };
 };
 
 /** Everything a coin change can affect: the balance, what's owned and which rewards are left. */
@@ -323,8 +407,9 @@ export const useRecordGamePlayMutation = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.missions });
       void queryClient.invalidateQueries({ queryKey: queryKeys.gameBoards });
       void queryClient.invalidateQueries({ queryKey: queryKeys.coinBalance });
-      // A finished game unlocks the day's check-in.
+      // A finished game checks the player in for the day.
       void queryClient.invalidateQueries({ queryKey: queryKeys.rewards });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.seasonPass });
     },
   });
 };

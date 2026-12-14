@@ -5,12 +5,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { CharacterLine } from './characters';
-import { Attempts, Flash } from './effects';
+import { Flash, Ripple, Scoreboard } from './effects';
 import { Glove, Player } from './figures';
 import { Football } from './football-art';
 import { GameOver } from './game-over';
 import { GameShell } from './game-shell';
 import { Goal, Stadium } from './scene';
+import { buzz, sounds } from './sound';
 import { useFinishGame } from './use-finish-game';
 
 const SHOTS = 10;
@@ -46,6 +47,7 @@ export const SavesGame = () => {
   const shoot = useCallback(() => {
     gloveRef.current = null;
     setGlove(null);
+    sounds.kick();
     setShots((list) => [...list, { target: Math.floor(Math.random() * SPOTS.length), saved: null }]);
   }, []);
 
@@ -55,6 +57,11 @@ export const SavesGame = () => {
       const arrive = setTimeout(
         () => {
           const saved = gloveRef.current === current.target;
+          if (saved) {
+            sounds.block();
+            sounds.cheer(0.05);
+          } else sounds.groan();
+          buzz(saved ? [30, 60, 90] : 120);
           setShots((list) => [...list.slice(0, -1), { ...current, saved }]);
         },
         flightMs(shots.length - 1),
@@ -74,6 +81,7 @@ export const SavesGame = () => {
     if (!isFlying || gloveRef.current !== null) return;
     gloveRef.current = spot;
     setGlove(spot);
+    sounds.tap();
   };
 
   const line = !current
@@ -98,7 +106,16 @@ export const SavesGame = () => {
       <CharacterLine who="tunde" line={line} />
       <Stadium horizon={82} className="h-72">
         <Goal className="inset-x-3 top-3 bottom-[18%]" hit={current?.saved === false ? shots.length : 0} />
-        <Player who="tunde" className="absolute bottom-1 left-[36%] w-10" />
+        {/* Tunde steps into every shot. */}
+        <motion.div
+          key={`striker-${shots.length}`}
+          className="absolute bottom-0 left-[24%] z-10 w-20"
+          initial={{ x: -18 }}
+          animate={{ x: current ? 14 : -18 }}
+          transition={{ duration: 0.2 }}
+        >
+          <Player who="tunde" className="w-20" />
+        </motion.div>
         {SPOTS.map((spot, index) => (
           <button
             key={spot.name}
@@ -107,16 +124,16 @@ export const SavesGame = () => {
             onPointerDown={() => dive(index)}
             onClick={(event) => event.detail === 0 && dive(index)}
             className={cn(
-              'absolute z-10 grid size-20 -translate-1/2 touch-none place-items-center rounded-full border-2 border-dashed border-white/40 bg-white/5 transition-colors',
-              isFlying && 'hover:border-referee',
-              glove === index && 'border-solid border-referee bg-referee/40',
+              'absolute z-10 grid size-20 -translate-1/2 touch-none place-items-center rounded-full border-2 border-white/15 bg-[radial-gradient(circle,rgb(255_255_255/0.22)_0_5px,transparent_6px)] transition-[border-color,background-color,transform] active:scale-90',
+              isFlying && 'border-white/45 hover:border-referee',
+              glove === index && 'border-referee bg-referee/40',
             )}
             style={{ left: spot.left, top: spot.top }}
           >
             {glove === index ? (
               <motion.span initial={{ scale: 0.4 }} animate={{ scale: 1 }} className="flex">
-                <Glove className="w-7" />
-                <Glove className="-ml-1 w-7 -scale-x-100" />
+                <Glove className="w-10" />
+                <Glove className="-ml-1.5 w-10 -scale-x-100" />
               </motion.span>
             ) : null}
           </button>
@@ -140,22 +157,30 @@ export const SavesGame = () => {
             />
           </motion.div>
         ) : null}
+        {current && current.saved === true ? (
+          <Ripple
+            key={`stop-${shots.length}`}
+            x={SPOTS[current.target]?.left ?? '50%'}
+            y={SPOTS[current.target]?.top ?? '50%'}
+          />
+        ) : null}
         {current && current.saved !== null ? (
           <Flash
-            key={shots.length}
+            key={`flash-${shots.length}`}
             text={current.saved ? 'Saved!' : 'Goal!'}
             isGood={current.saved}
             delay={0}
           />
         ) : null}
       </Stadium>
-      <p role="status" className="mt-3 flex justify-between font-semibold">
-        <span>{current?.saved === null || !current ? '' : current.saved ? 'Saved!' : 'Goal!'}</span>
-        <span className="tabular-nums">
-          {saves} saved · shot {shots.length} of {SHOTS}
-        </span>
-      </p>
-      <Attempts results={shots.flatMap((shot) => (shot.saved === null ? [] : [shot.saved]))} total={SHOTS} />
+      <Scoreboard
+        message={
+          !current ? 'Ready?' : current.saved === null ? 'Incoming!' : current.saved ? 'Saved!' : 'Goal!'
+        }
+        detail={`${saves} saved · shot ${shots.length} of ${SHOTS}`}
+        results={shots.flatMap((shot) => (shot.saved === null ? [] : [shot.saved]))}
+        total={SHOTS}
+      />
       {isOver ? (
         <GameOver
           headline={`I saved ${saves} of ${SHOTS}`}
@@ -166,7 +191,14 @@ export const SavesGame = () => {
           }}
         />
       ) : shots.length ? null : (
-        <Button size="lg" className="mt-3 w-full" onClick={shoot}>
+        <Button
+          size="lg"
+          className="mt-3 w-full"
+          onClick={() => {
+            sounds.whistle();
+            shoot();
+          }}
+        >
           Start
         </Button>
       )}

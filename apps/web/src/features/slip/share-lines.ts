@@ -1,4 +1,4 @@
-import { marketMapFor, optionLabel } from '@hunch/markets';
+import { marketMapFor, optionLabel, pickEntries } from '@hunch/markets';
 import type { Fixture, PickSet } from '@hunch/types';
 import { draftFor, type Drafts } from './slip-logic';
 
@@ -18,7 +18,7 @@ export const shareLines = (
   return fixtureIds.flatMap((fixtureId) => {
     const fixture = openFixtures.find((candidate) => candidate.id === fixtureId);
     if (!fixture) return [];
-    const picks = Object.entries(draftFor(drafts, saved, fixture.id));
+    const picks = pickEntries(draftFor(drafts, saved, fixture.id));
     const markets = marketMapFor(fixture);
     const named = picks.slice(0, PICKS_NAMED).flatMap(([marketKey, optionKey]) => {
       const market = markets.get(marketKey);

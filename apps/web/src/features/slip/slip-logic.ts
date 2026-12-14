@@ -1,3 +1,4 @@
+import { BANKER_KEY, MAX_PICKS_PER_MATCH, pickCount } from '@hunch/markets';
 import type { PickSet } from '@hunch/types';
 
 export type Drafts = Readonly<Record<string, PickSet>>;
@@ -27,17 +28,30 @@ export const withDraft = (
   return samePicks(draft, saved ?? EMPTY) ? others : { ...others, [fixtureId]: draft };
 };
 
-/** Tapping an option picks it; tapping the picked option again clears that market. */
-export const togglePick = (current: PickSet, marketKey: string, optionKey: string): PickSet => {
-  if (current[marketKey] !== optionKey) return { ...current, [marketKey]: optionKey };
-  const { [marketKey]: _cleared, ...others } = current;
-  return others;
-};
-
+/** Drops one market's pick, and the Banker with it if it was on that pick. */
 export const removePick = (current: PickSet, marketKey: string): PickSet => {
   const { [marketKey]: _removed, ...others } = current;
-  return others;
+  if (others[BANKER_KEY] !== marketKey) return others;
+  const { [BANKER_KEY]: _banker, ...picks } = others;
+  return picks;
+};
+
+/**
+ * Tapping an option picks it; tapping the picked option again clears that market.
+ * A new market is ignored once the match has its five picks.
+ */
+export const togglePick = (current: PickSet, marketKey: string, optionKey: string): PickSet => {
+  if (current[marketKey] === optionKey) return removePick(current, marketKey);
+  if (current[marketKey] === undefined && pickCount(current) >= MAX_PICKS_PER_MATCH) return current;
+  return { ...current, [marketKey]: optionKey };
+};
+
+/** Makes a pick the match's Banker, or takes the Banker off it. */
+export const toggleBanker = (current: PickSet, marketKey: string): PickSet => {
+  if (current[BANKER_KEY] !== marketKey) return { ...current, [BANKER_KEY]: marketKey };
+  const { [BANKER_KEY]: _banker, ...picks } = current;
+  return picks;
 };
 
 export const countPicks = (drafts: Drafts, fixtureIds: readonly string[]): number =>
-  fixtureIds.reduce((total, fixtureId) => total + Object.keys(drafts[fixtureId] ?? EMPTY).length, 0);
+  fixtureIds.reduce((total, fixtureId) => total + pickCount(drafts[fixtureId] ?? EMPTY), 0);

@@ -1,3 +1,4 @@
+import { COIN_REWARDS, FIRST_PICK_COINS, GAME_REWARD_COINS, INVITE_WELCOME_COINS } from '@hunch/scoring';
 import type { CountryCode } from '@/lib/countries';
 import type { LeagueName } from '@/lib/football-logos';
 
@@ -6,6 +7,7 @@ export const NAV_LINKS = [
   { label: 'How it works', href: '/how-it-works' },
   { label: 'Leagues', href: '/#leagues' },
   { label: 'Markets', href: '/markets' },
+  { label: 'Games', href: '/#games' },
   { label: 'Pricing', href: '/pricing' },
   { label: 'FAQ', href: '/faq' },
 ] as const;
@@ -18,7 +20,7 @@ export const PAGE_HERO = {
   },
   markets: {
     title: 'Every market, no odds',
-    body: 'Result, goals, scorers, corners, cards. Pick as many as you like, and nobody stakes a thing.',
+    body: 'Result, goals, scorers, corners, cards. Five picks a match, and nobody stakes a thing.',
   },
   pricing: {
     title: 'Plans for your group',
@@ -32,7 +34,7 @@ export const PAGE_HERO = {
 
 export const HERO = {
   headline: 'Call every match with friends – no odds, no stakes',
-  subline: 'Pick any market, see what your group thinks, and climb the table.',
+  subline: 'Pick any market, see what your group thinks, climb the table and play between matches.',
   cta: 'Open Hunch',
   ctaHref: '/today',
 } as const;
@@ -46,14 +48,8 @@ export const LEAGUE_STRIP = {
     'Bundesliga',
     'Ligue 1',
     'Champions League',
-    'Europa League',
     'Eredivisie',
     'Primeira Liga',
-    'Süper Lig',
-    'Saudi Pro League',
-    'MLS',
-    'Brasileirão',
-    'Liga MX',
   ] satisfies readonly LeagueName[],
 } as const;
 
@@ -68,7 +64,7 @@ export const ADVANTAGES = [
   {
     id: 'markets',
     title: 'Every market, no odds',
-    body: 'Result, goals, scorers, corners, cards. Pick as many as you like. Nobody stakes a thing.',
+    body: 'Result, goals, scorers, corners, cards. Five picks a match. Nobody stakes a thing.',
   },
   {
     id: 'tables',
@@ -236,7 +232,7 @@ export const MARKETS_SECTION = {
 
 export const LEAGUES_SECTION = {
   title: 'For fans of every league',
-  body: 'Premier League to MLS, La Liga to the Saudi Pro League. Follow the matches your group cares about.',
+  body: 'The big five, the Champions League, the Eredivisie and the Primeira Liga. Follow the matches your group cares about.',
 } as const;
 
 export const GROUP_SECTION = {
@@ -262,28 +258,9 @@ const GROUP_NAMES: Readonly<Record<CountryCode, SixNames>> = {
   INTL: ['Alex', 'Sam', 'Jordan', 'Chris', 'Taylor', 'Max'],
 };
 
-/**
- * Profile pictures, mixed like a real group's: a serious photo, a goofy selfie, club
- * crests, emoji and cartoon faces. Portraits are randomuser.me ids in public/avatars/photos.
- */
+/** Profile pictures, mixed like a real group's: robots, pixel people, doodles, emoji and club crests. */
 export type Avatar =
-  | { readonly kind: 'photo'; readonly src: string; readonly focus?: string }
-  | { readonly kind: 'crest'; readonly club: string }
-  | { readonly kind: 'cartoon'; readonly src: string };
-
-const PORTRAITS: Readonly<Record<CountryCode, { readonly serious: number; readonly funny: number }>> = {
-  NG: { serious: 80, funny: 55 },
-  GH: { serious: 59, funny: 25 },
-  KE: { serious: 53, funny: 70 },
-  ZA: { serious: 91, funny: 3 },
-  GB: { serious: 14, funny: 41 },
-  US: { serious: 64, funny: 84 },
-  DE: { serious: 52, funny: 27 },
-  ES: { serious: 20, funny: 23 },
-  FR: { serious: 46, funny: 81 },
-  IT: { serious: 33, funny: 39 },
-  INTL: { serious: 97, funny: 12 },
-};
+  { readonly kind: 'crest'; readonly club: string } | { readonly kind: 'cartoon'; readonly src: string };
 
 /** Clubs two members use as their picture: a local favourite and a rival. */
 const CREST_PICTURES: Readonly<Record<CountryCode, readonly [string, string]>> = {
@@ -307,14 +284,21 @@ const fileSlug = (name: string): string =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
-const portrait = (id: number): Avatar => ({ kind: 'photo', src: `/avatars/photos/person-${id}.jpg` });
 const cartoon = (style: 'fun-emoji' | 'big-smile', name: string): Avatar => ({
   kind: 'cartoon',
   src: `/avatars/cartoons/${style}-${fileSlug(name)}.svg`,
 });
 
-/** The viewer: the face-painted fan from the hero photos. */
-export const VIEWER_AVATAR: Avatar = { kind: 'photo', src: '/landing/fan-face-paint.jpg', focus: '50% 28%' };
+const picture = (file: string): Avatar => ({ kind: 'cartoon', src: `/avatars/cartoons/${file}.svg` });
+
+export const VIEWER_AVATAR: Avatar = picture('adventurer-mango');
+
+/** The people in the small sample tables: the same faces wherever they appear. */
+export const SAMPLE_PEOPLE = {
+  You: VIEWER_AVATAR,
+  Ama: picture('big-ears-comet'),
+  Tobi: picture('bottts-turbo'),
+} as const satisfies Readonly<Record<string, Avatar>>;
 
 /** Nigeria keeps the prototype's Pidgin banter; everywhere else gets plain English. */
 const BANTER = {
@@ -362,16 +346,15 @@ export const sampleGroupFor = (
   const [leader, second, third, fourth, fifth, sixth] = GROUP_NAMES[code];
   const banter = code === 'NG' ? BANTER.pidgin : BANTER.english;
   const [opener, challenge, viewerCall, reply] = banter.lines;
-  const photos = PORTRAITS[code];
   const [favouriteClub, rivalClub] = CREST_PICTURES[code];
-  const leaderAvatar = portrait(photos.serious);
+  const leaderAvatar = picture('pixel-art-ninja');
   return {
     table: [
       { name: leader, right: 31, points: 52, avatar: leaderAvatar },
       { name: 'You', right: 29, points: 47, avatar: VIEWER_AVATAR },
       { name: second, right: 27, points: 44, avatar: { kind: 'crest', club: favouriteClub } },
       { name: third, right: 24, points: 39, avatar: cartoon('fun-emoji', third) },
-      { name: fourth, right: 22, points: 35, avatar: portrait(photos.funny) },
+      { name: fourth, right: 22, points: 35, avatar: picture('croodles-pickle') },
     ],
     chat: [
       { from: fifth, time: '08:40', text: opener, avatar: cartoon('big-smile', fifth) },
@@ -385,12 +368,12 @@ export const sampleGroupFor = (
 
 export const SEASON_SECTION = {
   title: 'Call the whole season',
-  body: 'Before a ball is kicked: who wins the league, which club has the Golden Boot winner, the top four and the drop. Settled in May.',
+  body: 'Before a ball is kicked: who wins the league, the Golden Boot, assists and Golden Glove, the Ballon d’Or, the top four and the drop. Settled in May.',
   leagues: [
     {
       league: 'Premier League',
       winner: { name: 'Arsenal', colour: '#ef0107', share: 38 },
-      goldenBoot: { name: 'Man City', colour: '#6cabdd' },
+      goldenBoot: { name: 'Erling Haaland', club: 'Man City' },
       topFour: [
         { name: 'Arsenal', colour: '#ef0107' },
         { name: 'Liverpool', colour: '#c8102e' },
@@ -401,7 +384,7 @@ export const SEASON_SECTION = {
     {
       league: 'La Liga',
       winner: { name: 'Real Madrid', colour: '#e0e0e0', share: 52 },
-      goldenBoot: { name: 'Barcelona', colour: '#a50044' },
+      goldenBoot: { name: 'Kylian Mbappé', club: 'Real Madrid' },
       topFour: [
         { name: 'Real Madrid', colour: '#e0e0e0' },
         { name: 'Barcelona', colour: '#a50044' },
@@ -412,7 +395,7 @@ export const SEASON_SECTION = {
     {
       league: 'Serie A',
       winner: { name: 'Inter', colour: '#0068a8', share: 41 },
-      goldenBoot: { name: 'Napoli', colour: '#12a0d7' },
+      goldenBoot: { name: 'Lautaro Martínez', club: 'Inter' },
       topFour: [
         { name: 'Inter', colour: '#0068a8' },
         { name: 'Napoli', colour: '#12a0d7' },
@@ -423,7 +406,7 @@ export const SEASON_SECTION = {
   ] satisfies readonly {
     league: LeagueName;
     winner: SampleTeam & { share: number };
-    goldenBoot: SampleTeam;
+    goldenBoot: { name: string; club: string };
     topFour: readonly SampleTeam[];
   }[],
 } as const;
@@ -440,6 +423,7 @@ export const PRICING_SECTION = {
         'Every market on every match',
         'Private groups with invite codes',
         'Group tables and chat',
+        'Mini games, daily quiz and missions',
         'Season outrights',
       ],
       cta: 'Start free',
@@ -480,12 +464,26 @@ export const FAQ_SECTION = {
     {
       question: 'Is Hunch betting?',
       answer:
-        "No. There are no odds and nothing to stake. You can't put coins or money on a pick, and you can't win either from a match. You play for points and the right to talk.",
+        "No. There are no betting odds and nothing to stake. You can't put coins or money on a pick, and you can't win either from a match. You play for points and the right to talk.",
+    },
+    {
+      question: 'Is there anything to do between matches?',
+      answer:
+        'Yes. Six mini games, a daily football quiz, and daily and weekly missions. Each game has its own leaderboard for your group.',
     },
     {
       question: 'What are coins for?',
       answer:
-        'Fun extras: stickers, name looks, badges, chat packs and group perks. Coins only go one way. You can earn or buy them, but they never cash out.',
+        'Fun extras: stickers, name looks, clothes for your player, badges, chat packs and group perks. Coins only go one way. You can earn or buy them, but they never cash out.',
+    },
+    {
+      question: 'What happens when I invite a friend?',
+      answer: `They join with your code. When they make their first pick, you get ${COIN_REWARDS.inviteFriend} coins and they get ${INVITE_WELCOME_COINS}.`,
+    },
+    {
+      question: 'Can my group score picks its own way?',
+      answer:
+        'Yes, with the Custom scoring perk. Make a type of market count double or triple in your group’s table, or switch it off. It comes with Group Pro or can be bought with coins.',
     },
     {
       question: 'When do picks lock?',
@@ -500,12 +498,12 @@ export const FAQ_SECTION = {
     {
       question: 'Which leagues are on Hunch?',
       answer:
-        'The Premier League, La Liga, Serie A, Bundesliga and Ligue 1, the Champions League and Europa League, plus the Eredivisie, Primeira Liga, Süper Lig, Saudi Pro League, MLS, Brasileirão and Liga MX.',
+        'The Premier League, La Liga, Serie A, Bundesliga, Ligue 1, the Champions League, the Eredivisie and the Primeira Liga.',
     },
     {
       question: 'How are points scored?',
       answer:
-        'Each right pick earns the points shown on its market. Harder calls, like an exact score, are worth more. Void picks, like draw no bet on a draw, score nothing either way.',
+        'You get five picks a match. A right one wins the points shown on it, more the less likely it is, and a wrong one costs 10. Make one your Banker to double both. Void picks, like draw no bet on a draw, score nothing either way, and a week never goes below zero.',
     },
   ],
 } as const;
@@ -523,6 +521,8 @@ export const FOOTER_COLUMNS = [
     title: 'Play',
     links: [
       { label: 'Today', href: '/today' },
+      { label: 'Games', href: '/missions' },
+      { label: 'Daily quiz', href: '/quiz' },
       { label: 'Season', href: '/season' },
       { label: 'Groups', href: '/groups' },
       { label: 'Table', href: '/table' },
@@ -560,13 +560,13 @@ export const FOOTER_TRADEMARKS = 'Club crests and league logos are trademarks of
 /** The home screen, shown as the same cards the app opens with. Sample numbers only. */
 export const APP_OVERVIEW_SECTION = {
   title: 'Your whole Hunch, on one screen',
-  body: 'Today’s matches, your season pass, your group table and your run. Tap any card in the app to go deeper.',
+  body: 'Matches, missions, your daily check-in, your group table and your run. Tap any card in the app to go deeper.',
   groupName: 'Matchday Crew',
 } as const;
 
 export const DIVISIONS_SECTION = {
   title: 'Start in the Sunday League. Climb to the Top Flight.',
-  body: 'Every season you’re placed in a division of 20 by your results. Finish in the top three to move up, or drop a level if the bottom three catch you.',
+  body: 'Each week you play in a division of up to 20. Finish in the top three to move up, or drop a level if the bottom three catch you.',
   /** Top rung first, so the ladder reads like a table. */
   rungs: [
     { tier: 5, note: 'The sharpest calls in the game.' },
@@ -586,4 +586,68 @@ export const STICKERS_SECTION = {
     { name: 'Brian', sticker: 'Park the bus' },
     { name: 'Ama', sticker: 'Cooked' },
   ],
+} as const;
+
+export const GAMES_SECTION = {
+  title: 'No match on? Play one',
+  body: 'Six quick football games, a daily quiz and missions that pay coins. Each game has a leaderboard for your group.',
+  cta: 'Play a game',
+  shots: [
+    { id: 'penalties', title: 'Penalty shootout', note: 'Five kicks against the keeper.' },
+    { id: 'free-kick', title: 'Free kick', note: 'Curl it past the wall.' },
+    { id: 'keepy-ups', title: 'Keepy-ups', note: 'Don’t let it drop.' },
+  ],
+  more: ['Goalkeeper', 'Dribble run', 'Crossbar challenge', 'Daily quiz'],
+  reward: `Hit a game’s target for ${GAME_REWARD_COINS} coins, once a day.`,
+} as const;
+
+export const PERKS_SECTION = {
+  title: 'Your group, your rules',
+  body: 'Make a private group feel like yours. Group perks come with Group Pro, or buy them with coins.',
+  scoring: {
+    title: 'Custom scoring',
+    body: 'Decide how much each type of call counts.',
+    rows: [
+      { market: 'Result', times: 2 },
+      { market: 'Score', times: 3 },
+      { market: 'Goalscorer', times: 2 },
+      { market: 'Corners', times: 0 },
+    ],
+  },
+  crest: { title: 'Your own crest', body: 'A shape, a colour and up to three letters.' },
+  league: {
+    title: 'Season league',
+    body: 'A second table that runs all season, not just the week.',
+    rows: [
+      { name: 'You', points: 412 },
+      { name: 'Ama', points: 398 },
+      { name: 'Tobi', points: 371 },
+    ],
+  },
+} as const;
+
+export const SHARE_SECTION = {
+  title: 'Bring your people',
+  body: 'Share a result, send an invite code and settle the week together.',
+  card: { badge: 'Matchweek 14', headline: 'I got 7 of 9 right', sub: 'Matchday Crew' },
+  rewards: [
+    { coins: FIRST_PICK_COINS, label: 'for your first pick' },
+    { coins: COIN_REWARDS.inviteFriend, label: 'when a friend you invite makes theirs' },
+    { coins: INVITE_WELCOME_COINS, label: 'for the friend who joined' },
+  ],
+  recap: {
+    title: 'The week, wrapped up',
+    body: 'Your group’s best callers over the last seven days.',
+    rows: [
+      { name: 'Ama', right: 14, points: 22 },
+      { name: 'You', right: 12, points: 19 },
+      { name: 'Tobi', right: 9, points: 13 },
+    ],
+  },
+} as const;
+
+export const PLAYER_SECTION = {
+  title: 'Play as you',
+  body: 'Dress your player: your club’s colours, hair, boots and extras. Or use your own photo. Collect badges as you go.',
+  cta: 'Dress your player',
 } as const;

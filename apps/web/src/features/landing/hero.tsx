@@ -10,7 +10,7 @@ import styles from './hero.module.css';
 const PHOTOS = [
   {
     src: '/landing/striker-vertical.jpg',
-    alt: 'A striker in blue shapes to shoot under the floodlights',
+    alt: 'A player in blue and white controls the ball on a green pitch',
     slot: styles.farLeft,
     delay: 0.15,
   },
@@ -22,13 +22,13 @@ const PHOTOS = [
   },
   {
     src: '/landing/friends-couch.jpg',
-    alt: 'Four friends on a sofa react to a goal on TV',
+    alt: 'Three friends jump up from the sofa to celebrate a goal',
     slot: styles.midRight,
     delay: 0.3,
   },
   {
     src: '/landing/fan-face-paint.jpg',
-    alt: 'A fan in face paint and a striped scarf cheers his team',
+    alt: 'A fan in face paint raises a fist in a crowd of supporters',
     slot: styles.farRight,
     delay: 0.2,
   },

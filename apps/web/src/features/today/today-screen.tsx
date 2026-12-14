@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 import { useDataSource } from '@/lib/data/data-source-context';
 import { useFixturesQuery, useMyPicksQuery } from '@/lib/data/queries';
 import { formatKickoff, formatMatchdays, plural, watDate } from '@/lib/format';
+import { useHydrated } from '@/lib/use-hydrated';
 import { useNow } from '@/lib/use-now';
 import { useActiveGroup } from '@/stores/active-group-store';
 import { FeaturedCall } from './featured-call';
@@ -35,8 +36,12 @@ export const TodayScreen = () => {
   const league = searchParams.get('league') ?? ALL_LEAGUES;
   const sort: TodaySort = searchParams.get('sort') === 'kickoff' ? 'kickoff' : 'strong';
 
-  const group = useActiveGroup();
-  const { data: fixtures } = useFixturesQuery();
+  const activeGroup = useActiveGroup();
+  const { data: cachedFixtures } = useFixturesQuery();
+  // The cache can be full before this part of the page has hydrated; the server's HTML had neither.
+  const isHydrated = useHydrated();
+  const group = isHydrated ? activeGroup : undefined;
+  const fixtures = isHydrated ? cachedFixtures : undefined;
   const { data: myPicks } = useMyPicksQuery();
   const { byFixture: calls, isLoading: callsLoading } = useGroupCalls(group?.id, fixtures);
 
@@ -69,7 +74,7 @@ export const TodayScreen = () => {
   return (
     <>
       <section className="bg-pitch bg-[linear-gradient(90deg,rgb(255_255_255/0.03)_50%,transparent_50%)] bg-[length:120px_100%] px-4 py-8 text-chalk sm:px-6 sm:py-11">
-        <div className="mx-auto grid max-w-[1180px] items-center gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
+        <div className="mx-auto grid max-w-[1320px] items-center gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
           <div>
             <h1 className="font-hero text-page leading-none font-extrabold tracking-[-0.015em] italic">
               {isMatchweek ? 'This week’s calls' : 'Today’s calls'}
@@ -118,7 +123,7 @@ export const TodayScreen = () => {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1180px] px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
+      <section className="mx-auto max-w-[1320px] px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
         <TodayNudges fixtures={fixtures} myPicks={myPicks} now={now} />
         <div className="mb-5 flex flex-wrap items-center gap-2">
           <div

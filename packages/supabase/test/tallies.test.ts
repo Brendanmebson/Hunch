@@ -7,6 +7,8 @@ const fixture = {
   home: { name: 'Liverpool', colour: '#c8102e' },
   away: { name: 'Man City', colour: '#6cabdd' },
   isCup: false,
+  homeRate: 1.4,
+  awayRate: 1.1,
 };
 
 /** What the call_tallies trigger would store for these players. */

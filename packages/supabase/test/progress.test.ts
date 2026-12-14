@@ -18,7 +18,7 @@ describe('seed progress', () => {
     expect(rows.map((row) => row.rank)).toEqual(Array.from({ length: 20 }, (_, index) => index + 1));
     expect(rows.slice(0, 3).every((row) => row.zone === 'promotion')).toBe(true);
     expect(rows.slice(-3).every((row) => row.zone === 'relegation')).toBe(true);
-    for (const row of rows) expect(row.total).toBe(row.points + 2 * row.calledIt);
+    for (const row of rows) expect(row.total).toBe(row.points + 10 * row.calledIt);
   });
 
   it('keeps the same rivals every time it is asked', async () => {

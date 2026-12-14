@@ -162,6 +162,7 @@ export const LoginFlow = ({ next, isDemo, googleFailed, startAtUsername }: Login
             <GoogleMark />
             Continue with Google
           </Button>
+          <HouseRules />
         </>
       ) : null}
 
@@ -174,6 +175,37 @@ export const LoginFlow = ({ next, isDemo, googleFailed, startAtUsername }: Login
     </div>
   );
 };
+
+const RULES = [
+  'No money, no odds. Just bragging rights.',
+  'Banter yes, bullying no.',
+  'Gloat after a good call. Briefly.',
+] as const;
+
+const TERM_LINK = 'font-semibold text-pick underline underline-offset-4';
+
+/** The terms, the fun way. Signing in or up accepts them. */
+const HouseRules = () => (
+  <div className="mt-5 rounded-lg bg-soft px-3.5 py-3 text-caption text-ink">
+    <p className="font-display text-title font-bold">The house rules</p>
+    <ul className="mt-1 grid gap-0.5">
+      {RULES.map((rule) => (
+        <li key={rule}>{rule}</li>
+      ))}
+    </ul>
+    <p className="mt-2 text-mute">
+      By continuing you agree to have fun, to our{' '}
+      <a href="/terms" target="_blank" className={TERM_LINK}>
+        Terms
+      </a>{' '}
+      and{' '}
+      <a href="/privacy" target="_blank" className={TERM_LINK}>
+        Privacy Policy
+      </a>
+      , and that you’re 16 or over.
+    </p>
+  </div>
+);
 
 type EmailStepProps = {
   readonly defaultEmail: string;

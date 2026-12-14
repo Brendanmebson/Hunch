@@ -2,16 +2,23 @@
 
 import { RUN_SHOUT_OUT } from '@hunch/scoring';
 import { YOU, type PlayerRun } from '@hunch/supabase';
-import type { ChatMessageBody } from '@hunch/types';
-import { useEffect, useMemo, useRef } from 'react';
+import type { ChatMessage } from '@hunch/types';
+import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { PageHeader } from '@/components/page-header';
 import { StreakIcon } from '@/components/progress-icons';
+import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/ui/dialog';
+import { getAuthService } from '@/features/auth/get-auth-service';
 import { PlayerName } from '@/features/looks/player-name';
-import { useGroupRunsQuery, useMessagesQuery } from '@/lib/data/queries';
+import { queryKeys, useChangeMessageMutation, useGroupRunsQuery, useMessagesQuery } from '@/lib/data/queries';
 import { useActiveGroup } from '@/stores/active-group-store';
 import { useChatReadStore } from '@/stores/chat-read-store';
 import { ChatComposer } from './chat-composer';
-import { ChatMessageItem } from './chat-message';
+import { ChatGroups } from './chat-groups';
+import { ChatMessageItem, messageElementId, type MessageActions } from './chat-message';
+import { previewOf } from './message-preview';
 
 /** How close to the bottom counts as "reading the latest", so new messages scroll into view. */
 const NEAR_BOTTOM_PX = 240;
@@ -22,26 +29,6 @@ const isNearBottom = () =>
 const scrollToEnd = (element: HTMLElement | null) => {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   element?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'end' });
-};
-
-/** A one-line version of a message for screen readers. */
-const describeBody = (body: ChatMessageBody): string => {
-  switch (body.kind) {
-    case 'text':
-      return body.text;
-    case 'sticker':
-      return `sticker, ${body.sticker}`;
-    case 'gift':
-      return `sent ${body.gift} to ${body.recipient === YOU ? 'you' : body.recipient}`;
-    case 'slip':
-      return `shared their Hunch Slip, ${body.lines.join('; ')}`;
-    default:
-      return assertNever(body);
-  }
-};
-
-const assertNever = (value: never): never => {
-  throw new Error(`Unhandled message: ${JSON.stringify(value)}`);
 };
 
 /** How many runs the chat calls out at the top of the day. */
@@ -78,9 +65,70 @@ export const ChatScreen = () => {
   // Runs are a private group's own leaderboard, so Global doesn't call them out.
   const { data: runs } = useGroupRunsQuery(isPrivate ? group.id : '');
   const runOf = useMemo(() => new Map((runs ?? []).map((entry) => [entry.playerName, entry.run])), [runs]);
+  const { data: session } = useQuery({
+    queryKey: queryKeys.session,
+    queryFn: () => getAuthService().getSession(),
+  });
+  /** Who can be tagged here, plus your own name so tags of you stand out too. */
+  const names = useMemo(
+    () =>
+      new Set([...(group?.memberNames ?? []), session?.username ?? YOU].map((name) => name.toLowerCase())),
+    [group?.memberNames, session?.username],
+  );
+  const byId = useMemo(() => new Map((messages ?? []).map((entry) => [entry.id, entry])), [messages]);
+  const [replying, setReplying] = useState<ChatMessage | null>(null);
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
+  const [removing, setRemoving] = useState<ChatMessage | null>(null);
+  const { mutate: change, isPending: isChanging } = useChangeMessageMutation(group?.id ?? '');
+
+  const actions = useMemo<MessageActions>(
+    () => ({
+      reply: (message) => {
+        setEditing(null);
+        setReplying(message);
+      },
+      edit: (message) => {
+        setReplying(null);
+        setEditing(message);
+      },
+      remove: setRemoving,
+      react: (message, emoji) =>
+        change(
+          { kind: 'react', id: message.id, emoji },
+          { onError: () => toast.error('Couldn’t add that reaction. Try again.') },
+        ),
+      jumpTo: (messageId) => {
+        const element = document.getElementById(messageElementId(messageId));
+        if (!element) return;
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        element.classList.add('bg-pick/10');
+        window.setTimeout(() => element.classList.remove('bg-pick/10'), 1400);
+      },
+    }),
+    [change],
+  );
+  const stopWriting = useCallback(() => {
+    setReplying(null);
+    setEditing(null);
+  }, []);
+
+  const remove = () => {
+    if (!removing) return;
+    change(
+      { kind: 'delete', id: removing.id },
+      {
+        onSuccess: () => {
+          setRemoving(null);
+          stopWriting();
+        },
+        onError: () => toast.error('Couldn’t delete that. Try again.'),
+      },
+    );
+  };
   const endRef = useRef<HTMLDivElement>(null);
   const hasScrolled = useRef(false);
   const count = messages?.length ?? 0;
+  const latestId = messages?.at(-1)?.id;
   const latest = messages?.at(-1);
   const latestFromOthers = latest && latest.author !== YOU ? latest : null;
   const markRead = useChatReadStore((state) => state.markRead);
@@ -96,7 +144,9 @@ export const ChatScreen = () => {
     if (!hasScrolled.current || isNearBottom() || messages?.at(-1)?.author === YOU)
       scrollToEnd(endRef.current);
     hasScrolled.current = true;
-  }, [count, messages]);
+    // Only a new message moves the page: a reaction or an edit leaves you where you are.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count, latestId]);
 
   if (!group)
     return (
@@ -104,36 +154,73 @@ export const ChatScreen = () => {
     );
 
   return (
-    <>
-      <section className="mx-auto max-w-[1180px] px-4 pt-8 pb-4 sm:px-6">
-        <PageHeader title={isPrivate ? `${group.name} chat` : 'Global chat'}>
-          {isPrivate
-            ? `${group.memberNames.length + 1} members · banter only, no money talk`
-            : 'Everyone on Hunch · banter only, no money talk'}
-        </PageHeader>
-        <div className="mx-auto max-w-[760px]">
-          <p className="mb-2 text-center text-caption text-mute">Today</p>
-          {runs ? <RunCallouts runs={runs} /> : null}
-          {messages ? (
-            <ol aria-label={`${isPrivate ? group.name : 'Global'} messages`} className="grid gap-2.5">
-              {messages.map((message) => (
-                <ChatMessageItem key={message.id} message={message} run={runOf.get(message.author) ?? 0} />
-              ))}
-            </ol>
-          ) : (
-            <div className="h-64 animate-pulse rounded-xl bg-surface" aria-busy="true" />
-          )}
-          {messages && !messages.length ? (
-            <p className="text-center text-caption text-mute">No messages yet. Say something.</p>
-          ) : null}
-          {/* Clears the sticky composer and tab bar when scrolling to the newest message. */}
-          <div ref={endRef} className="scroll-mb-[calc(12rem+env(safe-area-inset-bottom))] md:scroll-mb-40" />
-          <p role="status" className="sr-only">
-            {latestFromOthers ? `${latestFromOthers.author}: ${describeBody(latestFromOthers.body)}` : ''}
-          </p>
-        </div>
-      </section>
-      <ChatComposer key={group.id} group={group} />
-    </>
+    <div className="lg:mx-auto lg:grid lg:max-w-[1320px] lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-2 lg:px-6">
+      <div className="hidden self-stretch pt-8 lg:block">
+        <ChatGroups activeId={group.id} />
+      </div>
+      {/* The column is at least as tall as the screen, so the message box sits at the bottom. */}
+      <div className="flex min-w-0 flex-col lg:min-h-[calc(100dvh-5rem)]">
+        <section className="w-full flex-1 px-4 pt-8 pb-4 sm:px-6">
+          <PageHeader title={isPrivate ? `${group.name} chat` : 'Global chat'}>
+            {isPrivate
+              ? `${group.memberNames.length + 1} members · banter only, no money talk`
+              : 'Everyone on Hunch · banter only, no money talk'}
+          </PageHeader>
+          <div className="mx-auto max-w-[760px] lg:max-w-none">
+            <p className="mb-2 text-center text-caption text-mute">Today</p>
+            {runs ? <RunCallouts runs={runs} /> : null}
+            {messages ? (
+              <ol aria-label={`${isPrivate ? group.name : 'Global'} messages`} className="grid gap-2.5">
+                {messages.map((message) => (
+                  <ChatMessageItem
+                    key={message.id}
+                    message={message}
+                    run={runOf.get(message.author) ?? 0}
+                    original={message.replyTo ? (byId.get(message.replyTo) ?? null) : undefined}
+                    names={names}
+                    actions={actions}
+                  />
+                ))}
+              </ol>
+            ) : (
+              <div className="h-64 animate-pulse rounded-xl bg-surface" aria-busy="true" />
+            )}
+            {messages && !messages.length ? (
+              <p className="text-center text-caption text-mute">No messages yet. Say something.</p>
+            ) : null}
+            {/* Clears the sticky composer and tab bar when scrolling to the newest message. */}
+            <div
+              ref={endRef}
+              className="scroll-mb-[calc(12rem+env(safe-area-inset-bottom))] md:scroll-mb-40"
+            />
+            <p role="status" className="sr-only">
+              {latestFromOthers ? `${latestFromOthers.author}: ${previewOf(latestFromOthers.body)}` : ''}
+            </p>
+          </div>
+        </section>
+        <ChatComposer
+          key={group.id}
+          group={group}
+          replyingTo={replying?.groupId === group.id ? replying : null}
+          editing={editing?.groupId === group.id ? editing : null}
+          onDone={stopWriting}
+        />
+        <Modal
+          open={removing !== null}
+          onOpenChange={(open) => (open ? null : setRemoving(null))}
+          title="Delete this message?"
+          description="Everyone will see that it was deleted."
+        >
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="ghost" onClick={() => setRemoving(null)}>
+              Keep it
+            </Button>
+            <Button disabled={isChanging} onClick={remove}>
+              Delete
+            </Button>
+          </div>
+        </Modal>
+      </div>
+    </div>
   );
 };

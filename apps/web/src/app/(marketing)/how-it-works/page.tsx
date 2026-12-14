@@ -1,5 +1,13 @@
 import type { Metadata } from 'next';
-import { ClosingCta, GroupBanter, HowItWorks, PageHero, PAGE_HERO } from '@/features/landing';
+import {
+  ClosingCta,
+  Games,
+  GroupBanter,
+  HowItWorks,
+  PageHero,
+  PAGE_HERO,
+  ShareInvite,
+} from '@/features/landing';
 
 export const metadata: Metadata = {
   title: 'How it works',
@@ -11,6 +19,8 @@ const HowItWorksPage = () => (
     <PageHero title={PAGE_HERO.howItWorks.title} body={PAGE_HERO.howItWorks.body} />
     <HowItWorks />
     <GroupBanter />
+    <Games />
+    <ShareInvite />
     <ClosingCta />
   </>
 );

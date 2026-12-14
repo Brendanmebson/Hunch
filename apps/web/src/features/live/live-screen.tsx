@@ -26,7 +26,7 @@ export const LiveScreen = () => {
   );
 
   return (
-    <section className="mx-auto max-w-[1180px] px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
+    <section className="mx-auto max-w-[1320px] px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
       <h1 className="font-hero text-page leading-none font-extrabold tracking-[-0.015em] italic">Live</h1>
       <p className="mt-3 max-w-[46ch] text-mute">
         Every match, as it happens. Tap one to make or read your picks.

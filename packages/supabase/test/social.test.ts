@@ -15,9 +15,11 @@ describe('season picks', () => {
     const data = source();
     const picks = {
       winner: 'Arsenal',
-      goldenBootClub: 'Man City',
+      goldenBoot: 'Erling Haaland',
+      topAssist: 'Declan Rice',
+      goldenGlove: 'David Raya',
       topFour: ['Arsenal', 'Liverpool'],
-      relegated: ['Burnley'],
+      relegated: ['Hull City'],
     };
     expect(await data.saveSeasonPicks('Premier League', picks)).toEqual({ status: 'saved' });
     expect((await data.getSeasonPicks())['Premier League']).toEqual(picks);
@@ -32,12 +34,12 @@ describe('season picks', () => {
     ],
     [
       'four relegated',
-      { ...EMPTY_SEASON_PICKS, relegated: ['Burnley', 'Leeds United', 'Sunderland', 'Wolves'] },
+      { ...EMPTY_SEASON_PICKS, relegated: ['Coventry City', 'Hull City', 'Ipswich Town', 'Leeds United'] },
       'too_many_relegated',
     ],
     [
       'the same club up and down',
-      { ...EMPTY_SEASON_PICKS, topFour: ['Wolves'], relegated: ['Wolves'] },
+      { ...EMPTY_SEASON_PICKS, topFour: ['Fulham'], relegated: ['Fulham'] },
       'club_in_top_four_and_relegated',
     ],
   ])('rejects %s', async (_what, picks, problem) => {

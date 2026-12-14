@@ -6,23 +6,10 @@ import type { Avatar as AvatarData } from './content';
 
 type AvatarProps = { readonly avatar: AvatarData; readonly className?: string };
 
-/** A round profile picture: a photo, a club crest, or a cartoon. Decorative; the name sits beside it. */
+/** A round profile picture: a club crest or a cartoon. Decorative; the name sits beside it. */
 export const Avatar = ({ avatar, className }: AvatarProps) => {
   const frame = cn('relative block shrink-0 overflow-hidden rounded-full ring-1 ring-black/10', className);
   switch (avatar.kind) {
-    case 'photo':
-      return (
-        <span aria-hidden="true" className={frame}>
-          <Image
-            src={avatar.src}
-            alt=""
-            fill
-            sizes="48px"
-            className="object-cover"
-            style={avatar.focus === undefined ? undefined : { objectPosition: avatar.focus }}
-          />
-        </span>
-      );
     case 'crest':
       return (
         <Crest

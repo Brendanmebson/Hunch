@@ -28,6 +28,8 @@ import type {
   Outcome,
   PickSet,
   SeasonLeague,
+  GroupSeasonCall,
+  GroupBallonDorCall,
   SeasonPicks,
 } from '@hunch/types';
 import type { SeasonPicksProblem } from './seed/season';
@@ -36,6 +38,7 @@ export type SavePicksResult =
   | { readonly status: 'saved'; readonly fixtureId: string }
   | { readonly status: 'locked'; readonly fixtureId: string }
   | { readonly status: 'contradicts'; readonly fixtureId: string }
+  | { readonly status: 'too_many'; readonly fixtureId: string }
   | { readonly status: 'unknown_fixture'; readonly fixtureId: string };
 
 /** A slip: the picks to save, per fixture. An empty pick set clears that fixture. */
@@ -66,9 +69,12 @@ export type JoinGroupResult =
   | { readonly status: 'not_found' };
 
 /** What a player can post themselves. Gifts go through sendGift because they cost coins. */
-export type OwnMessageBody = Exclude<ChatMessageBody, { readonly kind: 'gift' }>;
+export type OwnMessageBody = Exclude<ChatMessageBody, { readonly kind: 'gift' | 'deleted' }>;
 
 export const MAX_GROUP_NAME_LENGTH = 32;
+/** The reactions a message can be given. The database allows the same six. */
+export const CHAT_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥'] as const;
+
 export const MAX_MESSAGE_LENGTH = 280;
 export const MAX_INVITE_CODE_LENGTH = 10;
 /** A shared slip: one line per match, each a short summary. */
@@ -109,6 +115,14 @@ export type HunchDataSource = {
   /** The player's season picks, per league. */
   readonly getSeasonPicks: () => Promise<Readonly<Record<string, SeasonPicks>>>;
   readonly saveSeasonPicks: (league: string, picks: SeasonPicks) => Promise<SaveSeasonPicksResult>;
+  /** The group's predictions for each league that has closed. Empty while they can still change. */
+  readonly getGroupSeasonCalls: (groupId: string) => Promise<readonly GroupSeasonCall[]>;
+  /** The player's Ballon d'Or pick. */
+  readonly getBallonDorPick: () => Promise<string | null>;
+  /** Null takes the pick back. */
+  readonly saveBallonDorPick: (player: string | null) => Promise<SaveSeasonPicksResult>;
+  /** Null until predictions close, or if nobody in the group picked. */
+  readonly getGroupBallonDorCall: (groupId: string) => Promise<GroupBallonDorCall | null>;
 
   readonly createGroup: (input: {
     readonly name: string;
@@ -120,7 +134,13 @@ export type HunchDataSource = {
 
   /** A private group's chat, oldest first. */
   readonly listMessages: (groupId: string) => Promise<readonly ChatMessage[]>;
-  readonly sendMessage: (groupId: string, body: OwnMessageBody) => Promise<ChatMessage>;
+  readonly sendMessage: (groupId: string, body: OwnMessageBody, replyTo?: string) => Promise<ChatMessage>;
+  /** Changes the words of your own text message. */
+  readonly editMessage: (groupId: string, messageId: string, text: string) => Promise<ChatMessage>;
+  /** Takes back your own text, sticker or slip. Gifts were paid for, so they stay. */
+  readonly deleteMessage: (groupId: string, messageId: string) => Promise<ChatMessage>;
+  /** Sets your reaction to a message, or clears it with null. */
+  readonly reactToMessage: (groupId: string, messageId: string, emoji: string | null) => Promise<ChatMessage>;
   /** Sends a gift to a member. Costs coins; the friend doesn't receive them. */
   readonly sendGift: (groupId: string, recipient: string, giftId: string) => Promise<ChatMessage>;
   /** Calls back with every new message in a group, including the player's own. Returns an unsubscribe function. */
@@ -160,6 +180,11 @@ export type HunchDataSource = {
   readonly saveOutfit: (outfit: Outfit) => Promise<void>;
   /** Sets the player's photo from a cropped JPEG data URL, or removes it with null. */
   readonly setProfilePhoto: (photo: string | null) => Promise<void>;
+  /**
+   * The pictures chosen by people you share a private group with, by player name. The database
+   * shows nobody else's, so strangers in Global don't see each other's uploads.
+   */
+  readonly getMemberPictures: () => Promise<Readonly<Record<string, string>>>;
   /** Sets the club the player supports: one of CLUBS. */
   readonly setFavouriteClub: (club: string) => Promise<void>;
   /** Buys a paid piece of clothing with coins. It isn't worn until the outfit is saved. */

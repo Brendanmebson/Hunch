@@ -3,15 +3,15 @@
 import { ArrowUp, ArrowUpLeft, ArrowUpRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { PageHeader } from '@/components/page-header';
-import { Attempts, Flash } from './effects';
+import { Flash, Ripple, Scoreboard } from './effects';
+import { Runner } from './figures';
 import { Football } from './football-art';
 import { CharacterLine } from './characters';
-import { GameBoardPanel } from './game-board';
 import { GameOver } from './game-over';
-import { HowToPlay } from './how-to-play';
+import { GameShell } from './game-shell';
 import { Keeper } from './keeper-art';
 import { Goal, Stadium } from './scene';
+import { buzz, sounds } from './sound';
 import { useFinishGame } from './use-finish-game';
 
 const KICKS = 5;
@@ -40,21 +40,29 @@ export const PenaltyGame = () => {
   const shoot = (shot: number) => {
     if (isOver) return;
     const next = [...kicks, { shot, dive: Math.floor(Math.random() * SIDES.length) }];
+    const scored = isGoal(next[next.length - 1] as Kick);
+    sounds.kick();
+    if (scored) sounds.cheer(0.4);
+    else {
+      sounds.block(0.4);
+      sounds.groan(0.5);
+    }
+    buzz(scored ? [30, 60, 90] : 40);
     setKicks(next);
     if (next.length === KICKS) finish(next.filter(isGoal).length);
   };
 
   return (
-    <section className="mx-auto max-w-[640px] px-4 pt-8 pb-24 sm:px-6">
-      <PageHeader title="Penalty shootout">Five kicks against the keeper.</PageHeader>
-      <HowToPlay
-        steps={[
-          'Choose Left, Middle or Right to take a kick.',
-          'The keeper chooses a side at the same moment. Send it where they don’t go.',
-          'You get five kicks. Score 3 or more for 2 coins, once a day, and all five for the side quest.',
-        ]}
-      />
-
+    <GameShell
+      game="penalties"
+      title="Penalty shootout"
+      note="Five kicks against the keeper."
+      steps={[
+        'Choose Left, Middle or Right to take a kick.',
+        'The keeper chooses a side at the same moment. Send it where they don’t go.',
+        'You get five kicks. Score all five for the side quest.',
+      ]}
+    >
       <CharacterLine
         who="musa"
         line={!last ? 'Try your luck.' : isGoal(last) ? 'Lucky. Do it again.' : 'Not today, my friend!'}
@@ -77,6 +85,18 @@ export const PenaltyGame = () => {
         </motion.div>
 
         <motion.div
+          key={`kicker-${kicks.length}`}
+          className="absolute bottom-1 left-1/2 z-10 -ml-20"
+          initial={{ x: -26, y: 8 }}
+          animate={last ? { x: 22, y: -6 } : { x: 0, y: 0 }}
+          transition={{ duration: 0.22, ease: 'easeOut' }}
+        >
+          <Runner isRunning={false} />
+        </motion.div>
+
+        {last ? <Ripple key={`strike-${kicks.length}`} x="50%" y="88%" /> : null}
+
+        <motion.div
           key={`ball-${kicks.length}`}
           className="absolute -ml-5 size-10"
           initial={{ left: '50%', bottom: '0.75rem', scale: 1 }}
@@ -95,17 +115,20 @@ export const PenaltyGame = () => {
           <Football className="size-full drop-shadow-lg" spin={last ? 540 : 0} />
         </motion.div>
         {last ? (
-          <Flash key={kicks.length} text={isGoal(last) ? 'Goal!' : 'Saved!'} isGood={isGoal(last)} />
+          <Flash
+            key={`flash-${kicks.length}`}
+            text={isGoal(last) ? 'Goal!' : 'Saved!'}
+            isGood={isGoal(last)}
+          />
         ) : null}
       </Stadium>
 
-      <p role="status" className="mt-3 flex items-center justify-between gap-3 font-semibold">
-        <span>{last ? (isGoal(last) ? 'Goal!' : 'Saved!') : 'Take your first kick.'}</span>
-        <span className="tabular-nums">
-          {goals} of {kicks.length} scored
-        </span>
-      </p>
-      <Attempts results={kicks.map(isGoal)} total={KICKS} />
+      <Scoreboard
+        message={last ? (isGoal(last) ? 'Goal!' : 'Saved!') : 'Kick 1'}
+        detail={`${goals} of ${kicks.length} scored`}
+        results={kicks.map(isGoal)}
+        total={KICKS}
+      />
 
       {isOver ? (
         <GameOver
@@ -131,7 +154,6 @@ export const PenaltyGame = () => {
           })}
         </div>
       )}
-      <GameBoardPanel game="penalties" />
-    </section>
+    </GameShell>
   );
 };

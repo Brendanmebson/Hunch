@@ -181,7 +181,7 @@ export const LeaguesScreen = () => {
   const choose = (id: number) => router.replace(`${pathname}?league=${id}`, { scroll: false });
 
   return (
-    <section className="mx-auto max-w-[1180px] px-4 pt-8 pb-24 sm:px-6">
+    <section className="mx-auto max-w-[1320px] px-4 pt-8 pb-24 sm:px-6">
       <PageHeader title="Leagues">
         The real tables, updated through the day. Form is each club’s last five, newest on the right.
       </PageHeader>

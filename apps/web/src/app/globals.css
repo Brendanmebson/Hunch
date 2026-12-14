@@ -75,6 +75,18 @@
   }
 }
 
+/* A camera going off in the stand, in the mini games. */
+@keyframes camera-flash {
+  0%,
+  96%,
+  100% {
+    opacity: 0;
+  }
+  98% {
+    opacity: 0.9;
+  }
+}
+
 /* Retro crests (a shop look): every club crest gets kit-colour stripes. Logo crests show them as a ring. */
 :root[data-crests='retro'] .hunch-crest {
   background: repeating-linear-gradient(

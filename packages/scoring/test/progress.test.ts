@@ -1,4 +1,4 @@
-import type { MarketFixture, PlayerPicks } from '@hunch/markets';
+import { pricesFor, type MarketFixture, type PlayerPicks } from '@hunch/markets';
 import type { Outcome } from '@hunch/types';
 import { describe, expect, it } from 'vitest';
 import {
@@ -18,6 +18,8 @@ const fixture: MarketFixture = {
   home: { name: 'Getafe', colour: '#005999' },
   away: { name: 'Sevilla', colour: '#d8001e' },
   isCup: false,
+  homeRate: 1.4,
+  awayRate: 1.1,
 };
 const goalless: Outcome = { h1: 0, a1: 0, h2: 0, a2: 0, goals: [] };
 
@@ -44,7 +46,7 @@ describe('scoreWeek', () => {
 
   it('marks a right pick only one in ten made as called it', () => {
     const you = week.find((row) => row.playerName === 'You');
-    expect(you).toMatchObject({ points: 1, right: 1 });
+    expect(you).toMatchObject({ points: pricesFor(fixture)('1x2', 'D').points, right: 1 });
     expect(you?.calledIt).toEqual([
       { fixtureId: 'get-sev', marketKey: '1x2', pickText: 'Result: Draw', share: 0.1 },
     ]);
@@ -61,10 +63,10 @@ describe('scoreWeek', () => {
 });
 
 describe('rankDivision', () => {
-  it('ranks on points plus two per called-it pick', () => {
+  it('ranks on points plus ten per called-it pick', () => {
     const rows = rankDivision([score('Ada', 5), score('You', 2, 1, 2), score('Tobi', 4)], 3);
     expect(rows.map((row) => [row.rank, row.playerName, row.total])).toEqual([
-      [1, 'You', 6],
+      [1, 'You', 22],
       [2, 'Ada', 5],
       [3, 'Tobi', 4],
     ]);

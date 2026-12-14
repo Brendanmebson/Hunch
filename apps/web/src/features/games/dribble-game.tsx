@@ -9,6 +9,8 @@ import { Player, Runner } from './figures';
 import { Football } from './football-art';
 import { GameOver } from './game-over';
 import { GameShell } from './game-shell';
+import { CROWD_DOTS } from './scene';
+import { buzz, sounds } from './sound';
 import { useFinishGame } from './use-finish-game';
 
 const HEIGHT = 380;
@@ -20,8 +22,21 @@ const DEFENDERS: readonly CharacterId[] = ['bobo', 'musa', 'tunde', 'amara'];
 const START_SPEED = 160;
 const FASTER_PER_DEFENDER = 7;
 const GAP = 190;
-/** Twice the width of a mown stripe, so the grass can scroll without a seam. */
-const STRIPES = 120;
+/** The height of one stretch of pitch: the grass and its markings repeat after this, without a seam. */
+const STRETCH = 480;
+/** Mown stripes, under a halfway line and centre circle once a stretch. */
+const PITCH = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='${STRETCH}' viewBox='0 0 400 ${STRETCH}' fill='none' stroke='#fff' stroke-opacity='.45' stroke-width='3'><path d='M0 240H400'/><circle cx='200' cy='240' r='62'/><circle cx='200' cy='240' r='4' fill='#fff'/></svg>`,
+)}") center top / 400px ${STRETCH}px, repeating-linear-gradient(#1b713f 0 60px, #238a4d 60px 120px)`;
+
+/** A strip of crowd down each side, going past with the pitch. */
+const Stand = ({ side }: { readonly side: 'left' | 'right' }) => (
+  <span
+    aria-hidden="true"
+    className={`absolute inset-y-0 w-4 ${side === 'left' ? 'left-0 border-r-2' : 'right-0 border-l-2'} border-referee`}
+    style={{ background: CROWD_DOTS, backgroundPositionY: 'var(--run)' }}
+  />
+);
 
 type Defender = { readonly id: number; readonly lane: number; y: number; passed: boolean };
 
@@ -57,14 +72,19 @@ export const DribbleGame = () => {
       const seconds = Math.min((time - previous) / 1000, 0.032);
       previous = time;
       const speed = START_SPEED + beaten * FASTER_PER_DEFENDER;
-      ground = (ground + speed * seconds) % STRIPES;
-      if (court.current) court.current.style.backgroundPositionY = `${ground}px`;
+      ground = (ground + speed * seconds) % STRETCH;
+      if (court.current) {
+        court.current.style.backgroundPositionY = `${ground}px`;
+        court.current.style.setProperty('--run', `${ground}px`);
+      }
       for (const defender of list) {
         defender.y += speed * seconds;
         if (!defender.passed && defender.y > BALL_Y + TACKLE) {
           defender.passed = true;
           beaten += 1;
           setScore(beaten);
+          sounds.tap(beaten);
+          if (beaten % 10 === 0) sounds.cheer();
         }
       }
       list = list.filter((defender) => defender.y < HEIGHT + 40);
@@ -81,6 +101,9 @@ export const DribbleGame = () => {
         (defender) => defender.lane === laneRef.current && Math.abs(defender.y - BALL_Y) < TACKLE,
       );
       if (caught) {
+        sounds.block();
+        sounds.groan(0.1);
+        buzz(160);
         setPhase('over');
         finish(Math.min(beaten, GAME_RULES.dribble.max));
         return;
@@ -99,6 +122,7 @@ export const DribbleGame = () => {
     setLane(1);
     setDefenders([]);
     setScore(0);
+    sounds.whistle();
     setPhase('playing');
     court.current?.scrollIntoView({ block: 'center' });
   };
@@ -110,7 +134,7 @@ export const DribbleGame = () => {
       note="How many can you get past?"
       steps={[
         'Press Start. Defenders run at you.',
-        'Tap Left or Right to change lane, or use the arrow keys.',
+        'Tap Left or Right, or that side of the pitch, to change lane. Arrow keys work too.',
         'Each defender you pass is a point. Run into one and it’s over.',
       ]}
     >
@@ -120,37 +144,50 @@ export const DribbleGame = () => {
       />
       <div
         ref={court}
-        className="relative overflow-hidden rounded-xl bg-[repeating-linear-gradient(#1b713f_0_60px,#218048_60px_120px)] bg-[length:100%_120px]"
-        style={{ height: HEIGHT }}
+        // Tapping a side of the pitch moves that way, as well as the buttons under it.
+        onPointerDown={(event) => {
+          if (phase !== 'playing') return;
+          const { left, width } = event.currentTarget.getBoundingClientRect();
+          move(event.clientX < left + width / 2 ? -1 : 1);
+        }}
+        className="relative touch-none overflow-hidden rounded-xl shadow-[0_10px_30px_rgb(6_20_30/0.25)] select-none lg:[zoom:1.25]"
+        style={{ height: HEIGHT, background: PITCH }}
       >
-        <span aria-hidden="true" className="absolute inset-y-0 left-2 w-1 bg-white/70" />
-        <span aria-hidden="true" className="absolute inset-y-0 right-2 w-1 bg-white/70" />
+        <Stand side="left" />
+        <Stand side="right" />
+        <span aria-hidden="true" className="absolute inset-y-0 left-6 w-1 bg-white/70" />
+        <span aria-hidden="true" className="absolute inset-y-0 right-6 w-1 bg-white/70" />
         {defenders.map((defender) => (
           <div
             key={defender.id}
-            className="absolute -mt-9 -ml-6"
+            className="absolute -mt-10 -ml-8"
             style={{ left: LANES[defender.lane], top: defender.y }}
           >
             <Player
               who={DEFENDERS[defender.id % DEFENDERS.length] ?? 'bobo'}
+              className="w-16"
               isRunning={phase === 'playing'}
             />
           </div>
         ))}
         <div
-          className="absolute -ml-9 transition-[left] duration-150"
+          className="absolute -ml-8 transition-[left] duration-150"
           style={{ left: LANES[lane], top: BALL_Y - 8 }}
         >
           <Runner isRunning={phase === 'playing'} />
         </div>
         <div
-          className="absolute -mt-5 -ml-4 size-10 transition-[left] duration-150"
+          className="absolute -mt-1 ml-1 size-9 transition-[left] duration-150"
           style={{ left: LANES[lane], top: BALL_Y }}
         >
           <Football className="size-full drop-shadow-lg" spin={score * 360} />
         </div>
-        {score > 0 && score % 10 === 0 ? <Confetti key={score} /> : null}
-        <p className="absolute top-3 right-4 min-w-14 rounded-xl bg-ink/70 px-3 py-1 text-center font-display text-heading font-bold text-chalk tabular-nums">
+        {score > 0 && score % 10 === 0 ? <Confetti key={`cheer-${score}`} /> : null}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_70%,transparent_55%,rgb(0_0_0/0.4))]"
+        />
+        <p className="absolute top-3 right-9 min-w-14 rounded-xl bg-ink/70 px-3 py-1 text-center font-display text-heading font-bold text-chalk tabular-nums">
           {score}
         </p>
       </div>

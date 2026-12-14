@@ -1,4 +1,4 @@
-import type { GroupCallSummary } from '@hunch/markets';
+import { pickCount, type GroupCallSummary } from '@hunch/markets';
 import type { Fixture, Group, PickSet } from '@hunch/types';
 import { canSeeGroupCall } from '@/features/calls/visibility';
 
@@ -14,7 +14,8 @@ export type TodayEntry = {
 
 /** A call counts for less until six people have picked. */
 const FULL_CONFIDENCE_PLAYERS = 6;
-const TOP_CALL_COUNT = 3;
+/** A match needs this many calls to be drawn large. */
+const MIN_FEATURED_CALLS = 3;
 
 const rankScore = (entry: TodayEntry): number =>
   entry.canSeeCall && entry.call
@@ -38,7 +39,7 @@ export const buildToday = ({ fixtures, calls, group, myPicks, league, sort }: To
       fixture,
       call: calls.get(fixture.id),
       canSeeCall: canSeeGroupCall(group, fixture, myPicks[fixture.id]),
-      myPickCount: Object.keys(myPicks[fixture.id] ?? {}).length,
+      myPickCount: pickCount(myPicks[fixture.id] ?? {}),
     }));
   const upcoming = entries.filter((entry) => entry.fixture.status.kind !== 'finished');
   const finished = entries.filter((entry) => entry.fixture.status.kind === 'finished');
@@ -46,7 +47,7 @@ export const buildToday = ({ fixtures, calls, group, myPicks, league, sort }: To
 
   const featured = upcoming
     .filter((entry) => entry.canSeeCall && entry.fixture.status.kind === 'scheduled')
-    .filter((entry) => entry.call?.topCalls.length === TOP_CALL_COUNT)
+    .filter((entry) => (entry.call?.topCalls.length ?? 0) >= MIN_FEATURED_CALLS)
     .sort((a, b) => (b.call?.strength ?? 0) - (a.call?.strength ?? 0))[0];
 
   return { upcoming, finished, featured, matchCount: entries.length };

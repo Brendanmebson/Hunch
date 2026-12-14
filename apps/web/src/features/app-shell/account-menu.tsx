@@ -1,10 +1,8 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { LogOut, Target, UserRound } from 'lucide-react';
+import { LogOut, Settings, Target, UserRound } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,28 +14,17 @@ import {
 import { getAuthService } from '@/features/auth/get-auth-service';
 import { PlayerFigure } from '@/features/profile/player-figure';
 import { queryKeys } from '@/lib/data/queries';
+import { useSignOut } from './use-sign-out';
 
 /** The player's avatar: who's signed in, and signing out. */
 export const AccountMenu = () => {
-  const router = useRouter();
   const { data: session } = useQuery({
     queryKey: queryKeys.session,
     queryFn: () => getAuthService().getSession(),
   });
   const name = session?.displayName ?? 'You';
 
-  const [signOutFailed, setSignOutFailed] = useState(false);
-
-  const signOut = async () => {
-    try {
-      await getAuthService().signOut();
-    } catch {
-      setSignOutFailed(true);
-      return;
-    }
-    router.replace('/');
-    router.refresh();
-  };
+  const { signOut, hasFailed } = useSignOut();
 
   return (
     <DropdownMenu>
@@ -67,8 +54,14 @@ export const AccountMenu = () => {
             Missions and games
           </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/settings">
+            <Settings aria-hidden="true" />
+            Settings
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
-        {signOutFailed ? (
+        {hasFailed ? (
           <p role="alert" className="px-3 py-1.5 text-caption text-danger">
             Couldn’t sign you out. Check your connection and try again.
           </p>

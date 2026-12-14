@@ -1,6 +1,7 @@
 'use client';
 
 import { YOU } from '@hunch/supabase';
+import { PlayerAvatar } from '@/features/profile/player-avatar';
 import { cn } from '@/lib/cn';
 import { useLooks } from './use-looks';
 
@@ -20,18 +21,31 @@ type PlayerNameProps = {
   readonly name: string;
   /** On an always-dark band (the pitch-green headers), use the light shade of the name colour. */
   readonly onDark?: boolean;
+  /** Put the player's picture before the name, as lists of players do. */
+  readonly picture?: boolean;
 };
 
-export const PlayerName = ({ name, onDark = false }: PlayerNameProps) => {
+export const PlayerName = ({ name, onDark = false, picture = false }: PlayerNameProps) => {
   const looks = useLooks();
-  if (name !== YOU) return <>{name}</>;
-  const colour = onDark ? looks.nameColourOnDark : looks.nameColour;
-  return (
+  const isYou = name === YOU;
+  const colour = isYou ? (onDark ? looks.nameColourOnDark : looks.nameColour) : null;
+  const label = (
     <>
-      <span className={colour ? 'font-bold' : undefined} style={colour ? { color: colour } : undefined}>
-        {name}
-      </span>
-      {looks.hasPro ? <ProTag /> : null}
+      {colour ? (
+        <span className="font-bold" style={{ color: colour }}>
+          {name}
+        </span>
+      ) : (
+        name
+      )}
+      {isYou && looks.hasPro ? <ProTag /> : null}
     </>
+  );
+  if (!picture) return label;
+  return (
+    <span className="inline-flex max-w-full items-center gap-2 align-middle">
+      <PlayerAvatar name={name} className="size-6" />
+      <span className="min-w-0 truncate">{label}</span>
+    </span>
   );
 };

@@ -1,13 +1,23 @@
 'use client';
 
-import { marketMapFor, optionLabel } from '@hunch/markets';
+import {
+  BANKER_KEY,
+  BANKER_MULTIPLIER,
+  marketMapFor,
+  MAX_PICKS_PER_MATCH,
+  MISS_POINTS,
+  optionLabel,
+  pickEntries,
+  pricesFor,
+} from '@hunch/markets';
 import type { PickSet } from '@hunch/types';
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'motion/react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { PickPhoto } from '@/components/pick-photo';
 import { HunchMark } from '@/components/hunch-mark';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
@@ -39,9 +49,11 @@ type SlipMatchProps = {
 
 const SlipMatch = ({ entry, saved, onEdit }: SlipMatchProps) => {
   const remove = useSlipStore((state) => state.remove);
+  const setBanker = useSlipStore((state) => state.setBanker);
   const { fixture } = entry;
   const markets = marketMapFor(fixture);
-  const picks = Object.entries(entry.picks);
+  const prices = pricesFor(fixture);
+  const picks = pickEntries(entry.picks);
   return (
     <section
       aria-label={`${fixture.home.name} v ${fixture.away.name}`}
@@ -63,20 +75,45 @@ const SlipMatch = ({ entry, saved, onEdit }: SlipMatchProps) => {
       {entry.contradicts ? (
         <p className="mb-1.5 text-small font-semibold text-danger">These picks contradict each other</p>
       ) : null}
+      {entry.isOverLimit ? (
+        <p className="mb-1.5 text-small font-semibold text-danger">
+          {`Keep ${MAX_PICKS_PER_MATCH} picks or fewer on this match`}
+        </p>
+      ) : null}
       {picks.length ? (
         <ul>
           {picks.map(([marketKey, optionKey]) => {
             const market = markets.get(marketKey);
             if (!market) return null;
             const label = optionLabel(market, optionKey);
+            const photo = market.options.find((option) => option.key === optionKey)?.photoUrl;
+            const price = prices(marketKey, optionKey);
+            const isBanker = entry.picks[BANKER_KEY] === marketKey;
+            const stake = isBanker ? BANKER_MULTIPLIER : 1;
             return (
               <li
                 key={marketKey}
                 className="flex items-center justify-between gap-2 border-t border-line py-1 text-small"
               >
-                <span className="min-w-0 break-words">
+                {photo ? <PickPhoto src={photo} className="size-8" /> : null}
+                <span className="min-w-0 flex-1 break-words">
                   {market.name}: <b>{label}</b>
+                  <span className="block text-caption text-mute tabular-nums">
+                    {`${price.tag} · +${price.points * stake} / −${MISS_POINTS * stake}`}
+                  </span>
                 </span>
+                <button
+                  type="button"
+                  aria-pressed={isBanker}
+                  aria-label={`Banker on ${market.name}: double the win and the loss`}
+                  onClick={() => setBanker(fixture.id, marketKey, saved)}
+                  className={cn(
+                    'min-h-11 shrink-0 rounded-full border px-3 text-caption font-bold',
+                    isBanker ? 'border-referee bg-referee text-referee-ink' : 'border-line text-mute',
+                  )}
+                >
+                  Banker
+                </button>
                 <button
                   type="button"
                   onClick={() => remove(fixture.id, marketKey, saved)}
@@ -99,7 +136,7 @@ const SlipMatch = ({ entry, saved, onEdit }: SlipMatchProps) => {
 };
 
 const SlipBody = () => {
-  const { entries, pickCount, hasContradiction, savedMatchCount, savedPicks } = useSlip();
+  const { entries, pickCount, hasContradiction, isOverLimit, savedMatchCount, savedPicks } = useSlip();
   const forget = useSlipStore((state) => state.forget);
   const clear = useSlipStore((state) => state.clear);
   const setOpen = useSlipStore((state) => state.setOpen);
@@ -110,7 +147,11 @@ const SlipBody = () => {
     const slip = Object.fromEntries(entries.map((entry) => [entry.fixture.id, entry.picks]));
     save.mutate(slip, {
       onSuccess: (results) => {
-        forget(results.filter((result) => result.status !== 'contradicts').map((result) => result.fixtureId));
+        forget(
+          results
+            .filter((result) => result.status !== 'contradicts' && result.status !== 'too_many')
+            .map((result) => result.fixtureId),
+        );
         setNotice(saveSummary(results));
         const saved = results.filter((result) => result.status === 'saved').length;
         if (saved) toast.success(`Saved ${matchesLabel(saved)}`);
@@ -145,7 +186,7 @@ const SlipBody = () => {
         </p>
       </div>
       <div className="grid gap-2 border-t border-line px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-        <Button size="lg" onClick={saveAll} disabled={!entries.length || hasContradiction || save.isPending}>
+        <Button size="lg" onClick={saveAll} disabled={!entries.length || hasContradiction || isOverLimit || save.isPending}>
           {save.isPending
             ? 'Saving…'
             : entries.length
@@ -194,7 +235,7 @@ const ShareToGroupChat = ({ group }: { readonly group: Group }) => {
 
   const share = () =>
     send.mutate(
-      { kind: 'slip', lines },
+      { body: { kind: 'slip', lines } },
       {
         onSuccess: () => {
           setOpen(false);
@@ -214,6 +255,8 @@ const ShareToGroupChat = ({ group }: { readonly group: Group }) => {
 /** The floating Hunch logo. It opens the slip and gets focus back when the slip closes. */
 const SlipTrigger = () => {
   const { pickCount } = useSlip();
+  // On a mini game it would sit on top of the controls.
+  if (usePathname().startsWith('/games/')) return null;
   return (
     <DialogPrimitive.Trigger
       aria-label={

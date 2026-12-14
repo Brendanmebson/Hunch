@@ -4,6 +4,9 @@ import {
   seededRandom,
   settlePicks,
   simulatePicks,
+  hasTooManyPicks,
+  marketMapFor,
+  MAX_PICKS_PER_MATCH,
   type PlayerPicks,
 } from '@hunch/markets';
 import {
@@ -58,7 +61,16 @@ import type { KeyValueStorage } from '../storage';
 import { BANTER_REPLIES, CHATTER, GIFT_THANKS, makeInviteCode, seedGroupBanter } from './chat';
 import { lagosDate, SEED_OUTCOMES, seedFixtures, SEED_TIME_ZONE } from './fixtures';
 import { GLOBAL_GROUP_ID, SEED_GROUPS, SEED_JOINABLE_GROUPS } from './groups';
-import { SEED_SEASON_LEAGUES, seasonPicksProblem } from './season';
+import {
+  isBallonDorContender,
+  SEASON_CLOSES_AT,
+  SEED_SEASON_LEAGUES,
+  seasonPicksProblem,
+  simulateBallonDorPick,
+  simulateSeasonPicks,
+  summariseBallonDorCalls,
+  summariseSeasonCalls,
+} from './season';
 import { createSeedProfile } from './profile';
 import { seedGameBoard } from './games';
 import { createSeedShop } from './shop';
@@ -142,6 +154,17 @@ export type SeedDataSourceOptions = {
    * With it, kick-off locks follow the real clock instead of the demo's noon.
    */
   readonly fixtureFeed?: FixtureFeed;
+};
+
+/** A simulated player keeps to the same limit as everyone: the markets they're likeliest to pick. */
+const capPicks = (fixture: Fixture, picks: PickSet): PickSet => {
+  const markets = marketMapFor(fixture);
+  const popularityOf = (marketKey: string) => markets.get(marketKey)?.popularity ?? 0;
+  return Object.fromEntries(
+    Object.entries(picks)
+      .toSorted(([a], [b]) => popularityOf(b) - popularityOf(a))
+      .slice(0, MAX_PICKS_PER_MATCH),
+  );
 };
 
 export const createSeedDataSource = ({
@@ -244,7 +267,7 @@ export const createSeedDataSource = ({
     if (cached) return cached;
     const members = group.memberNames.flatMap((playerName): PlayerPicks[] => {
       const random = seededRandom(hashString(`${key}|${playerName}`));
-      return random() < PICKING_SHARE ? [{ playerName, picks: simulatePicks(fixture, random) }] : [];
+      return random() < PICKING_SHARE ? [{ playerName, picks: capPicks(fixture, simulatePicks(fixture, random)) }] : [];
     });
     simulatedCache.set(key, members);
     return members;
@@ -254,6 +277,7 @@ export const createSeedDataSource = ({
     const fixture = findFixture(fixtureId);
     if (!fixture) return { status: 'unknown_fixture', fixtureId };
     if (!isPickWindowOpen(fixture, lockClock())) return { status: 'locked', fixtureId };
+    if (hasTooManyPicks(picks)) return { status: 'too_many', fixtureId };
     if (picksContradict(fixture, picks)) return { status: 'contradicts', fixtureId };
     writeState((state) => {
       const { [fixtureId]: _replaced, ...others } = state.myPicks;
@@ -263,12 +287,13 @@ export const createSeedDataSource = ({
         pickDates: { ...state.pickDates, [fixtureId]: lagosDate(now()) },
       };
       // The first pick a player saves pays a one-off bonus.
-      if (!Object.keys(picks).length || state.claimedRewardIds.includes('first-pick')) return next;
-      return {
+      if (!Object.keys(picks).length || state.claimedRewardIds.includes('first-pick'))
+        return shop.withAutoCheckIn(next);
+      return shop.withAutoCheckIn({
         ...next,
         coinLedger: [...next.coinLedger, FIRST_PICK_COINS],
         claimedRewardIds: [...next.claimedRewardIds, 'first-pick'],
-      };
+      });
     });
     return { status: 'saved', fixtureId };
   };
@@ -291,17 +316,56 @@ export const createSeedDataSource = ({
     for (const listener of listeners.get(message.groupId) ?? []) listener(message);
   };
 
-  const newMessage = (groupId: string, author: string, body: ChatMessageBody): ChatMessage => ({
+  const newMessage = (
+    groupId: string,
+    author: string,
+    body: ChatMessageBody,
+    replyTo?: string,
+  ): ChatMessage => ({
     id: nextMessageId(),
     groupId,
     author,
     sentAt: now().toISOString(),
     body,
+    ...(replyTo ? { replyTo } : {}),
   });
 
-  const post = (groupId: string, author: string, body: ChatMessageBody): ChatMessage => {
-    const message = newMessage(groupId, author, body);
+  const post = (groupId: string, author: string, body: ChatMessageBody, replyTo?: string): ChatMessage => {
+    const message = newMessage(groupId, author, body, replyTo);
     writeState((state) => withMessage(state, message));
+    notify(message);
+    return message;
+  };
+
+  const withReaction = (message: ChatMessage, emoji: string | undefined): ChatMessage =>
+    emoji ? { ...message, reactions: { [YOU]: emoji } } : message;
+
+  const chatHistory = (group: Group): ChatMessage[] => {
+    const banter = seedGroupBanter(group, fixtures(), lagosDate(now()));
+    const { messages, reactions } = readState();
+    return [...banter, ...(messages[group.id] ?? [])].map((message) =>
+      withReaction(message, reactions[message.id]),
+    );
+  };
+
+  /** Rewrites one of your own stored messages and tells anyone watching. */
+  const changeOwnMessage = (
+    groupId: string,
+    messageId: string,
+    change: (message: ChatMessage) => ChatMessage,
+  ): ChatMessage => {
+    const stored = readState().messages[chatGroup(groupId).id] ?? [];
+    const current = stored.find((message) => message.id === messageId);
+    if (!current || current.author !== YOU) throw new Error('You can only change your own messages');
+    const changed = change(current);
+    writeState((state) => ({
+      ...state,
+      messages: {
+        ...state.messages,
+        [groupId]: stored.map((message) => (message.id === messageId ? changed : message)),
+      },
+    }));
+    const message = withReaction(changed, readState().reactions[messageId]);
     notify(message);
     return message;
   };
@@ -492,6 +556,19 @@ export const createSeedDataSource = ({
 
     listSeasonLeagues: async () => SEED_SEASON_LEAGUES,
     getSeasonPicks: async () => readState().seasonPicks,
+    getGroupSeasonCalls: async (groupId) => {
+      const group = memberGroups().find((candidate) => candidate.id === groupId);
+      if (!group) return [];
+      // A real date, like the deadline in saveSeasonPicks.
+      const closed = SEED_SEASON_LEAGUES.filter((league) => Date.now() >= Date.parse(league.closesAt));
+      return closed.map((league) => {
+        const yours = readState().seasonPicks[league.league];
+        const theirs = group.memberNames.map((name) =>
+          simulateSeasonPicks(league, seededRandom(hashString(`${group.id}|${league.league}|${name}`))),
+        );
+        return summariseSeasonCalls(league.league, yours ? [...theirs, yours] : theirs);
+      });
+    },
     saveSeasonPicks: async (leagueName, picks) => {
       const league = SEED_SEASON_LEAGUES.find((candidate) => candidate.league === leagueName);
       if (!league) return { status: 'invalid', problem: 'unknown_club' };
@@ -500,6 +577,23 @@ export const createSeedDataSource = ({
       if (problem) return { status: 'invalid', problem };
       writeState((state) => ({ ...state, seasonPicks: { ...state.seasonPicks, [leagueName]: picks } }));
       return { status: 'saved' };
+    },
+
+    getBallonDorPick: async () => readState().ballonDorPick,
+    saveBallonDorPick: async (player) => {
+      if (now().getTime() >= Date.parse(SEASON_CLOSES_AT)) return { status: 'closed' };
+      if (!isBallonDorContender(player)) return { status: 'invalid', problem: 'unknown_player' };
+      writeState((state) => ({ ...state, ballonDorPick: player }));
+      return { status: 'saved' };
+    },
+    getGroupBallonDorCall: async (groupId) => {
+      const group = memberGroups().find((candidate) => candidate.id === groupId);
+      if (!group || Date.now() < Date.parse(SEASON_CLOSES_AT)) return null;
+      const yours = readState().ballonDorPick;
+      const theirs = group.memberNames.map((name) =>
+        simulateBallonDorPick(seededRandom(hashString(`${group.id}|ballon-dor|${name}`))),
+      );
+      return summariseBallonDorCalls(yours ? [...theirs, yours] : theirs);
     },
 
     createGroup: async ({ name, hideUntilPick }) => {
@@ -536,18 +630,39 @@ export const createSeedDataSource = ({
     findGroupByCode: async (inviteCode) =>
       toInvite(everyGroup().find((group) => group.inviteCode === normaliseCode(inviteCode))),
 
-    listMessages: async (groupId) => {
-      const group = chatGroup(groupId);
-      const banter = seedGroupBanter(group, fixtures(), lagosDate(now()));
-      return [...banter, ...(readState().messages[groupId] ?? [])];
+    listMessages: async (groupId) => chatHistory(chatGroup(groupId)),
+    editMessage: async (groupId, messageId, text) =>
+      changeOwnMessage(groupId, messageId, (message) => {
+        if (message.body.kind !== 'text') throw new Error('Only words can be edited');
+        checkOwnMessage({ kind: 'text', text });
+        return { ...message, body: { kind: 'text', text: text.trim() }, editedAt: now().toISOString() };
+      }),
+    deleteMessage: async (groupId, messageId) =>
+      changeOwnMessage(groupId, messageId, (message) => {
+        if (message.body.kind === 'gift') throw new Error('Gifts stay in the chat');
+        const { id, author, sentAt } = message;
+        return { id, groupId, author, sentAt, body: { kind: 'deleted' } };
+      }),
+    reactToMessage: async (groupId, messageId, emoji) => {
+      const message = chatHistory(chatGroup(groupId)).find((candidate) => candidate.id === messageId);
+      if (!message) throw new Error('That message has gone');
+      writeState((state) => {
+        const { [messageId]: _previous, ...others } = state.reactions;
+        return { ...state, reactions: emoji ? { ...others, [messageId]: emoji } : others };
+      });
+      const { reactions: _previous, ...plain } = message;
+      const changed = withReaction(plain, emoji ?? undefined);
+      notify(changed);
+      return changed;
     },
-    sendMessage: async (groupId, body) => {
+    sendMessage: async (groupId, body, replyTo) => {
       const group = chatGroup(groupId);
       checkOwnMessage(body);
       const message = post(
         groupId,
         YOU,
         body.kind === 'text' ? { kind: 'text', text: body.text.trim() } : body,
+        replyTo,
       );
       // Someone always answers; sometimes a second person piles in.
       if (replyDelayMs !== null) {

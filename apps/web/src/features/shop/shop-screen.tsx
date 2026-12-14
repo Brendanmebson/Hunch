@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import {
   COIN_PACK_TAGS,
   COIN_PACKS,
@@ -297,7 +298,7 @@ export const ShopScreen = () => {
   return (
     <>
       <section className="bg-pitch px-4 py-8 text-chalk sm:px-6 sm:py-11">
-        <div className="mx-auto grid max-w-[1180px] items-center gap-5 md:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="mx-auto grid max-w-[1320px] items-center gap-5 md:grid-cols-[minmax(0,1fr)_auto]">
           <div>
             <h1 className="font-hero text-page leading-none font-extrabold tracking-[-0.015em] italic">
               Coins and Pro
@@ -333,7 +334,7 @@ export const ShopScreen = () => {
         </div>
       </section>
 
-      <div className="mx-auto max-w-[1180px] px-4 pt-6 pb-24 sm:px-6">
+      <div className="mx-auto max-w-[1320px] px-4 pt-6 pb-24 sm:px-6">
         {entitlements.starterPackAvailable ? (
           <StarterOffer
             isBusy={planBusy}
@@ -470,13 +471,21 @@ export const ShopScreen = () => {
 
         <ShopSection
           title="Earn coins"
-          note="Call a match or play a game, then check in, to fill the week. Keep a streak going for 3 days and the streak bonus pays out."
+          note="Make a prediction or play a game each day to fill the week. It ticks by itself. Keep a streak going for 3 days and the streak bonus pays out."
         >
-          <CheckInStreak
-            streakDays={rewards.streakDays}
-            checkedInToday={rewards.checkedInToday}
-            className="mb-3.5"
-          />
+          <div id="check-in" className="mb-3.5 scroll-mt-24">
+            <CheckInStreak streakDays={rewards.streakDays} checkedInToday={rewards.checkedInToday} />
+            {rewards.checkedInToday ? null : (
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <Button asChild>
+                  <Link href="/today">Make a prediction</Link>
+                </Button>
+                <Button asChild variant="ghost">
+                  <Link href="/missions#games">Play a game</Link>
+                </Button>
+              </div>
+            )}
+          </div>
           <EarnList rows={rewards.rows} isClaiming={claim.isPending} onClaim={claimReward} />
         </ShopSection>
 
@@ -485,7 +494,11 @@ export const ShopScreen = () => {
         </ShopSection>
 
         {section('look', 'Looks', 'Equip one of each: frame, name colour, crest style and slip theme.')}
-        {section('chat', 'Chat packs', 'Tap a pack to see its stickers. Send them from the Stickers button in chat.')}
+        {section(
+          'chat',
+          'Chat packs',
+          'Tap a pack to see its stickers. Send them from the Stickers button in chat.',
+        )}
 
         <ShopSection title="Gifts" note="Send one from a private group chat with the Gift button.">
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15.5rem),1fr))] gap-3">

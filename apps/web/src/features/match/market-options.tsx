@@ -2,7 +2,7 @@
 
 import type { Market, MarketFixture, MarketOption } from '@hunch/markets';
 import type { Outcome, PickSet } from '@hunch/types';
-import { picksContradict } from '@hunch/markets';
+import { MAX_PICKS_PER_MATCH, pickCount, picksContradict, pricesFor } from '@hunch/markets';
 import { useCallback, useMemo } from 'react';
 import { useDraftOption, useSlipStore } from '@/features/slip/slip-store';
 import { OptionButton } from './option-button';
@@ -26,13 +26,17 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
     [toggle, fixture.id, market.key, saved],
   );
 
+  const current = (isLocked ? undefined : draft) ?? saved ?? {};
+  const isFull = !isLocked && current[market.key] === undefined && pickCount(current) >= MAX_PICKS_PER_MATCH;
+  const prices = pricesFor(fixture);
+
   // An option is greyed out when adding it would leave no scoreline that fits every pick on the match.
   const blockedKeys = useMemo(() => {
     if (isLocked) return new Set<string>();
-    const current = draft ?? saved ?? {};
+    const slip = draft ?? saved ?? {};
     return new Set(
       market.options
-        .filter((option) => picksContradict(fixture, { ...current, [market.key]: option.key }))
+        .filter((option) => picksContradict(fixture, { ...slip, [market.key]: option.key }))
         .map((option) => option.key),
     );
   }, [isLocked, fixture, market, draft, saved]);
@@ -40,10 +44,12 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
     <OptionButton
       key={option.key}
       option={option}
+      price={prices(market.key, option.key)}
       crest={teamFor(fixture, option)}
       isPicked={picked === option.key}
       isLocked={isLocked}
       isBlocked={blockedKeys.has(option.key)}
+      isFull={isFull}
       verdict={outcome && picked === option.key ? market.settle(outcome, option.key) : null}
       onPick={onPick}
       {...(className === undefined ? {} : { className })}

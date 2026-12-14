@@ -123,7 +123,6 @@ export const createSeedShop = ({
     const checkedInToday = state.lastCheckInDate === today();
     const rows = rewardRows({
       checkedInToday,
-      playedToday: hasPlayedToday(state),
       streakDays: state.streakDays,
       claimedIds: state.claimedRewardIds,
       settledMatches,
@@ -149,6 +148,10 @@ export const createSeedShop = ({
       doubleCheckIns: doubled ? state.doubleCheckIns - 1 : state.doubleCheckIns,
     };
   };
+
+  /** Today's check-in, the first time the player has done something that counts. */
+  const withAutoCheckIn = (state: SeedPlayerState): SeedPlayerState =>
+    state.lastCheckInDate !== today() && hasPlayedToday(state) ? checkIn(state) : state;
 
   const missions = (): MissionRow[] => {
     const state = readState();
@@ -209,9 +212,11 @@ export const createSeedShop = ({
         ...state,
         gamePlays: { ...state.gamePlays, [key]: Math.max(score, state.gamePlays[key] ?? 0) },
       };
-      return earned
-        ? { ...withLedger(next, earned), claimedRewardIds: [...next.claimedRewardIds, rewardId] }
-        : next;
+      return withAutoCheckIn(
+        earned
+          ? { ...withLedger(next, earned), claimedRewardIds: [...next.claimedRewardIds, rewardId] }
+          : next,
+      );
     });
     return earned;
   };
@@ -230,14 +235,10 @@ export const createSeedShop = ({
     if (rewardId.startsWith(MISSION_PREFIX)) return claimMission(rewardId);
     const row = rewards().rows.find((candidate) => candidate.id === rewardId);
     if (!row || row.status !== 'available') throw new ShopRuleError('That reward isn’t ready to claim');
-    writeState((state) =>
-      rewardId === 'check-in'
-        ? checkIn(state)
-        : {
-            ...withLedger(state, row.coins),
-            claimedRewardIds: [...state.claimedRewardIds, rewardId],
-          },
-    );
+    writeState((state) => ({
+      ...withLedger(state, row.coins),
+      claimedRewardIds: [...state.claimedRewardIds, rewardId],
+    }));
     return row.coins;
   };
 
@@ -399,6 +400,7 @@ export const createSeedShop = ({
     claimReward,
     getMissions: async () => missions(),
     recordGamePlay,
+    withAutoCheckIn,
     buyItem,
     toggleLook,
     applyDemoPurchase,

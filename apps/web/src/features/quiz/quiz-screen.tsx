@@ -2,11 +2,10 @@
 
 import { MessageCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { whatsAppShareUrl } from '@/features/groups/invite';
 import { useFinishGame } from '@/features/games/use-finish-game';
-import { GameBoardPanel } from '@/features/games/game-board';
+import { GameLayout } from '@/features/games/game-layout';
 import { resultLink } from '@/features/share/share-links';
 import { cn } from '@/lib/cn';
 import { quizFor, type DailyQuestion } from './daily-quiz';
@@ -80,7 +79,10 @@ export const QuizScreen = () => {
     setState({ date, picks: readPicks(date) });
   }, []);
 
-  if (!state) return <div className="mx-auto mt-8 h-96 max-w-[640px] animate-pulse rounded-xl bg-surface" />;
+  if (!state)
+    return (
+      <div className="mx-auto mt-8 h-96 max-w-[640px] animate-pulse lg:max-w-[1272px] rounded-xl bg-surface" />
+    );
   const quiz = quizFor(state.date);
   const score = quiz.filter((item, index) => state.picks[index] === item.answer).length;
   const isDone = state.picks.length >= quiz.length;
@@ -108,8 +110,11 @@ export const QuizScreen = () => {
   };
 
   return (
-    <section className="mx-auto max-w-[640px] px-4 pt-8 pb-24 sm:px-6">
-      <PageHeader title="Daily quiz">Five questions, the same for everyone. New ones tomorrow.</PageHeader>
+    <GameLayout
+      game="quiz"
+      title="Daily quiz"
+      note="Five questions, the same for everyone. New ones tomorrow."
+    >
       <div className="grid gap-3">
         {quiz.slice(0, state.picks.length + 1).map((item, index) => (
           <QuestionCard
@@ -135,7 +140,6 @@ export const QuizScreen = () => {
           </Button>
         </div>
       ) : null}
-      <GameBoardPanel game="quiz" />
-    </section>
+    </GameLayout>
   );
 };

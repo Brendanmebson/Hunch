@@ -38,7 +38,7 @@ export const RELEGATION_PLACES = 3;
  */
 export const UPSET_MAX_SHARE = 0.2;
 export const UPSET_MIN_PICKERS = 5;
-export const UPSET_BONUS_POINTS = 2;
+export const UPSET_BONUS_POINTS = 10;
 
 export const isDivisionTier = (value: number): value is DivisionTier =>
   DIVISIONS.some((division) => division.tier === value);
@@ -99,7 +99,12 @@ export const scoreWeek = (
       totals.set(playerName, running);
     }
   }
-  return [...totals.entries()].map(([playerName, total]) => ({ playerName, ...total }));
+  // A week can't end below zero.
+  return [...totals.entries()].map(([playerName, total]) => ({
+    playerName,
+    ...total,
+    points: Math.max(0, total.points),
+  }));
 };
 
 export type DivisionZone = 'promotion' | 'safe' | 'relegation';

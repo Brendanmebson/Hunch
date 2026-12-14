@@ -11,10 +11,10 @@ import { useGroupScoringQuery, useSetGroupScoringMutation } from '@/lib/data/que
 
 const summary = (rules: ScoringRules): string =>
   MARKET_CATEGORIES.filter((category) => rules[category] !== undefined)
-    .map((category) => `${category} ${rules[category]}`)
+    .map((category) => `${category} ×${rules[category]}`)
     .join(' · ');
 
-/** Blank keeps the standard points; anything else must be a whole number from 0 to the limit. */
+/** Blank counts the type once; anything else must be a whole number from 0 to the limit. */
 const toRules = (draft: Readonly<Record<string, string>>): ScoringRules =>
   Object.fromEntries(
     Object.entries(draft)
@@ -48,7 +48,7 @@ const ScoringForm = ({ groupId, rules }: { readonly groupId: string; readonly ru
               min={0}
               max={MAX_RULE_POINTS}
               step={1}
-              placeholder="Standard"
+              placeholder="1"
               value={draft[category] ?? ''}
               onChange={(event) => setDraft({ ...draft, [category]: event.target.value })}
             />
@@ -56,7 +56,8 @@ const ScoringForm = ({ groupId, rules }: { readonly groupId: string; readonly ru
         ))}
       </div>
       <p className="mt-2 text-caption text-mute">
-        Points for a right pick, 0 to {MAX_RULE_POINTS}. Leave a box empty to keep the standard points.
+        How many times each type counts, wins and losses alike, 0 to {MAX_RULE_POINTS}. Leave a box empty to
+        count it once.
       </p>
       <Button type="submit" size="sm" className="mt-3" disabled={save.isPending}>
         {save.isPending ? 'Saving…' : 'Save points'}

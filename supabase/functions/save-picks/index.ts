@@ -1,12 +1,12 @@
 // Saves a player's slip: for each fixture, checks with the markets engine that the
 // picks don't contradict each other, then writes them as the player. The kick-off
 // lock is enforced by the database (RLS and a trigger), not here.
-import { picksContradict } from '../_shared/hunch.bundle.js';
+import { hasTooManyPicks, picksContradict } from '../_shared/hunch.bundle.js';
 import { playerClient } from '../_shared/clients.ts';
 import { loadMarketFixture } from '../_shared/fixtures.ts';
 import { corsHeaders, json } from '../_shared/http.ts';
 
-type SaveResult = { fixtureId: string; status: 'saved' | 'locked' | 'contradicts' | 'unknown_fixture' };
+type SaveResult = { fixtureId: string; status: 'saved' | 'locked' | 'contradicts' | 'too_many' | 'unknown_fixture' };
 
 const isPickSet = (value: unknown): value is Record<string, string> =>
   typeof value === 'object' && value !== null && Object.values(value).every((option) => typeof option === 'string');
@@ -28,6 +28,10 @@ Deno.serve(async (request) => {
     const fixture = await loadMarketFixture(client, fixtureId);
     if (!fixture) {
       results.push({ fixtureId, status: 'unknown_fixture' });
+      continue;
+    }
+    if (hasTooManyPicks(picks)) {
+      results.push({ fixtureId, status: 'too_many' });
       continue;
     }
     if (picksContradict(fixture, picks)) {

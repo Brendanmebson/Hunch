@@ -1,6 +1,6 @@
 'use client';
 
-import { picksContradict } from '@hunch/markets';
+import { hasTooManyPicks, picksContradict } from '@hunch/markets';
 import { isPickWindowOpen } from '@hunch/scoring';
 import type { Fixture, PickSet } from '@hunch/types';
 import { useEffect, useMemo } from 'react';
@@ -14,6 +14,8 @@ export type SlipEntry = {
   readonly fixture: Fixture;
   readonly picks: PickSet;
   readonly contradicts: boolean;
+  /** Only picks drafted before the limit can be over it. */
+  readonly isOverLimit: boolean;
 };
 
 const NO_SAVED_PICKS: Readonly<Record<string, PickSet>> = {};
@@ -46,7 +48,7 @@ export const useSlip = () => {
     const entries: SlipEntry[] = (fixtures ?? []).flatMap((fixture) => {
       const picks = drafts[fixture.id];
       if (!picks || !isPickWindowOpen(fixture, now)) return [];
-      return [{ fixture, picks, contradicts: picksContradict(fixture, picks) }];
+      return [{ fixture, picks, contradicts: picksContradict(fixture, picks), isOverLimit: hasTooManyPicks(picks) }];
     });
     const savedMatchCount = Object.entries(savedPicks ?? {}).filter(
       ([fixtureId, picks]) => Object.keys(picks).length > 0 && !drafts[fixtureId],
@@ -58,6 +60,7 @@ export const useSlip = () => {
         entries.map((entry) => entry.fixture.id),
       ),
       hasContradiction: entries.some((entry) => entry.contradicts),
+      isOverLimit: entries.some((entry) => entry.isOverLimit),
       savedMatchCount,
       savedPicks: savedPicks ?? NO_SAVED_PICKS,
     };

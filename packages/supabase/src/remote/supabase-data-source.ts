@@ -14,11 +14,13 @@ import {
 } from '@hunch/scoring';
 import type {
   ChatMessage,
+  ChatMessageBody,
   DeepStats,
   Entitlements,
   Fixture,
   Group,
   LookSlot,
+  GroupSeasonCall,
   SeasonPicks,
 } from '@hunch/types';
 import { HUNCH_DB_SCHEMA, type HunchSupabaseClient } from '../config';
@@ -34,6 +36,8 @@ import {
   type SavePicksResult,
   type SaveSeasonPicksResult,
 } from '../data-source';
+import { contendersIn, isBallonDorContender, SEASON_AWARDS } from '../seed/season';
+import { SEASON_CONTENDERS } from '../seed/season-players';
 import { orThrow, toDomainError } from './errors';
 import { toPlayerProgress, toPlayerRuns } from './progress';
 import { FIXTURE_SELECT, isMessageBody, isOutcome, toFixture, type FixtureRow } from './rows';
@@ -47,6 +51,13 @@ const AHEAD_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const lagosToday = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date());
 
 type MessageRow = { id: string; group_id: string; author_id: string | null; body: unknown; sent_at: string };
+
+/** What the database keeps in a message's body besides its content. Reactions are keyed by user id. */
+type StoredExtras = {
+  readonly replyTo?: string;
+  readonly editedAt?: string;
+  readonly reactions?: Readonly<Record<string, string>>;
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -103,22 +114,42 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
     return names;
   };
 
+  /** Runs one of the chat functions, which return the message as it now stands. */
+  const changeMessage = async (name: string, args: Record<string, unknown>): Promise<ChatMessage> => {
+    const row = orThrow(await supabase.rpc(name, args));
+    const message = await toMessage(row);
+    if (!message) throw new Error('message_not_saved');
+    return message;
+  };
+
   const toMessage = async (row: MessageRow): Promise<ChatMessage | null> => {
     if (!isMessageBody(row.body)) return null;
     const ids = [row.author_id ?? '', ...(row.body.kind === 'gift' ? [row.body.recipient] : [])].filter(
       Boolean,
     );
-    const names = await namesFor(ids);
-    const body =
-      row.body.kind === 'gift'
-        ? { ...row.body, recipient: names.get(row.body.recipient) ?? 'a friend' }
-        : row.body;
+    // Replies, edits and reactions travel inside the body, so one row and one live update carry them.
+    const { replyTo, editedAt, reactions, ...content } = row.body as ChatMessageBody & StoredExtras;
+    const reactors = Object.entries(reactions ?? {});
+    const names = await namesFor([...ids, ...reactors.map(([userId]) => userId)]);
+    const body: ChatMessageBody =
+      content.kind === 'gift'
+        ? { ...content, recipient: names.get(content.recipient) ?? 'a friend' }
+        : content;
     return {
       id: row.id,
       groupId: row.group_id,
       author: names.get(row.author_id ?? '') ?? 'A former member',
       sentAt: row.sent_at,
       body,
+      ...(replyTo ? { replyTo } : {}),
+      ...(editedAt ? { editedAt } : {}),
+      ...(reactors.length
+        ? {
+            reactions: Object.fromEntries(
+              reactors.map(([userId, emoji]) => [names.get(userId) ?? 'A former member', emoji]),
+            ),
+          }
+        : {}),
     };
   };
 
@@ -272,33 +303,71 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
           .select('league, clubs, relegation_places, closes_at')
           .order('league'),
       );
-      return (rows ?? []).map((row) => ({
-        league: row.league,
-        clubs: row.clubs,
-        relegationPlaces: row.relegation_places,
-        closesAt: row.closes_at,
-      }));
+      return (rows ?? [])
+        .filter((row) => row.league in SEASON_CONTENDERS)
+        .map((row) => ({
+          league: row.league,
+          clubs: row.clubs,
+          relegationPlaces: row.relegation_places,
+          closesAt: row.closes_at,
+          contenders: contendersIn(row.league),
+        }));
     },
     getSeasonPicks: async () => {
       const rows = orThrow(
-        await supabase.from('season_picks').select('league, winner, golden_boot_club, top_four, relegated'),
+        await supabase
+          .from('season_picks')
+          .select('league, winner, golden_boot, top_assist, golden_glove, top_four, relegated'),
       );
       const picks: Record<string, SeasonPicks> = {};
       for (const row of rows ?? []) {
         picks[row.league] = {
           winner: row.winner,
-          goldenBootClub: row.golden_boot_club,
+          goldenBoot: row.golden_boot,
+          topAssist: row.top_assist,
+          goldenGlove: row.golden_glove,
           topFour: row.top_four,
           relegated: row.relegated,
         };
       }
       return picks;
     },
+    getGroupSeasonCalls: async (groupId) => {
+      const rows: {
+        league: string;
+        players: number;
+        winner: string | null;
+        winner_share: number;
+        golden_boot: string | null;
+        top_assist: string | null;
+        golden_glove: string | null;
+        top_four: string[];
+      }[] = orThrow(await supabase.rpc('group_season_calls', { p_group_id: groupId })) ?? [];
+      return rows.map((row): GroupSeasonCall => ({
+        league: row.league,
+        players: row.players,
+        winner: row.winner,
+        winnerShare: row.winner_share,
+        goldenBoot: row.golden_boot,
+        topAssist: row.top_assist,
+        goldenGlove: row.golden_glove,
+        topFour: row.top_four,
+      }));
+    },
+
     saveSeasonPicks: async (league, picks): Promise<SaveSeasonPicksResult> => {
+      const problem = SEASON_AWARDS.some(
+        (award) =>
+          picks[award] !== null &&
+          !contendersIn(league)[award].some((player) => player.name === picks[award]),
+      );
+      if (problem) return { status: 'invalid', problem: 'unknown_player' };
       const { error } = await supabase.rpc('save_season_picks', {
         p_league: league,
         p_winner: picks.winner,
-        p_golden_boot_club: picks.goldenBootClub,
+        p_golden_boot: picks.goldenBoot,
+        p_top_assist: picks.topAssist,
+        p_golden_glove: picks.goldenGlove,
         p_top_four: picks.topFour,
         p_relegated: picks.relegated,
       });
@@ -308,6 +377,23 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
         status: 'invalid',
         problem: error.message === 'unknown_club' ? 'unknown_club' : 'club_in_top_four_and_relegated',
       };
+    },
+
+    getBallonDorPick: async () => {
+      const rows = orThrow(await supabase.from('season_ballon_dor').select('player'));
+      return rows?.[0]?.player ?? null;
+    },
+    saveBallonDorPick: async (player): Promise<SaveSeasonPicksResult> => {
+      if (!isBallonDorContender(player)) return { status: 'invalid', problem: 'unknown_player' };
+      const { error } = await supabase.rpc('save_ballon_dor_pick', { p_player: player });
+      if (!error) return { status: 'saved' };
+      if (error.message === 'season_closed') return { status: 'closed' };
+      throw error;
+    },
+    getGroupBallonDorCall: async (groupId) => {
+      const rows: { players: number; player: string; share: number }[] =
+        orThrow(await supabase.rpc('group_ballon_dor_call', { p_group_id: groupId })) ?? [];
+      return rows[0] ?? null;
     },
 
     createGroup: async ({ name, hideUntilPick }): Promise<CreateGroupResult> => {
@@ -355,12 +441,18 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
       const messages = await Promise.all((rows ?? []).filter(isMessageRow).map((row) => toMessage(row)));
       return messages.flatMap((message) => message ?? []);
     },
-    sendMessage: async (groupId, body) => {
+    editMessage: async (_groupId, messageId, text) =>
+      changeMessage('edit_message', { p_message_id: messageId, p_text: text }),
+    deleteMessage: async (_groupId, messageId) =>
+      changeMessage('delete_message', { p_message_id: messageId }),
+    reactToMessage: async (_groupId, messageId, emoji) =>
+      changeMessage('react_to_message', { p_message_id: messageId, p_emoji: emoji }),
+    sendMessage: async (groupId, body, replyTo) => {
       const me = await myId();
       const row = orThrow(
         await supabase
           .from('messages')
-          .insert({ group_id: groupId, author_id: me, body })
+          .insert({ group_id: groupId, author_id: me, body: replyTo ? { ...body, replyTo } : body })
           .select()
           .single<MessageRow>(),
       );
@@ -391,7 +483,8 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
         .channel(`messages:${groupId}`)
         .on(
           'postgres_changes',
-          { event: 'INSERT', schema: HUNCH_DB_SCHEMA, table: 'messages', filter: `group_id=eq.${groupId}` },
+          // Inserts are new messages; updates are edits, deletions and reactions.
+          { event: '*', schema: HUNCH_DB_SCHEMA, table: 'messages', filter: `group_id=eq.${groupId}` },
           (change) => {
             const row: unknown = change.new;
             if (!isMessageRow(row)) return;
@@ -416,7 +509,7 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
     },
     getRewards: async () => {
       const me = await myId();
-      const [profile, claims, settled, double, played] = await Promise.all([
+      const [profile, claims, settled, double] = await Promise.all([
         supabase.from('profiles').select('streak_days, last_check_in').eq('id', me).single(),
         supabase
           .from('coin_ledger')
@@ -429,7 +522,6 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
           .eq('user_id', me)
           .eq('item_id', 'h-double')
           .maybeSingle(),
-        supabase.rpc('has_played_today'),
       ]);
       const profileRow = orThrow(profile);
       if (!profileRow) throw new Error('profile_missing');
@@ -468,7 +560,6 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
       const checkedInToday = profileRow.last_check_in === lagosToday();
       const rows = rewardRows({
         checkedInToday,
-        playedToday: orThrow(played) === true,
         streakDays,
         claimedIds,
         settledMatches,
@@ -573,6 +664,19 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
         outfit: parseOutfit(row?.avatar),
         photo: row?.photo ?? null,
       };
+    },
+    getMemberPictures: async () => {
+      const me = await myId();
+      // Row level security returns only yourself and the people in your private groups.
+      const rows: { display_name: string; photo: string }[] =
+        orThrow(
+          await supabase
+            .from('profiles')
+            .select('display_name, photo')
+            .neq('id', me)
+            .not('photo', 'is', null),
+        ) ?? [];
+      return Object.fromEntries(rows.map((row) => [row.display_name, row.photo]));
     },
     getWeekRecap: async (groupId) => {
       const me = await myId();

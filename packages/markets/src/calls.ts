@@ -22,13 +22,13 @@ export type GroupCallSummary = {
   readonly tallies: CallTallies;
   /** Markets where the group agrees: enough pickers and a majority behind one option. Strongest first. */
   readonly calls: readonly GroupCall[];
-  /** The headline: the three strongest calls. */
+  /** The headline: the four strongest calls. */
   readonly topCalls: readonly GroupCall[];
   /** Every market at least two people picked, split or not, for the line under each market. */
   readonly marketCalls: readonly GroupCall[];
   /** Markets with enough pickers but no majority: the group is split on these. */
   readonly splitCount: number;
-  /** Average share behind the top three calls, 0–1. */
+  /** Average share behind the top calls, 0–1. */
   readonly strength: number;
   readonly playerCount: number;
 };
@@ -41,7 +41,7 @@ export const MIN_PICKS_FOR_MARKET_CALL = 2;
 export const MIN_PICKS_FOR_CALL = 3;
 /** And more than this share behind one option: two friends agreeing isn't a call, and nor is a split. */
 export const MIN_SHARE_FOR_CALL = 0.5;
-const TOP_CALL_COUNT = 3;
+const TOP_CALL_COUNT = 4;
 
 export const tallyPicks = (players: readonly PlayerPicks[]): CallTallies => {
   const tallies = new Map<string, Map<string, number>>();

@@ -37,7 +37,7 @@ const Scoreboard = ({ goals }: { readonly goals: number }) => (
   </span>
 );
 
-/** One match on Today: kick-off, teams, the group's top three calls and how many people agree. */
+/** One match on Today: kick-off, teams, the group's top four calls and how many people agree. */
 export const FixtureCard = memo(
   ({ fixture, call, canSeeCall, myPickCount, callsLoading }: FixtureCardProps) => {
     const href = `/match/${fixture.id}`;

@@ -2,15 +2,14 @@
 
 import { GAME_RULES } from '@hunch/scoring';
 import { useEffect, useRef, useState } from 'react';
-import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { CharacterLine } from './characters';
-import { Confetti } from './effects';
+import { Confetti, Ripple } from './effects';
 import { Football } from './football-art';
-import { GameBoardPanel } from './game-board';
 import { GameOver } from './game-over';
-import { HowToPlay } from './how-to-play';
+import { GameShell } from './game-shell';
 import { Stadium } from './scene';
+import { buzz, sounds } from './sound';
 import { useFinishGame } from './use-finish-game';
 
 /** Court and ball sizes in pixels; speeds in pixels a second. */
@@ -25,11 +24,16 @@ type Phase = 'ready' | 'playing' | 'over';
 /** What ended the go: the ball touched one of them. */
 type Miss = 'ground' | 'top';
 
+/** Called out every five touches, then the last one repeats. */
+const PRAISE = ['Nice!', 'Silky!', 'Baller!', 'Magician!', 'Unreal!'] as const;
+
 /** Tap the ball to keep it up. It drifts off each kick, so you have to follow it. */
 export const KeepyUpsGame = () => {
   const [phase, setPhase] = useState<Phase>('ready');
   const [count, setCount] = useState(0);
   const [miss, setMiss] = useState<Miss>('ground');
+  /** Where the last touch landed, for the ring it leaves. */
+  const [touch, setTouch] = useState<{ readonly x: number; readonly y: number } | null>(null);
   const court = useRef<HTMLDivElement>(null);
   const element = useRef<HTMLButtonElement>(null);
   const ball = useRef<Ball>({ x: 0, y: 0, vx: 0, vy: 0, turn: 0 });
@@ -64,6 +68,8 @@ export const KeepyUpsGame = () => {
       }
       if (at.y <= 0 || at.y >= HEIGHT - BALL) {
         setMiss(at.y <= 0 ? 'top' : 'ground');
+        sounds.groan();
+        buzz(120);
         setPhase('over');
         finish(Math.min(kicks.current, GAME_RULES['keepy-ups'].max));
         return;
@@ -78,6 +84,8 @@ export const KeepyUpsGame = () => {
     ball.current = { x: ((court.current?.clientWidth ?? BALL) - BALL) / 2, y: 100, vx: 0, vy: 0, turn: 0 };
     kicks.current = 0;
     setCount(0);
+    setTouch(null);
+    sounds.whistle();
     setPhase('playing');
     // The whole pitch has to be on screen, or the ground is out of sight on a phone.
     court.current?.scrollIntoView({ block: 'center' });
@@ -89,20 +97,24 @@ export const KeepyUpsGame = () => {
     ball.current.vx = (Math.random() * 2 - 1) * DRIFT;
     kicks.current += 1;
     setCount(kicks.current);
+    setTouch({ x: ball.current.x + BALL / 2, y: ball.current.y + BALL / 2 });
+    sounds.tap(kicks.current);
+    if (kicks.current % 5 === 0) sounds.cheer();
+    buzz(15);
   };
 
   return (
-    <section className="mx-auto max-w-[640px] px-4 pt-8 pb-24 sm:px-6">
-      <PageHeader title="Keepy-ups">Keep it up, but not too high.</PageHeader>
-      <HowToPlay
-        steps={[
-          'Press Kick off. The ball starts to fall.',
-          'Tap the ball to kick it up. It drifts sideways, so follow it.',
-          'Don’t let it touch the ground or the red line at the top. Wait for it to drop before you tap again.',
-          'Each tap is one keepy-up. Do 5 to unlock your check-in, and 10 for 2 coins once a day.',
-        ]}
-      />
-
+    <GameShell
+      game="keepy-ups"
+      title="Keepy-ups"
+      note="Keep it up, but not too high."
+      steps={[
+        'Press Kick off. The ball starts to fall.',
+        'Tap the ball to kick it up. It drifts sideways, so follow it.',
+        'Don’t let it touch the ground or the red line at the top. Wait for it to drop before you tap again.',
+        'Each tap is one keepy-up. Do 5 to light your streak.',
+      ]}
+    >
       <CharacterLine
         who="kaka"
         line={
@@ -113,7 +125,7 @@ export const KeepyUpsGame = () => {
             : 'Soft touches. Let it drop first.'
         }
       />
-      <Stadium ref={court} horizon={72} style={{ height: HEIGHT }}>
+      <Stadium ref={court} horizon={72} className="lg:[zoom:1.2]" style={{ height: HEIGHT }}>
         <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-danger" />
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-chalk/60" />
         <p
@@ -122,7 +134,16 @@ export const KeepyUpsGame = () => {
         >
           {count}
         </p>
-        {count > 0 && count % 5 === 0 ? <Confetti key={count} /> : null}
+        {count > 0 && count % 5 === 0 ? <Confetti key={`cheer-${count}`} /> : null}
+        {touch && phase === 'playing' ? <Ripple key={`touch-${count}`} x={touch.x} y={touch.y} /> : null}
+        {count >= 5 ? (
+          <p
+            key={Math.floor(count / 5)}
+            className="absolute inset-x-0 top-32 text-center font-display text-[2rem] leading-none font-bold text-referee uppercase italic [text-shadow:0_3px_0_rgb(0_0_0/0.45)]"
+          >
+            {PRAISE[Math.min(Math.floor(count / 5), PRAISE.length) - 1]}
+          </p>
+        ) : null}
         {phase === 'playing' ? (
           <span
             ref={shadow}
@@ -166,7 +187,6 @@ export const KeepyUpsGame = () => {
       {phase === 'over' ? (
         <GameOver headline={`I did ${count} keepy-ups`} game="keepy-ups" onReplay={start} />
       ) : null}
-      <GameBoardPanel game="keepy-ups" />
-    </section>
+    </GameShell>
   );
 };

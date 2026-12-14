@@ -214,6 +214,9 @@ const CONFETTI: readonly (readonly [number, number, number, string])[] = [
 
 const Backdrop = ({ id, uid }: { readonly id: string; readonly uid: string }) => {
   switch (id) {
+    // For a character drawn over a scene of its own.
+    case 'bg-none':
+      return null;
     case 'bg-plain':
       return (
         <>

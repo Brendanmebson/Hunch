@@ -21,7 +21,7 @@ export const CheckInStreak = ({ streakDays, checkedInToday, className }: CheckIn
   const todaySlot = checkedInToday || goldDays === WEEK_DAYS ? null : goldDays + 1;
   const summary = checkedInToday
     ? `Checked in today. ${streakDays}-day streak.`
-    : `${streakDays}-day streak. Check in today to keep it going.`;
+    : `${streakDays}-day streak. Make a prediction or play a game to keep it going.`;
 
   return (
     <div className={cn('rounded-xl border-2 border-line bg-surface p-3.5', className)}>
@@ -30,7 +30,7 @@ export const CheckInStreak = ({ streakDays, checkedInToday, className }: CheckIn
           <span className="tabular-nums">{streakDays}</span>
           <span className="font-sans text-small font-medium text-mute">day streak</span>
         </p>
-        <p className="text-caption text-mute">{checkedInToday ? 'Checked in today' : 'Not checked in yet'}</p>
+        <p className="text-caption text-mute">{checkedInToday ? 'Done for today' : 'Predict or play to light it'}</p>
       </div>
       <ol className="mt-3 grid grid-cols-7 gap-1.5" role="img" aria-label={summary}>
         {Array.from({ length: WEEK_DAYS }, (_, index) => {

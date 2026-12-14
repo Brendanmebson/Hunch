@@ -1,9 +1,18 @@
 'use client';
 
-import { marketMapFor, settlePicks, type SettledPick } from '@hunch/markets';
+import {
+  BANKER_KEY,
+  BANKER_MULTIPLIER,
+  marketMapFor,
+  pickEntries,
+  pricesFor,
+  settlePicks,
+  type SettledPick,
+} from '@hunch/markets';
 import type { Fixture, PickSet } from '@hunch/types';
 import { Check, Clock, Lock, MessageCircle, X } from 'lucide-react';
 import Link from 'next/link';
+import { PickPhoto } from '@/components/pick-photo';
 import { whatsAppShareUrl } from '@/features/groups/invite';
 import { resultCard, resultLink, resultMessage } from '@/features/share/share-links';
 import { cn } from '@/lib/cn';
@@ -18,7 +27,7 @@ const STATE_LINE: Record<SlipState, { readonly icon: typeof Clock; readonly text
   finished: { icon: Check, text: 'Full time' },
 };
 
-const signed = (points: number): string => (points > 0 ? `+${points}` : `${points}`);
+const signed = (points: number): string => (points > 0 ? `+${points}` : String(points).replace('-', '−'));
 
 type CallView = {
   readonly key: string;
@@ -29,7 +38,7 @@ type CallView = {
   readonly settled: SettledPick | undefined;
 };
 
-/** A call's mark and points: right (+), wrong (0), void, or what it's worth while the match is still to play. */
+/** A call's mark and points: right (+), wrong (−), void, or what it's worth while the match is still to play. */
 const CallPoints = ({ call }: { readonly call: CallView }) => {
   const verdict = call.settled?.verdict;
   if (verdict === undefined) {
@@ -39,7 +48,8 @@ const CallPoints = ({ call }: { readonly call: CallView }) => {
   if (!verdict)
     return (
       <span className="flex items-center gap-1 text-caption text-danger">
-        <X aria-hidden="true" className="size-4" />0
+        <X aria-hidden="true" className="size-4" />
+        {signed(call.settled?.points ?? 0)}
       </span>
     );
   return (
@@ -61,19 +71,22 @@ export const SlipTicket = ({ fixture, picks, state }: SlipTicketProps) => {
   const { data: outcome } = useOutcomeQuery(fixture.id, state === 'finished');
   const track = useTrackEvent();
   const markets = marketMapFor(fixture);
+  const prices = pricesFor(fixture);
   const result = outcome ? settlePicks(fixture, outcome, picks) : null;
   const settledByCall = new Map(result?.picks.map((pick) => [`${pick.marketKey}:${pick.optionKey}`, pick]));
-  const calls = Object.entries(picks).flatMap(([marketKey, optionKey]) => {
+  const calls = pickEntries(picks).flatMap(([marketKey, optionKey]) => {
     const market = markets.get(marketKey);
     const option = market?.options.find((entry) => entry.key === optionKey);
     if (!market || !option) return [];
     const key = `${marketKey}:${optionKey}`;
+    const isBanker = picks[BANKER_KEY] === marketKey;
     return [
       {
         key,
-        market: market.name,
+        market: isBanker ? `${market.name} · Banker` : market.name,
         label: option.shortLabel ?? option.label,
-        worth: market.points,
+        photoUrl: option.photoUrl,
+        worth: prices(marketKey, optionKey).points * (isBanker ? BANKER_MULTIPLIER : 1),
         settled: settledByCall.get(key),
       },
     ];
@@ -101,6 +114,7 @@ export const SlipTicket = ({ fixture, picks, state }: SlipTicketProps) => {
           <li key={call.key} className="flex items-center justify-between gap-3 text-small">
             <span className="text-mute">{call.market}</span>
             <span className="flex items-center gap-2 font-semibold">
+              {call.photoUrl ? <PickPhoto src={call.photoUrl} /> : null}
               {call.label}
               <CallPoints call={call} />
             </span>

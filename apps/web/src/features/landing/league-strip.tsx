@@ -8,7 +8,7 @@ import styles from './landing.module.css';
  * Each half of the track repeats the leagues this many times, so a half (about 5,600px)
  * is always wider than the screen and the loop's seam never shows.
  */
-const REPEATS_PER_HALF = 2;
+const REPEATS_PER_HALF = 3;
 
 const HALF = Array.from({ length: REPEATS_PER_HALF }, () => LEAGUE_STRIP.leagues).flat();
 

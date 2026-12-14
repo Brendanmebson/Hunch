@@ -9,8 +9,11 @@ export type SeedPlayerState = {
   readonly coinLedger: readonly number[];
   readonly myPicks: Readonly<Record<string, PickSet>>;
   readonly seasonPicks: Readonly<Record<string, SeasonPicks>>;
+  readonly ballonDorPick: string | null;
   /** Messages posted in this browser, per group. The morning's banter is generated, not stored. */
   readonly messages: Readonly<Record<string, readonly ChatMessage[]>>;
+  /** Your reactions, by message id. Kept apart because the morning's banter isn't stored. */
+  readonly reactions: Readonly<Record<string, string>>;
   readonly deepStatsFixtureIds: readonly string[];
   readonly ownedItemIds: readonly string[];
   readonly statsPacks: number;
@@ -76,7 +79,9 @@ export const DEFAULT_STATE: SeedPlayerState = {
   coinLedger: [],
   myPicks: STARTER_PICKS,
   seasonPicks: {},
+  ballonDorPick: null,
   messages: {},
+  reactions: {},
   deepStatsFixtureIds: [],
   ownedItemIds: [],
   statsPacks: 0,
@@ -140,12 +145,40 @@ const isGroup = (value: unknown): value is Group =>
   typeof value.hideUntilPick === 'boolean' &&
   isStringArray(value.memberNames);
 
-const isSeasonPicks = (value: unknown): value is SeasonPicks =>
+type StoredSeasonPicks = Pick<SeasonPicks, 'winner' | 'topFour' | 'relegated'> & {
+  readonly goldenBoot?: string | null;
+  readonly topAssist?: string | null;
+  readonly goldenGlove?: string | null;
+};
+
+const isOptionalName = (value: unknown): boolean => value === undefined || isNullableString(value);
+
+/** The award picks are optional: picks saved before they existed named only a Golden Boot club. */
+const isSeasonPicks = (value: unknown): value is StoredSeasonPicks =>
   isRecord(value) &&
   isNullableString(value.winner) &&
-  isNullableString(value.goldenBootClub) &&
+  isOptionalName(value.goldenBoot) &&
+  isOptionalName(value.topAssist) &&
+  isOptionalName(value.goldenGlove) &&
   isStringArray(value.topFour) &&
   isStringArray(value.relegated);
+
+const parseSeasonPicks = (value: unknown): Readonly<Record<string, SeasonPicks>> => {
+  if (!recordOf(isSeasonPicks)(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).map(([league, picks]) => [
+      league,
+      {
+        winner: picks.winner,
+        goldenBoot: picks.goldenBoot ?? null,
+        topAssist: picks.topAssist ?? null,
+        goldenGlove: picks.goldenGlove ?? null,
+        topFour: picks.topFour,
+        relegated: picks.relegated,
+      },
+    ]),
+  );
+};
 
 const isMessageBody = (value: unknown): value is ChatMessageBody => {
   if (!isRecord(value)) return false;
@@ -158,6 +191,8 @@ const isMessageBody = (value: unknown): value is ChatMessageBody => {
       return isString(value.gift) && isString(value.recipient);
     case 'slip':
       return isStringArray(value.lines);
+    case 'deleted':
+      return true;
     default:
       return false;
   }
@@ -180,6 +215,13 @@ const field = <T>(
   const value = parsed[key];
   return guard(value) ? value : fallback;
 };
+
+const parseReactions = (value: unknown): SeedPlayerState['reactions'] =>
+  isRecord(value)
+    ? Object.fromEntries(
+        Object.entries(value).filter((entry): entry is [string, string] => isString(entry[1])),
+      )
+    : DEFAULT_STATE.reactions;
 
 /** Keeps each group's readable messages; one bad entry doesn't cost the rest of the history. */
 const parseMessages = (value: unknown): SeedPlayerState['messages'] => {
@@ -207,8 +249,10 @@ export const parseSeedState = (raw: string | null): SeedPlayerState => {
     createdGroups: field(parsed, 'createdGroups', arrayOf(isGroup), DEFAULT_STATE.createdGroups),
     coinLedger: field(parsed, 'coinLedger', isNumberArray, DEFAULT_STATE.coinLedger),
     myPicks: field(parsed, 'myPicks', recordOf(isPickSet), DEFAULT_STATE.myPicks),
-    seasonPicks: field(parsed, 'seasonPicks', recordOf(isSeasonPicks), DEFAULT_STATE.seasonPicks),
+    seasonPicks: parseSeasonPicks(parsed.seasonPicks),
+    ballonDorPick: field(parsed, 'ballonDorPick', isNullableString, DEFAULT_STATE.ballonDorPick),
     messages: parseMessages(parsed.messages),
+    reactions: parseReactions(parsed.reactions),
     deepStatsFixtureIds: field(
       parsed,
       'deepStatsFixtureIds',

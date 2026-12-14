@@ -41,7 +41,7 @@ const ScoreCentre = ({ fixture }: { readonly fixture: Fixture }) => {
 
 const MatchHeader = ({ fixture }: { readonly fixture: Fixture }) => (
   <section className="bg-pitch px-4 pt-5 pb-20 text-chalk sm:px-6 sm:pt-8">
-    <div className="mx-auto max-w-[1180px]">
+    <div className="mx-auto max-w-[1320px]">
       <Link
         href={todayHref()}
         className="mb-5 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/40 px-4 text-small font-medium hover:bg-white/10"
@@ -94,7 +94,7 @@ export const MatchScreen = ({ fixtureId }: { readonly fixtureId: string }) => {
   }
   if (!fixture) {
     return (
-      <section className="mx-auto max-w-[1180px] px-4 py-10 sm:px-6">
+      <section className="mx-auto max-w-[1320px] px-4 py-10 sm:px-6">
         <h1 className="font-hero text-page leading-none font-extrabold italic">Match not found</h1>
         <p className="mt-3 text-mute">
           This match isn’t on today’s list. It may have been moved or the link is wrong.
@@ -115,7 +115,7 @@ export const MatchScreen = ({ fixtureId }: { readonly fixtureId: string }) => {
   return (
     <>
       <MatchHeader fixture={fixture} />
-      <div className="mx-auto max-w-[1180px] px-4 pb-24 sm:px-6">
+      <div className="mx-auto max-w-[1320px] px-4 pb-24 sm:px-6">
         <div className="relative -mt-14 rounded-xl border border-line bg-surface p-4 shadow-card sm:p-5">
           <Tabs defaultValue="call">
             <TabsList aria-label="Match views">

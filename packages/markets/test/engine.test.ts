@@ -5,7 +5,7 @@ import {
   hashString,
   picksContradict,
   seededRandom,
-  settlePicks,
+  pricesFor, settlePicks,
   simulatePicks,
 } from '../src';
 import { CHELSEA_WIN, CUP_FIXTURE, GOALLESS, LEAGUE_FIXTURE } from './fixtures';
@@ -43,17 +43,35 @@ describe('settlePicks', () => {
       btts: 'Y',
       any: 'H0',
     });
-    expect(summary).toMatchObject({ points: 4, right: 4, counted: 4 });
+    const price = pricesFor(LEAGUE_FIXTURE);
+    const expected =
+      price('1x2', 'H').points + price('ou1.5', 'O').points + price('btts', 'Y').points + price('any', 'H0').points;
+    expect(summary).toMatchObject({ points: expected, right: 4, counted: 4 });
   });
 
-  it('gives 3 points for a right correct score', () => {
-    expect(settlePicks(LEAGUE_FIXTURE, CHELSEA_WIN, { cs: '2-1' }).points).toBe(3);
+  it('pays more for a less likely pick', () => {
+    const price = pricesFor(LEAGUE_FIXTURE);
+    expect(price('cs', '2-1').points).toBeGreaterThan(price('1x2', 'H').points);
+    expect(price('1x2', 'H').points).toBeGreaterThan(price('ou0.5', 'O').points);
+    expect(price('ou0.5', 'O').tag).toBe('Safe');
+    expect(price('cs', '2-1').tag).toBe('Long shot');
+  });
+
+  it('takes 10 points for a wrong pick, and doubles the Banker both ways', () => {
+    const win = pricesFor(LEAGUE_FIXTURE)('1x2', 'H').points;
+    expect(settlePicks(LEAGUE_FIXTURE, CHELSEA_WIN, { '1x2': 'A' }).points).toBe(-10);
+    expect(settlePicks(LEAGUE_FIXTURE, CHELSEA_WIN, { '1x2': 'A', banker: '1x2' }).points).toBe(-20);
+    expect(settlePicks(LEAGUE_FIXTURE, CHELSEA_WIN, { '1x2': 'H', banker: '1x2' })).toMatchObject({
+      points: win * 2,
+      right: 1,
+      counted: 1,
+    });
   });
 
   it('leaves void picks out of the count', () => {
     const summary = settlePicks(LEAGUE_FIXTURE, GOALLESS, { dnb: 'H', '1x2': 'D', 'ou0.5': 'O' });
-    expect(summary).toMatchObject({ points: 1, right: 1, counted: 2 });
-    expect(summary.picks.find((pick) => pick.marketKey === 'dnb')?.verdict).toBeNull();
+    expect(summary).toMatchObject({ right: 1, counted: 2 });
+    expect(summary.picks.find((pick) => pick.marketKey === 'dnb')).toMatchObject({ verdict: null, points: 0 });
   });
 
   it('ignores picks on markets the fixture does not have', () => {

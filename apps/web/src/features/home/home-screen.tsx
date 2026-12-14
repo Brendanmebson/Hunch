@@ -2,7 +2,7 @@
 
 import { PASS_MAX_TIER, type Badge, type SeasonPassView } from '@hunch/scoring';
 import { YOU, type PlayerProgress } from '@hunch/supabase';
-import type { ChatMessage, Fixture, Group } from '@hunch/types';
+import type { Fixture, Group } from '@hunch/types';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -11,12 +11,14 @@ import { CoinIcon } from '@/components/coin-icon';
 import { DivisionLadder } from '@/components/division-ladder';
 import { CalledItIcon, HeadToHeadIcon, StreakIcon, ZoneMarker } from '@/components/progress-icons';
 import { BadgeMedal } from '@/components/shop-art';
+import { previewOf } from '@/features/chat/message-preview';
 import { PlayerName } from '@/features/looks/player-name';
 import { useGroupTable } from '@/features/table/use-table';
 import { InviteActions } from '@/features/groups/invite-actions';
 import { scoreLabel } from '@/features/fixtures/fixture-status';
 import { useBadges } from '@/features/badges/use-badges';
 import { coinCount } from '@/features/shop/shop-copy';
+import { SeasonPredictions } from './season-predictions';
 import { WeekRecap } from './week-recap';
 import { GroupCrestBadge } from '@/components/group-crest';
 import { cn } from '@/lib/cn';
@@ -204,7 +206,7 @@ const TableSnippet = ({ group }: { readonly group: Group }) => {
         >
           <span className="text-right text-mute tabular-nums">{row.rank}</span>
           <span className="truncate">
-            <PlayerName name={row.playerName} />
+            <PlayerName name={row.playerName} picture />
           </span>
           <span className="font-display font-bold tabular-nums">{row.points} pts</span>
         </span>
@@ -220,14 +222,16 @@ const HeadToHeadSnippet = ({ progress }: { readonly progress: PlayerProgress }) 
   if (!opponent) return <Quiet>No opponent this week. You’re back on next week.</Quiet>;
   return (
     <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-      <span className="truncate text-small font-semibold">You</span>
+      <span className="truncate text-small font-semibold">
+        <PlayerName name={YOU} picture />
+      </span>
       <span className="font-display text-heading font-bold tabular-nums">
         {yourTotal}
         <span className="px-1 text-mute">–</span>
         {theirTotal}
       </span>
       <span className="truncate text-right text-small font-semibold">
-        <PlayerName name={opponent} />
+        <PlayerName name={opponent} picture />
       </span>
     </span>
   );
@@ -322,22 +326,6 @@ const SlipsSnippet = () => {
 
 // Chat -----------------------------------------------------------------------------
 
-/** One line of a message, for the chat snippet. */
-const messagePreview = (message: ChatMessage): string => {
-  switch (message.body.kind) {
-    case 'text':
-      return message.body.text;
-    case 'sticker':
-      return message.body.sticker;
-    case 'gift':
-      return `sent ${message.body.gift}`;
-    case 'slip':
-      return 'shared a Hunch Slip';
-    default:
-      return '';
-  }
-};
-
 const ChatSnippet = ({ group }: { readonly group: Group }) => {
   const { data: messages } = useMessagesQuery(group.id);
   if (!messages) return <Placeholder lines={2} />;
@@ -348,9 +336,9 @@ const ChatSnippet = ({ group }: { readonly group: Group }) => {
       {latest.map((message) => (
         <span key={message.id} className="line-clamp-2 break-words">
           <b className="font-semibold">
-            <PlayerName name={message.author} />
+            <PlayerName name={message.author} picture />
           </b>{' '}
-          <span className="text-mute">{messagePreview(message)}</span>
+          <span className="text-mute">{previewOf(message.body)}</span>
         </span>
       ))}
     </span>
@@ -394,11 +382,11 @@ export const HomeScreen = () => {
   const { data: balance } = useCoinBalanceQuery();
   const badges = useBadges();
 
-  if (!group) return <div className="mx-auto mt-8 h-96 max-w-[1180px] animate-pulse rounded-xl bg-surface" />;
+  if (!group) return <div className="mx-auto mt-8 h-96 max-w-[1320px] animate-pulse rounded-xl bg-surface" />;
   const isPrivate = group.kind === 'private';
 
   return (
-    <section className="mx-auto max-w-[1180px] px-4 pt-8 pb-24 sm:px-6">
+    <section className="mx-auto max-w-[1320px] px-4 pt-8 pb-24 sm:px-6">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           {isPrivate ? <GroupCrestBadge groupId={group.id} className="mb-2 size-14" /> : null}
@@ -419,6 +407,8 @@ export const HomeScreen = () => {
       </header>
 
       {isPrivate ? <WeekRecap group={group} /> : null}
+
+      <SeasonPredictions groupId={group.id} />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <SnippetCard href="/today" title="Today">

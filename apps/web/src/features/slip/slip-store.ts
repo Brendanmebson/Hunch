@@ -3,7 +3,7 @@
 import type { PickSet } from '@hunch/types';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { removePick, togglePick, withDraft, type Drafts } from './slip-logic';
+import { removePick, toggleBanker, togglePick, withDraft, type Drafts } from './slip-logic';
 
 const NO_PICKS: PickSet = {};
 
@@ -19,6 +19,7 @@ type SlipState = {
     saved: PickSet | undefined,
   ) => void;
   readonly remove: (fixtureId: string, marketKey: string, saved: PickSet | undefined) => void;
+  readonly setBanker: (fixtureId: string, marketKey: string, saved: PickSet | undefined) => void;
   readonly forget: (fixtureIds: readonly string[]) => void;
   readonly clear: () => void;
   readonly setOpen: (isOpen: boolean) => void;
@@ -37,6 +38,11 @@ export const useSlipStore = create<SlipState>()(
       remove: (fixtureId, marketKey, saved) =>
         set(({ drafts }) => {
           const next = removePick(drafts[fixtureId] ?? saved ?? NO_PICKS, marketKey);
+          return { drafts: withDraft(drafts, fixtureId, next, saved) };
+        }),
+      setBanker: (fixtureId, marketKey, saved) =>
+        set(({ drafts }) => {
+          const next = toggleBanker(drafts[fixtureId] ?? saved ?? NO_PICKS, marketKey);
           return { drafts: withDraft(drafts, fixtureId, next, saved) };
         }),
       forget: (fixtureIds) =>

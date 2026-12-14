@@ -44,8 +44,6 @@ export type Market = {
   readonly category: MarketCategory;
   readonly options: readonly MarketOption[];
   readonly settle: SettleRule;
-  /** Points for a right pick: 1, or 3 for the hard markets. */
-  readonly points: 1 | 3;
   /** How often a simulated player picks this market (0–1). */
   readonly popularity: number;
   /** The over/under line, for markets shown as a ladder of lines. */
@@ -56,7 +54,10 @@ export type Market = {
   readonly note?: string;
 };
 
-export type MarketFixture = Pick<Fixture, 'id' | 'home' | 'away' | 'isCup' | 'squads'>;
+export type MarketFixture = Pick<
+  Fixture,
+  'id' | 'home' | 'away' | 'isCup' | 'squads' | 'homeRate' | 'awayRate'
+>;
 
 export const MARKET_CATEGORIES = [
   'Result',
@@ -85,7 +86,6 @@ const HALF_TIME_MINUTE = 45;
 type OptionTuple = readonly [key: string, label: string, shortLabel?: string, photoUrl?: string];
 type MarketExtras = {
   readonly popularity?: number;
-  readonly isHard?: boolean;
   readonly line?: number;
   readonly grid?: 3 | 5;
   readonly isPlayerMarket?: boolean;
@@ -220,7 +220,7 @@ const buildCatalogue = (fixture: MarketFixture): Market[] => {
     settle: SettleRule,
     extras: MarketExtras = {},
   ) => {
-    const { popularity = DEFAULT_POPULARITY, isHard = false, isPlayerMarket = false, ...rest } = extras;
+    const { popularity = DEFAULT_POPULARITY, isPlayerMarket = false, ...rest } = extras;
     markets.push({
       key,
       name,
@@ -228,7 +228,6 @@ const buildCatalogue = (fixture: MarketFixture): Market[] => {
       category,
       options: options.map(toOption),
       settle,
-      points: isHard ? 3 : 1,
       popularity,
       isPlayerMarket,
       ...rest,
@@ -298,7 +297,7 @@ const buildCatalogue = (fixture: MarketFixture): Market[] => {
       RESULT_CODES.map((full): OptionTuple => [half + full, `${nameOf(half)} / ${nameOf(full)}`]),
     ),
     (o, k) => halfTimeResult(o) + matchResult(o) === k,
-    { popularity: 0.12, isHard: true },
+    { popularity: 0.12 },
   );
   card = 'Win to nil';
   add(
@@ -369,7 +368,6 @@ const buildCatalogue = (fixture: MarketFixture): Market[] => {
       ['6', '6+'],
     ],
     (o, k) => (k === '6' ? totalGoals(o) >= 6 : totalGoals(o) === Number(k)),
-    { isHard: true },
   );
   card = `${home} goals`;
   overUnder('th', `${home} goals`, [0.5, 1.5, 2.5], homeGoals);
@@ -438,7 +436,7 @@ const buildCatalogue = (fixture: MarketFixture): Market[] => {
     'Score',
     scoreGrid(5),
     (o, k) => (k === 'oth' ? homeGoals(o) > 4 || awayGoals(o) > 4 : `${homeGoals(o)}-${awayGoals(o)}` === k),
-    { grid: 5, popularity: 0.35, isHard: true },
+    { grid: 5, popularity: 0.35 },
   );
   card = 'Half-time score';
   add(
@@ -448,7 +446,6 @@ const buildCatalogue = (fixture: MarketFixture): Market[] => {
     (o, k) => (k === 'oth' ? o.h1 > 2 || o.a1 > 2 : `${o.h1}-${o.a1}` === k),
     {
       grid: 3,
-      isHard: true,
     },
   );
   card = 'Winning margin';
@@ -569,7 +566,7 @@ const buildCatalogue = (fixture: MarketFixture): Market[] => {
     'First scorer',
     playersOrNone,
     (o, k) => settleScorer(o, k, (goals, player) => goals[0]?.scorer === player),
-    { isPlayerMarket: true, isHard: true },
+    { isPlayerMarket: true },
   );
   card = 'Last goalscorer';
   add(
@@ -577,7 +574,7 @@ const buildCatalogue = (fixture: MarketFixture): Market[] => {
     'Last scorer',
     playersOrNone,
     (o, k) => settleScorer(o, k, (goals, player) => lastOf(goals)?.scorer === player),
-    { isPlayerMarket: true, isHard: true },
+    { isPlayerMarket: true },
   );
   card = 'To score 2 or more';
   add(
@@ -599,7 +596,7 @@ const buildCatalogue = (fixture: MarketFixture): Market[] => {
       if (goalsFor(o, sideOfKey(k)) < 3) return false;
       return o.goals ? countGoalsBy(o.goals, k) >= 3 : null;
     },
-    { isPlayerMarket: true, popularity: 0.05, isHard: true },
+    { isPlayerMarket: true, popularity: 0.05 },
   );
   const homeAwayNoGoal: OptionTuple[] = [
     ['H', home],

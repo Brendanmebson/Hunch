@@ -1,10 +1,12 @@
+import { StickerBanner } from './sticker-banner';
+
 /**
  * The stickers drawn as characters: one face, with its own expression, prop and
  * caption banner. The banner is part of the picture, as on any sticker.
  */
-type Eyes = 'open' | 'wide' | 'happy' | 'angry' | 'side' | 'shut';
-type Mouth = 'grin' | 'shout' | 'flat' | 'frown' | 'smirk' | 'o';
-type Prop =
+export type Eyes = 'open' | 'wide' | 'happy' | 'angry' | 'side' | 'shut';
+export type Mouth = 'grin' | 'shout' | 'flat' | 'frown' | 'smirk' | 'o';
+export type Prop =
   | 'sweat'
   | 'bulb'
   | 'note'
@@ -22,7 +24,7 @@ type Prop =
   | 'spiral'
   | 'medal';
 
-type Face = {
+export type Face = {
   readonly caption: string;
   readonly colour: string;
   readonly eyes: Eyes;
@@ -60,7 +62,7 @@ export const FACES: Readonly<Record<string, Face>> = {
 const INK = '#1a1412';
 const line = { fill: 'none', stroke: INK, strokeWidth: 1.8, strokeLinecap: 'round' } as const;
 
-const EYES: Readonly<Record<Eyes, React.ReactNode>> = {
+export const EYES: Readonly<Record<Eyes, React.ReactNode>> = {
   open: <path d="M18 18h.1M30 18h.1" {...line} strokeWidth={3.5} />,
   wide: (
     <g>
@@ -75,7 +77,7 @@ const EYES: Readonly<Record<Eyes, React.ReactNode>> = {
   shut: <path d="M15 17q3 3 6 0M27 17q3 3 6 0" {...line} />,
 };
 
-const MOUTHS: Readonly<Record<Mouth, React.ReactNode>> = {
+export const MOUTHS: Readonly<Record<Mouth, React.ReactNode>> = {
   grin: <path d="M16 26h16q-2 7-8 7t-8-7z" fill="#fff" stroke={INK} strokeWidth="1.5" />,
   shout: <ellipse cx="24" cy="29" rx="6" ry="5.5" fill="#7a1e1e" stroke={INK} strokeWidth="1.5" />,
   flat: <path d="M18 29h12" {...line} />,
@@ -85,7 +87,7 @@ const MOUTHS: Readonly<Record<Mouth, React.ReactNode>> = {
 };
 
 /** Each prop sits top right, in a 14 x 14 space. */
-const PROPS: Readonly<Record<Prop, React.ReactNode>> = {
+export const PROPS: Readonly<Record<Prop, React.ReactNode>> = {
   sweat: <path d="M7 1q6 8 0 11-6-3 0-11z" fill="#7dd3fc" stroke={INK} />,
   bulb: (
     <g>
@@ -153,16 +155,6 @@ export const FaceSticker = ({ face }: { readonly face: Face }) => (
       {MOUTHS[face.mouth]}
     </g>
     <g transform="translate(33 0)">{PROPS[face.prop]}</g>
-    <rect x="1" y="37" width="46" height="10" rx="3" fill="#fff" stroke={INK} strokeWidth="1.4" />
-    <text
-      x="24"
-      y="44.6"
-      textAnchor="middle"
-      fontSize={face.caption.length > 8 ? 5.6 : 7.4}
-      fontWeight="900"
-      fill={INK}
-    >
-      {face.caption}
-    </text>
+    <StickerBanner caption={face.caption} />
   </>
 );

@@ -72,7 +72,7 @@ export const TableScreen = () => {
   const table = state.status === 'ready' ? state.table : null;
 
   return (
-    <section className="mx-auto max-w-[1180px] px-4 pt-8 pb-24 sm:px-6">
+    <section className="mx-auto max-w-[1320px] px-4 pt-8 pb-24 sm:px-6">
       <PageHeader title={group ? `${group.name} table` : 'Table'}>
         Today’s finished matches. One point for each right pick; three for an exact score, half-time score,
         HT/FT, exact goals, first or last scorer and hat-tricks. Void picks (like draw no bet on a draw) don’t
@@ -125,7 +125,7 @@ export const TableScreen = () => {
                     >
                       <td className="text-right tabular-nums">{row.rank}</td>
                       <td className="max-w-[12rem] break-words">
-                        <PlayerName name={row.playerName} />
+                        <PlayerName name={row.playerName} picture />
                       </td>
                       <td className="text-right tabular-nums">{row.picks}</td>
                       <td className="text-right tabular-nums">{row.right}</td>

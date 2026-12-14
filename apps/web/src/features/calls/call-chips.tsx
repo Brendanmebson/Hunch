@@ -8,7 +8,7 @@ type CallChipsProps = {
   readonly className?: string;
 };
 
-/** The group's call, at most three chips: "Result: Chelsea 72%". The rest live on the match page. */
+/** The group's call, at most four chips: "Result: Chelsea 72%". The rest live on the match page. */
 export const CallChips = ({ calls, tone = 'light', className }: CallChipsProps) => (
   <ul className={cn('flex flex-wrap gap-1.5', className)}>
     {calls.length === 0 ? (

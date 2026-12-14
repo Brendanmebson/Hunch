@@ -3,7 +3,9 @@
 import { matchweekOf } from '@hunch/football-api';
 import { isPickWindowOpen } from '@hunch/scoring';
 import type { Fixture, PickSet } from '@hunch/types';
+import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
 import { useDataSource } from '@/lib/data/data-source-context';
 import { useFixturesQuery, useMyPicksQuery } from '@/lib/data/queries';
 import { useNow } from '@/lib/use-now';
@@ -71,7 +73,7 @@ export const SlipsScreen = () => {
   const groups = groupByHunchweek(rows);
 
   return (
-    <section className="mx-auto max-w-[760px] px-4 pt-8 pb-24 sm:px-6">
+    <section className="mx-auto max-w-[760px] px-4 pt-8 pb-24 sm:px-6 lg:max-w-[1320px]">
       <PageHeader title="Hunch Slips">
         One slip per match. Change it any time before the deadline; it locks at kick-off.
       </PageHeader>
@@ -82,7 +84,7 @@ export const SlipsScreen = () => {
           {groups.map((group) => (
             <div key={group.key}>
               <h2 className="mb-3 font-display text-heading font-bold">{group.label}</h2>
-              <div className="grid gap-3">
+              <div className="grid gap-3 lg:grid-cols-2 lg:items-start xl:grid-cols-3">
                 {group.rows.map((row) => (
                   <SlipTicket
                     key={row.fixture.id}
@@ -96,7 +98,12 @@ export const SlipsScreen = () => {
           ))}
         </div>
       ) : (
-        <p className="text-mute">No slips yet. Pick on a match from Today to start one.</p>
+        <div className="rounded-xl border border-line bg-surface p-8 text-center">
+          <p className="text-mute">No slips yet. Pick on a match from Today to start one.</p>
+          <Button asChild className="mt-4">
+            <Link href="/today">See today’s matches</Link>
+          </Button>
+        </div>
       )}
     </section>
   );

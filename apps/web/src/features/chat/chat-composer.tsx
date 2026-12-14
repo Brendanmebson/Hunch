@@ -1,10 +1,10 @@
 'use client';
 
 import { shopItemsIn, type ShopItem } from '@hunch/scoring';
-import { MAX_MESSAGE_LENGTH } from '@hunch/supabase';
-import type { Group } from '@hunch/types';
-import { SendHorizontal, Sticker } from 'lucide-react';
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { MAX_MESSAGE_LENGTH, YOU } from '@hunch/supabase';
+import type { ChatMessage, Group } from '@hunch/types';
+import { Check, Pencil, Reply, SendHorizontal, Sticker, Ticket, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { toast } from 'sonner';
 import { GiftBoxIcon } from '@/components/shop-art';
 import { StickerArt } from '@/components/sticker-art';
@@ -12,17 +12,35 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StickerPackModal } from '@/features/shop/sticker-pack-modal';
 import { cn } from '@/lib/cn';
-import { useEntitlementsQuery, useSendMessageMutation } from '@/lib/data/queries';
+import { useChangeMessageMutation, useEntitlementsQuery, useSendMessageMutation } from '@/lib/data/queries';
+import { PlayerAvatar } from '@/features/profile/player-avatar';
 import { GiftModal } from './gift-modal';
+import { completeTag, tagBeingTyped } from './mentions';
+import { previewOf } from './message-preview';
+import { SlipPickerModal } from './slip-picker-modal';
 
 type StickerPack = Extract<ShopItem, { category: 'chat' }>;
 
 const chipClasses =
   'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-small font-medium transition-colors hover:border-pick';
 
-/** Message box, sticker shortcuts and the gift panel. Sits above the tab bar and clear of the slip button. */
-export const ChatComposer = ({ group }: { readonly group: Group }) => {
+/** How many names are offered while a tag is typed. */
+const TAG_SUGGESTIONS = 5;
+
+type ChatComposerProps = {
+  readonly group: Group;
+  readonly replyingTo: ChatMessage | null;
+  readonly editing: ChatMessage | null;
+  /** Ends replying or editing. */
+  readonly onDone: () => void;
+};
+
+/** Message box, stickers, slips and gifts. Sits above the tab bar and clear of the slip button. */
+export const ChatComposer = ({ group, replyingTo, editing, onDone }: ChatComposerProps) => {
   const send = useSendMessageMutation(group.id);
+  const change = useChangeMessageMutation(group.id);
+  const [slipOpen, setSlipOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const { data: entitlements } = useEntitlementsQuery();
   const [text, setText] = useState('');
   const [giftOpen, setGiftOpen] = useState(false);
@@ -38,26 +56,71 @@ export const ChatComposer = ({ group }: { readonly group: Group }) => {
   /** Gifts are for friends in a private group, so Global has none. */
   const canGift = group.kind === 'private' && group.memberNames.length > 0;
   const sendFailed = () => toast.error('Message not sent. Check your connection and try again.');
+  const replyTo = replyingTo?.id;
+
+  // Starting an edit puts the old words in the box; leaving it empties the box again.
+  if ((editing?.id ?? null) !== editingId) {
+    setEditingId(editing?.id ?? null);
+    setText(editing?.body.kind === 'text' ? editing.body.text : '');
+  }
+
+  useEffect(() => {
+    if (replyTo || editingId) inputRef.current?.focus();
+  }, [replyTo, editingId]);
+
+  const tag = tagBeingTyped(text);
+  const suggestions =
+    tag === null
+      ? []
+      : group.memberNames
+          .filter((name) => name.toLowerCase().startsWith(tag.toLowerCase()))
+          .slice(0, TAG_SUGGESTIONS);
+
+  const tagSomeone = (name: string) => {
+    setText((current) => completeTag(current, name));
+    inputRef.current?.focus();
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    const [first] = suggestions;
+    if (event.key === 'Tab' && first && !event.shiftKey) {
+      event.preventDefault();
+      tagSomeone(first);
+    }
+    if (event.key === 'Escape') onDone();
+  };
+
+  const sent = () => {
+    setStickersOpen(false);
+    setSlipOpen(false);
+    onDone();
+  };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = text.trim();
-    if (!trimmed || send.isPending) return;
+    if (!trimmed || send.isPending || change.isPending) return;
+    const finished = () => {
+      setText('');
+      onDone();
+      inputRef.current?.focus();
+    };
+    if (editing) {
+      change.mutate(
+        { kind: 'edit', id: editing.id, text: trimmed },
+        { onSuccess: finished, onError: () => toast.error('Couldn’t save that edit. Try again.') },
+      );
+      return;
+    }
     send.mutate(
-      { kind: 'text', text: trimmed },
-      {
-        onSuccess: () => {
-          setText('');
-          inputRef.current?.focus();
-        },
-        onError: sendFailed,
-      },
+      { body: { kind: 'text', text: trimmed }, replyTo },
+      { onSuccess: finished, onError: sendFailed },
     );
   };
 
   return (
     <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-canvas/95 px-4 pt-3 pb-3 pr-24 backdrop-blur lg:bottom-0 lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pr-28">
-      <div className="mx-auto max-w-[760px]">
+      <div className="mx-auto max-w-[760px] lg:max-w-none">
         <div className="mb-2 flex gap-1.5">
           <button
             type="button"
@@ -68,6 +131,10 @@ export const ChatComposer = ({ group }: { readonly group: Group }) => {
           >
             <Sticker aria-hidden className="size-4" />
             Stickers
+          </button>
+          <button type="button" onClick={() => setSlipOpen(true)} className={chipClasses}>
+            <Ticket aria-hidden className="size-4" />
+            Slip
           </button>
           {canGift ? (
             <button type="button" onClick={() => setGiftOpen(true)} className={chipClasses}>
@@ -91,8 +158,8 @@ export const ChatComposer = ({ group }: { readonly group: Group }) => {
                       disabled={send.isPending}
                       onClick={() =>
                         send.mutate(
-                          { kind: 'sticker', sticker },
-                          { onSuccess: () => setStickersOpen(false), onError: sendFailed },
+                          { body: { kind: 'sticker', sticker }, replyTo },
+                          { onSuccess: sent, onError: sendFailed },
                         )
                       }
                       className="grid place-items-center rounded-lg bg-surface p-1.5 active:scale-95"
@@ -126,6 +193,47 @@ export const ChatComposer = ({ group }: { readonly group: Group }) => {
           </div>
         ) : null}
 
+        {suggestions.length ? (
+          <ul aria-label="Tag someone" className="mb-2 flex gap-1.5 overflow-x-auto">
+            {suggestions.map((name) => (
+              <li key={name}>
+                <button type="button" onClick={() => tagSomeone(name)} className={chipClasses}>
+                  <PlayerAvatar name={name} className="size-6" />
+                  {name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        {(editing ?? replyingTo) ? (
+          <div className="mb-2 flex items-center gap-2 rounded-lg border-l-4 border-pick bg-surface py-1 pr-1 pl-2.5">
+            {editing ? (
+              <Pencil aria-hidden="true" className="size-4 shrink-0 text-pick" />
+            ) : (
+              <Reply aria-hidden="true" className="size-4 shrink-0 text-pick" />
+            )}
+            <p className="min-w-0 flex-1 text-caption">
+              <b className="block font-semibold text-pick">
+                {editing
+                  ? 'Editing your message'
+                  : `Replying to ${replyingTo?.author === YOU ? 'yourself' : replyingTo?.author}`}
+              </b>
+              {replyingTo ? (
+                <span className="block truncate text-mute">{previewOf(replyingTo.body)}</span>
+              ) : null}
+            </p>
+            <button
+              type="button"
+              aria-label={editing ? 'Stop editing' : 'Stop replying'}
+              onClick={onDone}
+              className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-soft"
+            >
+              <X aria-hidden="true" className="size-4" />
+            </button>
+          </div>
+        ) : null}
+
         <form onSubmit={submit} className="flex gap-2">
           <label htmlFor={inputId} className="sr-only">
             Message {group.name}
@@ -135,19 +243,33 @@ export const ChatComposer = ({ group }: { readonly group: Group }) => {
             id={inputId}
             value={text}
             onChange={(event) => setText(event.target.value)}
+            onKeyDown={onKeyDown}
             maxLength={MAX_MESSAGE_LENGTH}
             placeholder={`Message ${group.name}`}
             autoComplete="off"
             enterKeyHint="send"
           />
-          <Button type="submit" size="lg" disabled={!text.trim() || send.isPending} aria-label="Send">
-            <SendHorizontal aria-hidden="true" />
-            <span className="hidden sm:inline">Send</span>
+          <Button
+            type="submit"
+            size="lg"
+            disabled={!text.trim() || send.isPending || change.isPending}
+            aria-label={editing ? 'Save edit' : 'Send'}
+          >
+            {editing ? <Check aria-hidden="true" /> : <SendHorizontal aria-hidden="true" />}
+            <span className="hidden sm:inline">{editing ? 'Save' : 'Send'}</span>
           </Button>
         </form>
       </div>
       {canGift ? <GiftModal group={group} open={giftOpen} onOpenChange={setGiftOpen} /> : null}
       <StickerPackModal pack={shownPack} onClose={() => setShownPack(null)} />
+      <SlipPickerModal
+        open={slipOpen}
+        isSending={send.isPending}
+        onClose={() => setSlipOpen(false)}
+        onSend={(lines) =>
+          send.mutate({ body: { kind: 'slip', lines }, replyTo }, { onSuccess: sent, onError: sendFailed })
+        }
+      />
     </div>
   );
 };

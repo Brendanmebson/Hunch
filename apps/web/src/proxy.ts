@@ -20,8 +20,10 @@ const refreshSupabaseSession = async (
       },
     },
   });
-  const { data } = await supabase.auth.getUser();
-  return data.user !== null;
+  // getClaims checks the token's signature against the project's cached public
+  // key, so most requests need no round trip to Supabase.
+  const { data } = await supabase.auth.getClaims();
+  return data !== null;
 };
 
 const isSignedIn = (request: NextRequest, response: NextResponse): Promise<boolean> | boolean =>
@@ -81,6 +83,7 @@ export const config = {
     '/shop/:path*',
     '/quiz',
     '/missions',
+    '/settings',
     '/games/:path*',
   ],
 };

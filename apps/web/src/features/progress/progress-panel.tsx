@@ -129,7 +129,7 @@ const DivisionCard = ({ progress }: { readonly progress: PlayerProgress }) => {
                     ) : null}
                   </td>
                   <td className="max-w-[11rem] break-words">
-                    <PlayerName name={row.playerName} />
+                    <PlayerName name={row.playerName} picture />
                   </td>
                   <td className="text-right text-mute tabular-nums">{row.calledIt || ''}</td>
                   <td className="text-right font-display text-body font-bold tabular-nums">{row.total}</td>
@@ -200,7 +200,7 @@ const MeetingRow = ({ meeting }: { readonly meeting: HeadToHeadMeeting }) => {
           Week of {weekLabel} · {RESULT_WORDS[result]}
         </span>
         <span className="block truncate font-semibold">
-          <PlayerName name={YOU} />
+          <PlayerName name={YOU} picture />
         </span>
       </span>
       <span className="font-display text-body font-bold whitespace-nowrap tabular-nums">
@@ -209,7 +209,7 @@ const MeetingRow = ({ meeting }: { readonly meeting: HeadToHeadMeeting }) => {
         {meeting.theirTotal}
       </span>
       <span className="min-w-0 truncate text-right font-semibold">
-        <PlayerName name={meeting.opponent} />
+        <PlayerName name={meeting.opponent} picture />
       </span>
     </li>
   );
@@ -235,7 +235,7 @@ export const HeadToHeadTile = ({ progress }: { readonly progress: PlayerProgress
         <>
           <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
             <p className="min-w-0 truncate font-semibold">
-              <PlayerName name={YOU} />
+              <PlayerName name={YOU} picture />
             </p>
             <p className="font-display text-[2rem] leading-none font-bold whitespace-nowrap tabular-nums">
               {yourTotal}
@@ -243,7 +243,7 @@ export const HeadToHeadTile = ({ progress }: { readonly progress: PlayerProgress
               {theirTotal}
             </p>
             <p className="min-w-0 truncate text-right font-semibold">
-              <PlayerName name={opponent} />
+              <PlayerName name={opponent} picture />
             </p>
           </div>
           <p className="mt-2 text-small text-mute">

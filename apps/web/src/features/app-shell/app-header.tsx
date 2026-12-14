@@ -3,12 +3,13 @@ import { HunchMark, HunchWordmark } from '@/components/hunch-mark';
 import { AccountMenu } from './account-menu';
 import { CoinBalance } from './coin-balance';
 import { GroupSwitcher } from './group-switcher';
+import { StreakBadge } from './streak-badge';
 import { TabNav } from './tab-nav';
 
-/** Logo, group, sections, coins and account, in one sticky bar. */
+/** Logo, group, sections, streak, coins and account, in one sticky bar. */
 export const AppHeader = () => (
   <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-    <div className="mx-auto flex h-16 max-w-[1180px] lg:h-[4.5rem] items-center gap-2 px-3 sm:gap-3 sm:px-6">
+    <div className="mx-auto flex h-16 max-w-[1320px] lg:h-[4.5rem] items-center gap-1.5 px-3 sm:gap-3 sm:px-6">
       <Link
         href="/today"
         aria-label="Hunch, today's matches"
@@ -21,6 +22,7 @@ export const AppHeader = () => (
       <div className="mx-auto hidden lg:block">
         <TabNav />
       </div>
+      <StreakBadge />
       <CoinBalance />
       <AccountMenu />
     </div>

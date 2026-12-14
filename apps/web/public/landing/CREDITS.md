@@ -1,14 +1,14 @@
 # Landing photos
 
-These are Shutterstock **watermarked previews**, cropped to remove the ID bar.
-License each one and replace the file (same name, same crop) before launch.
+Free photos from Unsplash, used under the Unsplash License (https://unsplash.com/license):
+free for commercial use, no payment or credit required. Downloaded 2026-12-14 and cropped.
 
-| File | Shutterstock ID | Page |
+| File | Photographer | Page |
 | --- | --- | --- |
-| striker-vertical.jpg | 2247981477 | https://www.shutterstock.com/image-photo/vertical-shot-major-league-soccer-football-2247981477 |
-| duel-low-angle.jpg | 4219562693 | https://www.shutterstock.com/image-photo/low-angle-close-football-players-competing-4219562693 |
-| friends-couch.jpg | 1968255286 | https://www.shutterstock.com/image-photo/side-view-excited-black-friends-young-1968255286 |
-| fan-face-paint.jpg | 2747117379 | https://www.shutterstock.com/image-photo/young-man-wearing-blue-headband-striped-2747117379 |
-| friends-tv.jpg | 2180056201 | https://www.shutterstock.com/image-photo/cheerful-group-friends-cheering-having-fun-2180056201 |
-| player-motion.jpg | 1227751960 | https://www.shutterstock.com/image-photo/football-african-player-motion-on-field-1227751960 |
-| goal-celebration.jpg | 424762303 | https://www.shutterstock.com/image-photo/soccer-football-player-celebrating-goal-on-424762303 |
+| striker-vertical.jpg | Salah Regouane | https://unsplash.com/photos/soccer-player-dribbles-the-ball-on-the-green-field-d7yci3URJ1Y |
+| duel-low-angle.jpg | Janosch Jost | https://unsplash.com/photos/man-in-blue-and-orange-jersey-shirt-running-on-green-grass-field-during-daytime-i8XiabUW3mw |
+| friends-couch.jpg | Wemax Projectors | https://unsplash.com/photos/a-group-of-men-sitting-on-a-couch-and-laughing-XvGog4_E2cI |
+| fan-face-paint.jpg | Jon Matthews | https://unsplash.com/photos/person-with-face-paint-raising-fist-9FWe8P3pIyA |
+| friends-tv.jpg | Christian Agbede | https://unsplash.com/photos/friends-watch-sports-at-an-outdoor-cafe-ntUnEb8Ilqw |
+| player-motion.jpg | Omar Ramadan | https://unsplash.com/photos/man-in-red-soccer-jersey-kicking-soccer-ball-on-green-grass-field-during-daytime-ztwaJXBWCC0 |
+| goal-celebration.jpg | Alfonso Scarpa | https://unsplash.com/photos/soccer-players-celebrating-a-goal-on-the-field-lM6g64U--tk |

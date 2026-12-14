@@ -3,7 +3,7 @@ import Image from 'next/image';
 const RECAPS = [
   {
     src: '/landing/friends-tv.jpg',
-    alt: 'Friends cheer at the TV',
+    alt: 'Friends react to a match at an outdoor café',
     tag: 'FT 2–1',
     caption: 'Matchday Crew called Chelsea 2–1 on the nose',
   },

@@ -75,13 +75,13 @@ describe('what counts as the group call', () => {
     expect(majority.splitCount).toBe(0);
   });
 
-  it('heads the summary with at most three calls', () => {
+  it('heads the summary with at most four calls', () => {
     const players = Array.from({ length: 4 }, (_, index) => ({
       playerName: `p${index}`,
-      picks: { btts: 'Y', '1x2': 'H', 'ou2.5': 'O', dc: '1X' },
+      picks: { btts: 'Y', '1x2': 'H', 'ou2.5': 'O', 'ou1.5': 'O', dc: '1X' },
     }));
     const summary = buildGroupCall(LEAGUE_FIXTURE, players);
-    expect(summary.calls.length).toBeGreaterThan(3);
-    expect(summary.topCalls).toHaveLength(3);
+    expect(summary.calls.length).toBeGreaterThan(4);
+    expect(summary.topCalls).toHaveLength(4);
   });
 });

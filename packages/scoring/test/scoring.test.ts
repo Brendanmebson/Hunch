@@ -1,4 +1,4 @@
-import { buildGroupCall, type MarketFixture, type PlayerPicks } from '@hunch/markets';
+import { buildGroupCall, pricesFor, type MarketFixture, type PlayerPicks } from '@hunch/markets';
 import type { Outcome } from '@hunch/types';
 import { describe, expect, it } from 'vitest';
 import {
@@ -15,6 +15,8 @@ const fixture: MarketFixture = {
   home: { name: 'Getafe', colour: '#005999' },
   away: { name: 'Sevilla', colour: '#d8001e' },
   isCup: false,
+  homeRate: 1.4,
+  awayRate: 1.1,
 };
 const goalless: Outcome = { h1: 0, a1: 0, h2: 0, a2: 0, goals: [] };
 const players: PlayerPicks[] = [
@@ -24,12 +26,13 @@ const players: PlayerPicks[] = [
 ];
 
 describe('buildTable', () => {
+  const won = (market: string, option: string) => pricesFor(fixture)(market, option).points;
   const rows = buildTable([{ fixture, outcome: goalless }], () => players);
 
   it('ranks by points, then right picks', () => {
     expect(rows.map((row) => [row.rank, row.playerName, row.points])).toEqual([
-      [1, 'Ada', 4],
-      [2, 'Tobi', 2],
+      [1, 'Ada', won('1x2', 'D') + won('cs', '0-0')],
+      [2, 'Tobi', won('1x2', 'D') + won('btts', 'N')],
       [3, 'You', 0],
     ]);
   });

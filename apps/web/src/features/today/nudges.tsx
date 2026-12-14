@@ -5,11 +5,9 @@ import type { Fixture, PickSet } from '@hunch/types';
 import { Clock, Flame } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { shopErrorMessage } from '@/features/shop/shop-copy';
 import { plural } from '@/lib/format';
-import { useClaimRewardMutation, useEntitlementsQuery, useRewardsQuery } from '@/lib/data/queries';
+import { useEntitlementsQuery, useRewardsQuery } from '@/lib/data/queries';
 import { closingSoon, formatMinutesLeft } from './nudge-model';
 
 const SHIELD_PRICE = SHOP_ITEMS.find((item) => item.id === 'h-shield')?.price ?? 0;
@@ -67,42 +65,24 @@ const ClosingSoonNudge = ({
   );
 };
 
-/** Shown until today's check-in is in and there's a streak to lose. It opens once the player has done something. */
+/** Shown until the player has predicted or played today, while there's a streak to lose. */
 const StreakNudge = () => {
   const { data: rewards } = useRewardsQuery();
   const { data: entitlements } = useEntitlementsQuery();
-  const claim = useClaimRewardMutation();
-  const checkIn = rewards?.rows.find((row) => row.id === 'check-in');
-  if (!rewards || !entitlements || !checkIn || rewards.checkedInToday || rewards.streakDays < 1) return null;
+  if (!rewards || !entitlements || rewards.checkedInToday || rewards.streakDays < 1) return null;
   const shields = entitlements.streakShields;
-  const isUnlocked = checkIn.status === 'available';
   return (
     <NudgeCard
       icon={<Flame aria-hidden="true" className="size-5" />}
       action={
-        isUnlocked ? (
-          <Button
-            disabled={claim.isPending}
-            onClick={() =>
-              claim.mutate('check-in', {
-                onSuccess: (coins) =>
-                  toast.success(`Streak kept: ${rewards.streakDays + 1} days. +${coins} coins`),
-                onError: (error) => toast.error(shopErrorMessage(error)),
-              })
-            }
-          >
-            Check in · +{checkIn.coins}
-          </Button>
-        ) : (
-          <Button asChild>
-            <Link href="/missions#games">Play to keep it</Link>
-          </Button>
-        )
+        <Button asChild>
+          <Link href="/missions#games">Play a game</Link>
+        </Button>
       }
     >
       <p className="font-display text-title font-bold">Keep your {rewards.streakDays}-day streak going</p>
       <p className="text-mute">
-        {isUnlocked ? null : 'Call a match or play a game, then check in. '}
+        Make a prediction or play a game and your flame lights by itself.{' '}
         {shields > 0 ? (
           `Miss a day and one of your ${plural(shields, 'streak shield')} covers it.`
         ) : (
