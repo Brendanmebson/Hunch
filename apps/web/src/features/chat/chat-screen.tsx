@@ -3,7 +3,7 @@
 import { RUN_SHOUT_OUT } from '@hunch/scoring';
 import { YOU, type PlayerRun } from '@hunch/supabase';
 import type { ChatMessage } from '@hunch/types';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/page-header';
 import { StreakIcon } from '@/components/progress-icons';
@@ -59,6 +59,18 @@ const RunCallouts = ({ runs }: { readonly runs: readonly PlayerRun[] }) => {
     </ul>
   );
 };
+
+/** The line between what you've read and what arrived while you were away. */
+const NewMessagesDivider = ({ count }: { readonly count: number }) => (
+  <li
+    id="new-messages-divider"
+    className="scroll-mt-24 flex items-center gap-3 py-1 text-caption font-semibold text-pick"
+  >
+    <span className="h-px flex-1 bg-pick/40" />
+    {count} new {count === 1 ? 'message' : 'messages'}
+    <span className="h-px flex-1 bg-pick/40" />
+  </li>
+);
 
 export const ChatScreen = () => {
   const language = useStickerLanguage();
@@ -136,20 +148,65 @@ export const ChatScreen = () => {
   const latestFromOthers = latest && latest.author !== YOU ? latest : null;
   const markRead = useChatReadStore((state) => state.markRead);
 
+  // Remember where the player stopped last time, before opening the chat marks it all as read.
+  const [seen, setSeen] = useState<{ readonly groupId: string; readonly upTo: string | null } | null>(null);
+  const [dividerDismissed, setDividerDismissed] = useState(false);
+  useEffect(() => {
+    if (!group || !messages || seen?.groupId === group.id) return;
+    setSeen({ groupId: group.id, upTo: useChatReadStore.getState().readUpTo[group.id] ?? null });
+    setDividerDismissed(false);
+  }, [group, messages, seen]);
+  const firstUnreadId = useMemo(() => {
+    if (!seen || seen.groupId !== group?.id || !seen.upTo || dividerDismissed) return null;
+    const upTo = seen.upTo;
+    return messages?.find((entry) => entry.sentAt > upTo && entry.author !== YOU)?.id ?? null;
+  }, [seen, group?.id, messages, dividerDismissed]);
+  const unreadCount = useMemo(() => {
+    if (!firstUnreadId || !messages) return 0;
+    const start = messages.findIndex((entry) => entry.id === firstUnreadId);
+    return messages.slice(start).filter((entry) => entry.author !== YOU).length;
+  }, [firstUnreadId, messages]);
+
   // Opening the chat marks everything in it as seen, which clears the group's unread count.
   useEffect(() => {
     if (group && latest) markRead(group.id, latest.sentAt);
   }, [group, latest, markRead]);
 
+  // The new-messages line goes away once the player scrolls past it or reaches the bottom.
   useEffect(() => {
-    if (!count) return;
+    if (!firstUnreadId) return;
+    const check = () => {
+      const divider = document.getElementById('new-messages-divider');
+      if (!divider) return;
+      if (divider.getBoundingClientRect().bottom < 0 || isNearBottom()) setDividerDismissed(true);
+    };
+    // Wait a beat so the jump to the divider doesn't dismiss it straight away.
+    let attached = false;
+    const timer = window.setTimeout(() => {
+      attached = true;
+      window.addEventListener('scroll', check, { passive: true });
+    }, 900);
+    return () => {
+      window.clearTimeout(timer);
+      if (attached) window.removeEventListener('scroll', check);
+    };
+  }, [firstUnreadId]);
+
+  useEffect(() => {
+    if (!count || seen?.groupId !== group?.id) return;
+    if (!hasScrolled.current && firstUnreadId) {
+      // Opening with unread messages: land on the line, not the very end.
+      hasScrolled.current = true;
+      document.getElementById('new-messages-divider')?.scrollIntoView({ block: 'start' });
+      return;
+    }
     // Jump to the newest message on first load; after that, only follow along if the player is already at the bottom.
     if (!hasScrolled.current || isNearBottom() || messages?.at(-1)?.author === YOU)
       scrollToEnd(endRef.current);
     hasScrolled.current = true;
     // Only a new message moves the page: a reaction or an edit leaves you where you are.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count, latestId]);
+  }, [count, latestId, firstUnreadId, seen]);
 
   if (!group)
     return (
@@ -176,14 +233,16 @@ export const ChatScreen = () => {
             {messages ? (
               <ol aria-label={`${isPrivate ? group.name : 'Global'} messages`} className="grid gap-2.5">
                 {messages.map((message) => (
-                  <ChatMessageItem
-                    key={message.id}
-                    message={message}
-                    run={runOf.get(message.author) ?? 0}
-                    original={message.replyTo ? (byId.get(message.replyTo) ?? null) : undefined}
-                    names={names}
-                    actions={actions}
-                  />
+                  <Fragment key={message.id}>
+                    {message.id === firstUnreadId ? <NewMessagesDivider count={unreadCount} /> : null}
+                    <ChatMessageItem
+                      message={message}
+                      run={runOf.get(message.author) ?? 0}
+                      original={message.replyTo ? (byId.get(message.replyTo) ?? null) : undefined}
+                      names={names}
+                      actions={actions}
+                    />
+                  </Fragment>
                 ))}
               </ol>
             ) : (
