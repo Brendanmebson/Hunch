@@ -2,10 +2,12 @@
 
 import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
-import type { Outfit } from '@hunch/scoring';
+import { DEFAULT_OUTFIT, type Outfit } from '@hunch/scoring';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ClubKitPreview } from '@/features/profile/club-kit-preview';
 import { ClubPicker } from '@/features/profile/club-picker';
+import { KitNumberField } from '@/features/profile/kit-number-field';
 import { createDataSource } from '@/lib/data/create-data-source';
 import { AUTH_FAILURE_MESSAGES, GOOGLE_FAILED_MESSAGE } from './auth-copy';
 import { CharacterStep } from './character-step';
@@ -21,7 +23,8 @@ type Step =
   | { readonly kind: 'code'; readonly email: string }
   | { readonly kind: 'username' }
   | { readonly kind: 'character' }
-  | { readonly kind: 'club' };
+  | { readonly kind: 'club' }
+  | { readonly kind: 'number' };
 
 type Attempt<T> = { readonly ok: true; readonly value: T } | { readonly ok: false };
 
@@ -40,6 +43,8 @@ export const LoginFlow = ({ next, isDemo, googleFailed, startAtUsername }: Login
   const router = useRouter();
   const [step, setStep] = useState<Step>(startAtUsername ? { kind: 'username' } : { kind: 'email' });
   const [lastEmail, setLastEmail] = useState('');
+  /** The character they just made, so the club step can show it in each kit. */
+  const [characterOutfit, setCharacterOutfit] = useState<Outfit>(DEFAULT_OUTFIT);
   const [error, setError] = useState<string | null>(googleFailed ? GOOGLE_FAILED_MESSAGE : null);
   const [isBusy, setIsBusy] = useState(false);
 
@@ -107,6 +112,21 @@ export const LoginFlow = ({ next, isDemo, googleFailed, startAtUsername }: Login
     setIsBusy(false);
   };
 
+  const goToNumber = () => {
+    setError(null);
+    setStep({ kind: 'number' });
+    setIsBusy(false);
+  };
+
+  const saveNumber = async (kitNumber: number | null) => {
+    const saved = await attempt(async () => {
+      const source = createDataSource();
+      const { outfit } = await source.getProfile();
+      await source.saveOutfit({ ...outfit, kitNumber });
+    });
+    if (saved.ok) enterApp();
+  };
+
   const goToClub = () => {
     setError(null);
     setStep({ kind: 'club' });
@@ -115,12 +135,15 @@ export const LoginFlow = ({ next, isDemo, googleFailed, startAtUsername }: Login
 
   const saveCharacter = async (outfit: Outfit) => {
     const saved = await attempt(() => createDataSource().saveOutfit(outfit));
-    if (saved.ok) goToClub();
+    if (saved.ok) {
+      setCharacterOutfit(outfit);
+      goToClub();
+    }
   };
 
   const saveClub = async (club: string) => {
     const saved = await attempt(() => createDataSource().setFavouriteClub(club));
-    if (saved.ok) enterApp();
+    if (saved.ok) goToNumber();
   };
 
   return (
@@ -166,7 +189,22 @@ export const LoginFlow = ({ next, isDemo, googleFailed, startAtUsername }: Login
       ) : null}
 
       {step.kind === 'club' ? (
-        <ClubStep isBusy={isBusy} error={error} onSubmit={(club) => void saveClub(club)} onSkip={enterApp} />
+        <ClubStep
+          outfit={characterOutfit}
+          isBusy={isBusy}
+          error={error}
+          onSubmit={(club) => void saveClub(club)}
+          onSkip={goToNumber}
+        />
+      ) : null}
+
+      {step.kind === 'number' ? (
+        <NumberStep
+          isBusy={isBusy}
+          error={error}
+          onSubmit={(value) => void saveNumber(value)}
+          onSkip={enterApp}
+        />
       ) : null}
 
       {step.kind === 'email' ? (
@@ -450,6 +488,7 @@ const UsernameStep = ({ isBusy, error, onSubmit, onInvalid }: UsernameStepProps)
 };
 
 type ClubStepProps = {
+  readonly outfit: Outfit;
   readonly isBusy: boolean;
   readonly error: string | null;
   readonly onSubmit: (club: string) => void;
@@ -457,7 +496,7 @@ type ClubStepProps = {
 };
 
 /** The last sign-up step: the club they support. Their character's free kit wears its colours. */
-const ClubStep = ({ isBusy, error, onSubmit, onSkip }: ClubStepProps) => {
+const ClubStep = ({ outfit, isBusy, error, onSubmit, onSkip }: ClubStepProps) => {
   const errorId = useId();
   const [club, setClub] = useState<string | null>(null);
   return (
@@ -468,6 +507,7 @@ const ClubStep = ({ isBusy, error, onSubmit, onSkip }: ClubStepProps) => {
       <p className="mt-2 mb-5 text-small text-mute">
         It goes on your profile, and your character’s free kit wears their colours. You can change it later.
       </p>
+      <ClubKitPreview outfit={outfit} club={club} />
       <ClubPicker value={club} onChange={setClub} disabled={isBusy} />
       <FormError id={errorId} message={error} />
       <Button
@@ -480,6 +520,50 @@ const ClubStep = ({ isBusy, error, onSubmit, onSkip }: ClubStepProps) => {
         }}
       >
         {isBusy ? 'Saving…' : club ? `Continue with ${club}` : 'Pick a club'}
+      </Button>
+      <button
+        type="button"
+        disabled={isBusy}
+        onClick={onSkip}
+        className="mt-2 inline-flex min-h-11 w-full items-center justify-center text-caption font-semibold text-mute underline-offset-4 hover:underline"
+      >
+        Skip for now
+      </button>
+    </div>
+  );
+};
+
+type NumberStepProps = {
+  readonly isBusy: boolean;
+  readonly error: string | null;
+  readonly onSubmit: (kitNumber: number) => void;
+  readonly onSkip: () => void;
+};
+
+/** The very last sign-up step: the favourite number printed on their club shorts. */
+const NumberStep = ({ isBusy, error, onSubmit, onSkip }: NumberStepProps) => {
+  const errorId = useId();
+  const [kitNumber, setKitNumber] = useState<number | null>(null);
+  return (
+    <div>
+      <h1 className="font-hero text-section leading-none font-extrabold tracking-[-0.015em] italic">
+        What’s your number?
+      </h1>
+      <p className="mt-2 mb-5 text-small text-mute">
+        Your favourite number, 1 to 99. It goes on your character’s club shorts. You can change it later.
+      </p>
+      <KitNumberField value={kitNumber} onChange={setKitNumber} disabled={isBusy} />
+      <FormError id={errorId} message={error} />
+      <Button
+        size="lg"
+        className="mt-4 w-full"
+        disabled={isBusy || kitNumber === null}
+        aria-describedby={error ? errorId : undefined}
+        onClick={() => {
+          if (kitNumber !== null) onSubmit(kitNumber);
+        }}
+      >
+        {isBusy ? 'Saving…' : kitNumber === null ? 'Pick a number' : `Wear number ${kitNumber}`}
       </Button>
       <button
         type="button"

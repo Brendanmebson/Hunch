@@ -3,12 +3,13 @@
 import { clubByName } from '@hunch/scoring';
 import { cn } from '@/lib/cn';
 import { useProfileQuery } from '@/lib/data/queries';
-import { AvatarFigure } from './avatar-figure';
+import { AvatarFigure, type AvatarCrop } from './avatar-figure';
 
 const FALLBACK_CLUB_COLOUR = '#0d5c3a';
 
 type PlayerFigureProps = {
   readonly size?: 'small' | 'large';
+  readonly crop?: AvatarCrop;
   readonly className?: string;
 };
 
@@ -17,7 +18,7 @@ type PlayerFigureProps = {
  * Until the profile loads it's an empty circle, never initials, so the picture is the
  * same everywhere.
  */
-export const PlayerFigure = ({ size = 'small', className }: PlayerFigureProps) => {
+export const PlayerFigure = ({ size = 'small', crop = 'head', className }: PlayerFigureProps) => {
   const { data: profile } = useProfileQuery();
   const frame = cn(
     'block shrink-0 overflow-hidden rounded-full ring-referee',
@@ -39,7 +40,7 @@ export const PlayerFigure = ({ size = 'small', className }: PlayerFigureProps) =
       <AvatarFigure
         outfit={profile.outfit}
         clubColour={clubByName(profile.favouriteClub)?.colour ?? FALLBACK_CLUB_COLOUR}
-        crop="head"
+        crop={crop}
         className="size-full"
       />
     </span>

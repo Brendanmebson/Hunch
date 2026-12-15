@@ -32,8 +32,8 @@ describe('seed profile', () => {
 
   it('saves a club from the list and refuses anything else', async () => {
     const data = source();
-    await data.setFavouriteClub('Enyimba');
-    expect((await data.getProfile()).favouriteClub).toBe('Enyimba');
+    await data.setFavouriteClub('Arsenal');
+    expect((await data.getProfile()).favouriteClub).toBe('Arsenal');
     await expect(data.setFavouriteClub('Nowhere FC')).rejects.toThrow();
   });
 

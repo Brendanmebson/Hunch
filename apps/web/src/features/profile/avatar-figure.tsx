@@ -1,8 +1,10 @@
 'use client';
 
-import { extraById, HAIR_COLOURS, SKIN_TONES, type ExtraZone, type Outfit } from '@hunch/scoring';
-import { useId } from 'react';
+import { clubByName, extraById, HAIR_COLOURS, SKIN_TONES, type ExtraZone, type Outfit } from '@hunch/scoring';
+import { useId, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { clubLogoFor } from '@/lib/football-logos';
+import { kitLogoFor } from '@/lib/kit-logos';
 import { Earrings, Ears, Face, headPath } from './avatar-face';
 import { HAIR_TOP, HairBack, HairFront } from './avatar-hair';
 import { INK, isLight, shade } from './avatar-paint';
@@ -230,14 +232,18 @@ const BOOTS: Readonly<Record<string, BootStyle>> = {
 
 /** Puts the head grid (chin at 80,76) and the upper-body grid (collar at 80,79) on the canvas. */
 const HEAD_PLACE = 'translate(80 64) scale(0.9) translate(-80 -76)';
-const BODY_PLACE = 'translate(80 66) scale(0.86 0.875) translate(-80 -79)';
+const BODY_PLACE = 'translate(80 68.5) scale(0.86 0.84) translate(-80 -79)';
+/** A woman's shoulders and ribcage are narrower than a man's; only her hips flare out to match. */
+const FEMALE_BODY_PLACE = 'translate(80 68.5) scale(0.78 0.84) translate(-80 -79)';
+/** Her arms hang closer in to the body. */
+const FEMALE_ARMS = 'translate(80 0) scale(0.9 1) translate(-80 0)';
 
 const TORSO =
   'M56 90 C58 83 65 80.5 72 78 L88 78 C95 80.5 102 83 104 90 C102.5 104 101 112 101.5 122 L103 140 Q103 143 100 143 L60 143 Q57 143 57 140 L58.5 122 C59 112 57.5 104 56 90 Z';
 
 /** The female shape: slimmer shoulders and a waist. Hips line up with the same bottoms. */
 const FEMALE_TORSO =
-  'M59 90 C60.5 83 66 80.5 72 78 L88 78 C94 80.5 99.5 83 101 90 C100.5 100 94.5 110 95 119 C96 128 102 133 103 140 Q103 143 100 143 L60 143 Q57 143 57 140 C58 133 64 128 65 119 C65.5 110 59.5 100 59 90 Z';
+  'M59 90 C60.5 83 66 80.5 72 78 L88 78 C94 80.5 99.5 83 101 90 C101.5 97 100.5 102 99 106 C97 111 96 115 96 119 C96 128 103.5 134 105.5 141 Q105.5 143 102.5 143 L57.5 143 Q54.5 143 54.5 141 C56.5 134 64 128 64 119 C64 115 63 111 61 106 C59.5 102 58.5 97 59 90 Z';
 
 const CONFETTI: readonly (readonly [number, number, number, string])[] = [
   [18, 22, 20, '#ffd23f'],
@@ -597,135 +603,245 @@ const TorsoPattern = ({ top }: { readonly top: TopStyle }) => {
 };
 
 /** The left arm's outlines on the body grid; the right arm is the same drawing mirrored. */
-const SLEEVE_SHORT = 'M62 81 C52 81.5 45.5 87 44.8 96 L43.8 107.5 Q50 111 56.6 108.5 L59 96 Z';
-const SLEEVE_LONG = 'M62 81 C52 81.5 45.5 87 44.8 96 L45.6 130 Q50 132.5 55.4 130 L59 96 Z';
-/**
- * An open hand seen side on, curled as if round a cup, traced from a reference picture. It's drawn
- * as the left hand and the right arm mirrors it, so both thumbs sit towards the body.
- */
-const HAND = {
-  /** From one side of the wrist round the hand to the other. */
-  outline:
-    'C46 132.2 44.6 135.4 44.6 139 C44.6 144 46.4 148.6 49.4 150.8 C51 152 53 151.6 53.4 150 C55 150.2 56 149 55.6 147.6 C57 147.2 57.2 145.2 55.8 144.4 C54.6 143.8 52.6 144 51 143.2 C49.4 142.2 48.8 140.6 49.2 138.8 C49.8 136.8 50.8 135.8 51.8 135.8 C53 136 53.4 138.4 54 140.8 C54.4 142.6 55.8 143 56.8 142.2 C58 141 57.8 138.4 57 136.2 C56.2 133.8 55 132 54.2 129.4',
-  /** The lines between the curled fingers, the thumb's joint and the ball of the thumb. */
-  creases:
-    'M55.6 147.6 C53.4 147.6 50.8 146.6 48.6 144.6 M53.4 150 C51.6 149.8 49.6 148.8 48.2 147.4 M54.4 138.6 Q55.6 139.4 57.3 138.4 M49.6 133.2 C48 135.6 47.6 138.6 48.2 141.2',
-  /** The hollow of the palm. */
-  hollow:
-    'M51.8 135.8 C49.8 135.2 47.8 137.6 47.8 140.4 C47.8 142.4 49.2 143.4 51 143.2 C49.4 142.2 48.8 140.6 49.2 138.8 C49.8 136.8 50.8 135.8 51.8 135.8 Z',
-  /** Light catching the back of the hand. */
-  light: 'M46.4 135 C45.6 137.8 45.6 141.4 46.8 144.6',
-} as const;
+const SLEEVE_SHORT =
+  'M73 77.4 C65 78.6 56 80 50.6 85.4 C46.2 89.6 45 95 44.8 100 L43.8 107.5 Q50 111 56.6 108.5 L59 96 L66 84 Z';
+const SLEEVE_LONG =
+  'M73 77.4 C65 78.6 56 80 50.6 85.4 C46.2 89.6 45 95 44.8 100 L45.6 130 Q50 132.5 55.4 130 L59 96 L66 84 Z';
+type HandKind = 'relaxed' | 'fist' | 'open';
 
-/** The thumbnail and the index fingernail: centre, half width, half height and tilt. */
-const NAILS = [
-  [56.2, 141, 0.7, 1.05, -30],
-  [55, 146, 1.1, 0.6, 15],
-] as const;
+/**
+ * The hands, each drawn as a left hand hanging down from the wrist; the right arm mirrors it, so
+ * thumbs sit towards the body. The relaxed one is open side on, curled as if round a cup, traced
+ * from a reference picture. A raised arm turns the open hand to point up.
+ */
+const HANDS: Readonly<
+  Record<
+    HandKind,
+    {
+      /** From one side of the wrist round the hand to the other. */
+      readonly outline: string;
+      /** Finger parts, joints and the ball of the thumb. */
+      readonly creases: string;
+      /** Shaded hollow, or nothing. */
+      readonly hollow: string;
+      /** Light catching the back of the hand. */
+      readonly light: string;
+      /** Fingernails: centre, half width, half height and tilt. */
+      readonly nails: readonly (readonly [number, number, number, number, number])[];
+    }
+  >
+> = {
+  relaxed: {
+    outline:
+      'C46 132.2 44.6 135.4 44.6 139 C44.6 144 46.6 148.6 50 151.2 C51 152 53 151.6 53.4 150 C55 150.2 56 149 55.6 147.6 C57 147.2 57.2 145.2 55.8 144.4 C54.6 143.8 52.6 144 51 143.2 C49.4 142.2 48.8 140.6 49.2 138.8 C49.8 136.8 50.8 135.8 51.8 135.8 C53 136 53.4 138.4 54 140.8 C54.4 142.6 55.8 143 56.8 142.2 C58 141 57.8 138.4 57 136.2 C56.2 133.8 55 132 54.2 129.4',
+    creases:
+      'M55.6 147.6 C53.4 147.6 50.8 146.6 48.6 144.6 M53.4 150 C51.6 149.8 49.6 148.8 48.2 147.4 M54.4 138.6 Q55.6 139.4 57.3 138.4 M49.6 133.2 C48 135.6 47.6 138.6 48.2 141.2',
+    hollow:
+      'M51.8 135.8 C49.8 135.2 47.8 137.6 47.8 140.4 C47.8 142.4 49.2 143.4 51 143.2 C49.4 142.2 48.8 140.6 49.2 138.8 C49.8 136.8 50.8 135.8 51.8 135.8 Z',
+    light: 'M46.4 135 C45.6 137.8 45.6 141.4 46.8 144.6',
+    nails: [
+      [56.2, 141, 0.7, 1.05, -30],
+      [55, 146, 1.1, 0.6, 15],
+    ],
+  },
+  fist: {
+    outline:
+      'C46 132 44.6 135 44.8 138.6 C45 142.6 47.6 145.8 51.2 146 C54.6 146.2 57.4 144 57.6 140.6 C57.8 137.2 56.4 133.6 54.2 129.4',
+    creases: 'M45.4 140.2 Q50.6 142.4 57.4 140.2 M46.4 143.4 Q51 145 56.8 143 M52 133 Q56.6 134.6 57 139.6',
+    hollow: '',
+    light: 'M46 134.5 C45.4 137.4 45.6 140 46.6 142.4',
+    nails: [],
+  },
+  open: {
+    outline:
+      'C46.2 131.4 44.8 133.4 44.8 136.2 L44.1 145.4 Q44.5 148 46.4 145.2 L47 138.4 L47.3 148.2 Q47.8 150.6 49.4 148 L49.7 138.8 L51 149.4 Q51.6 151.8 53 149.2 L52.4 138.8 L56 147.8 Q56.9 150 58 147.4 L55.4 137.8 L60.4 141 Q62 142.4 61 139.8 L57.6 133.6 C56.2 131.8 54.8 130.6 54.2 129.4',
+    creases: 'M48 133.6 Q51.2 135.6 54.4 133.2 M47 138.4 V141.4 M49.7 138.8 V141.8 M52.4 138.8 V141.8',
+    hollow: '',
+    light: 'M46.2 133.4 C45.6 135 45.8 136.6 46.2 137.4',
+    nails: [],
+  },
+};
 
 /** The forearm, narrowing to the wrist. */
 const WRIST_IN = 'M44.8 104 C44.4 113 46.4 121 47.4 129.4';
 const WRIST_OUT = 'C54.8 121 56.6 113 56.2 104 Z';
 /** Forearm and hand as one shape, so no line crosses the wrist. */
-const BARE_ARM = `${WRIST_IN} ${HAND.outline} ${WRIST_OUT}`;
+const bareArm = (kind: HandKind): string => `${WRIST_IN} ${HANDS[kind].outline} ${WRIST_OUT}`;
+/** The forearm with no hand, for an arm that goes behind the back. */
+const ARM_ONLY = `${WRIST_IN} L54.2 129.4 ${WRIST_OUT}`;
 /** The hand alone, to come out of a long sleeve. */
-const BARE_HAND = `M47.2 126 L47.4 129.4 ${HAND.outline} L54.4 126 Z`;
+const bareHand = (kind: HandKind): string => `M47.2 126 L47.4 129.4 ${HANDS[kind].outline} L54.4 126 Z`;
 
 /** The shading and lines on a hand. Gloves get no nails. */
-const HandDetails = ({ colour, hasNails }: { readonly colour: string; readonly hasNails: boolean }) => (
-  <>
-    <path d={HAND.hollow} fill={shade(colour, -0.3)} stroke="none" opacity="0.5" />
-    <path
-      d={HAND.light}
-      fill="none"
-      stroke="#ffffff"
-      strokeWidth="1.1"
-      strokeLinecap="round"
-      opacity="0.25"
-    />
-    <path d={HAND.creases} fill="none" strokeWidth="0.55" strokeLinecap="round" opacity="0.65" />
-    {hasNails
-      ? NAILS.map(([x, y, rx, ry, tilt]) => (
-          <ellipse
-            key={y}
-            cx={x}
-            cy={y}
-            rx={rx}
-            ry={ry}
-            transform={`rotate(${tilt} ${x} ${y})`}
-            fill={shade(colour, 0.38)}
-            strokeWidth="0.3"
-          />
-        ))
-      : null}
-  </>
-);
+const HandDetails = ({
+  kind,
+  colour,
+  hasNails,
+}: {
+  readonly kind: HandKind;
+  readonly colour: string;
+  readonly hasNails: boolean;
+}) => {
+  const hand = HANDS[kind];
+  return (
+    <>
+      {hand.hollow ? <path d={hand.hollow} fill={shade(colour, -0.3)} stroke="none" opacity="0.5" /> : null}
+      <path
+        d={hand.light}
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="1.1"
+        strokeLinecap="round"
+        opacity="0.25"
+      />
+      <path d={hand.creases} fill="none" strokeWidth="0.55" strokeLinecap="round" opacity="0.65" />
+      {hasNails
+        ? hand.nails.map(([x, y, rx, ry, tilt]) => (
+            <ellipse
+              key={`${x}-${y}`}
+              cx={x}
+              cy={y}
+              rx={rx}
+              ry={ry}
+              transform={`rotate(${tilt} ${x} ${y})`}
+              fill={shade(colour, 0.38)}
+              strokeWidth="0.3"
+            />
+          ))
+        : null}
+    </>
+  );
+};
 
-/** How far each arm hangs out from the body. */
-const ARM_SWING = { left: 'rotate(8 56 88)', right: 'rotate(-8 104 88)' } as const;
+/** Where an arm turns on the body grid (the left arm; the right mirrors it), and how round the joint is. */
+const SHOULDER_X = 54.6;
+const SHOULDER_Y = 88;
+/** Where the sleeve is cut for the swinging part: lower than the joint, where its edge runs straight down. */
+const RAISED_CUT = { y: 94, x: 52.7, r: 7.5 } as const;
+/** What one arm does: how far it swings out from the shoulder, in degrees, and its hand. */
+type ArmPose = { readonly angle: number; readonly hand: HandKind | 'hidden' };
+
+const RELAXED: ArmPose = { angle: 8, hand: 'relaxed' };
+const FIST: ArmPose = { angle: 8, hand: 'fist' };
+/** Arms pulled in behind the back, as a defender in a free-kick wall keeps them. */
+const BEHIND: ArmPose = { angle: -18, hand: 'hidden' };
+const RAISED: ArmPose = { angle: 155, hand: 'open' };
+
+/** The left and right arm, as the viewer sees them, for each pose. */
+const POSES: Readonly<Record<string, { readonly left: ArmPose; readonly right: ArmPose }>> = {
+  'ps-relaxed': { left: RELAXED, right: RELAXED },
+  'ps-fist': { left: FIST, right: FIST },
+  'ps-wall': { left: BEHIND, right: BEHIND },
+  'ps-wave': { left: RELAXED, right: RAISED },
+  'ps-cheer': { left: RAISED, right: RAISED },
+};
+
+const poseFor = (id: string) => POSES[id] ?? { left: RELAXED, right: RELAXED };
+
+/** The turn that puts an arm in its pose, about the shoulder. */
+const armTurn = (side: 'left' | 'right', pose: ArmPose): string =>
+  side === 'left'
+    ? `rotate(${pose.angle} ${SHOULDER_X} ${SHOULDER_Y})`
+    : `rotate(${-pose.angle} ${160 - SHOULDER_X} ${SHOULDER_Y})`;
+
+/**
+ * The turn for the sleeve alone. An arm tucked behind keeps its sleeve square on the shoulder, so
+ * the sleeve's corners stay inside the shirt; the forearm still goes back.
+ */
+const sleeveTurn = (side: 'left' | 'right', pose: ArmPose): string =>
+  armTurn(side, pose.hand === 'hidden' ? { ...pose, angle: 0 } : pose);
 
 const Arm = ({
   side,
+  pose,
   top,
   skin,
   hand,
   uid,
 }: {
   readonly side: 'left' | 'right';
+  readonly pose: ArmPose;
   readonly top: TopStyle;
   readonly skin: string;
   readonly hand: string;
   readonly uid: string;
 }) => {
   const isLeft = side === 'left';
+  const isRaised = pose.angle >= 90;
+  const cut = RAISED_CUT;
+  const mirror = isLeft ? undefined : 'matrix(-1 0 0 1 160 0)';
   const sleeve = top.longSleeves ? SLEEVE_LONG : SLEEVE_SHORT;
   const round = `url(#${uid}-round)`;
+  const kind = pose.hand === 'hidden' ? null : pose.hand;
+  const isGloved = hand !== skin;
   return (
-    <g transform={ARM_SWING[side]}>
-      <g
-        transform={isLeft ? undefined : 'matrix(-1 0 0 1 160 0)'}
-        stroke={INK}
-        strokeWidth="0.9"
-        strokeLinejoin="round"
-      >
-        {top.longSleeves || hand !== skin ? null : (
-          <>
-            <path d={BARE_ARM} fill={skin} />
-            <path d={BARE_ARM} fill={round} stroke="none" />
-          </>
-        )}
-        {/* Gloves are their own piece, worn over the forearm. */}
-        {hand !== skin && !top.longSleeves ? (
-          <path d={`${WRIST_IN} L54.2 129.4 ${WRIST_OUT}`} fill={skin} />
-        ) : null}
-        {top.longSleeves || hand !== skin ? <path d={BARE_HAND} fill={hand} /> : null}
-        <HandDetails colour={hand} hasNails={hand === skin} />
-        <path d={sleeve} fill={top.base} />
-        <path d={sleeve} fill={`url(#${uid}-sleeve)`} stroke="none" />
-        {top.isKit && !top.longSleeves ? (
-          <path d="M44.2 103.5 Q50 107 57.2 104.5" stroke={top.trim} strokeWidth="2.6" fill="none" />
-        ) : null}
-        {top.longSleeves ? (
-          <path d="M45.5 128 Q50 130.5 55.5 128" stroke={top.trim} strokeWidth="3.6" fill="none" />
-        ) : null}
+    <>
+      <clipPath id={`${uid}-${side}-below-shoulder`}>
+        <path
+          d={`M${cut.x - cut.r} 200 L${cut.x - cut.r} ${cut.y} A${cut.r} ${cut.r} 0 0 1 ${cut.x + cut.r} ${cut.y} L${cut.x + cut.r} 200 Z`}
+        />
+      </clipPath>
+      <g transform={armTurn(side, pose)}>
+        <g transform={mirror} stroke={INK} strokeWidth="0.9" strokeLinejoin="round">
+          {top.longSleeves || isGloved ? null : (
+            <>
+              <path d={kind ? bareArm(kind) : ARM_ONLY} fill={skin} />
+              <path d={kind ? bareArm(kind) : ARM_ONLY} fill={round} stroke="none" />
+            </>
+          )}
+          {/* Gloves are their own piece, worn over the forearm. */}
+          {isGloved && !top.longSleeves ? <path d={ARM_ONLY} fill={skin} /> : null}
+          {kind && (top.longSleeves || isGloved) ? <path d={bareHand(kind)} fill={hand} /> : null}
+          {kind ? <HandDetails kind={kind} colour={hand} hasNails={!isGloved} /> : null}
+        </g>
       </g>
-    </g>
+      {/* A raised arm swings only the sleeve below the shoulder, ending in a round joint, so the
+          sleeve's inner corners never poke out past the torso. */}
+      <g transform={isRaised ? armTurn(side, pose) : sleeveTurn(side, pose)}>
+        <g transform={mirror} stroke={INK} strokeWidth="0.9" strokeLinejoin="round">
+          <g clipPath={isRaised ? `url(#${uid}-${side}-below-shoulder)` : undefined}>
+            <path d={sleeve} fill={top.base} />
+            <path d={sleeve} fill={`url(#${uid}-sleeve)`} stroke="none" />
+          </g>
+          {isRaised ? (
+            <path
+              d={`M${cut.x - cut.r} ${cut.y} A${cut.r} ${cut.r} 0 0 1 ${cut.x + cut.r} ${cut.y}`}
+              fill="none"
+              strokeLinecap="round"
+            />
+          ) : null}
+          {top.isKit && !top.longSleeves ? (
+            <path d="M44.2 103.5 Q50 107 57.2 104.5" stroke={top.trim} strokeWidth="2.6" fill="none" />
+          ) : null}
+          {top.longSleeves ? (
+            <path d="M45.5 128 Q50 130.5 55.5 128" stroke={top.trim} strokeWidth="3.6" fill="none" />
+          ) : null}
+        </g>
+      </g>
+    </>
   );
 };
 
 const LEG =
   'M62 140 C61 154 64.5 160 63.8 168 C63 176 65.5 182 66 190 L73 190 C74 180 76.6 174 76 166 C75.4 158 77.8 150 77.6 140 Z';
 
+/** A woman's legs are drawn narrower, round the middle of each leg. */
+const SLIM_LEG = 'translate(69.5 0) scale(0.8 1) translate(-69.5 0)';
+/** And her feet are smaller, anchored to the ground between them. */
+const SLIM_FEET = 'translate(80 196) scale(0.86 0.93) translate(-80 -196)';
+
 const Legs = ({
   outfit,
   skin,
   socks,
   uid,
+  isFemale,
 }: {
   readonly outfit: Outfit;
   readonly skin: string;
   readonly socks: string;
   readonly uid: string;
+  readonly isFemale: boolean;
 }) => {
   const longBottoms = LONG_BOTTOMS[outfit.bottom] !== undefined;
   const showSocks = !longBottoms || outfit.boots === 'boot-slides';
@@ -734,30 +850,43 @@ const Legs = ({
     <g stroke={INK} strokeWidth="0.9" strokeLinejoin="round">
       {sides.map((transform) => (
         <g key={transform ?? 'left'} transform={transform}>
-          {longBottoms ? null : (
-            <>
-              <path d={LEG} fill={skin} />
-              <path d={LEG} fill={`url(#${uid}-round)`} stroke="none" />
-              <path d="M67 163 Q70 165 73 163" fill="none" stroke={shade(skin, -0.3)} />
-            </>
-          )}
-          {showSocks ? <path d="M64.2 172 L75.2 172 L74 190 L65 190 Z" fill={socks} /> : null}
+          <g transform={isFemale ? SLIM_LEG : undefined}>
+            {longBottoms ? null : (
+              <>
+                <path d={LEG} fill={skin} />
+                <path d={LEG} fill={`url(#${uid}-round)`} stroke="none" />
+                <path d="M67 163 Q70 165 73 163" fill="none" stroke={shade(skin, -0.3)} />
+              </>
+            )}
+            {showSocks ? <path d="M64.2 172 L75.2 172 L74 190 L65 190 Z" fill={socks} /> : null}
+          </g>
         </g>
       ))}
     </g>
   );
 };
 
-const Boots = ({ id, socks }: { readonly id: string; readonly socks: string }) => {
+const Boots = ({
+  id,
+  socks,
+  isFemale,
+}: {
+  readonly id: string;
+  readonly socks: string;
+  readonly isFemale: boolean;
+}) => {
   const boot = BOOTS[id] ?? BOOTS['boot-black'];
   if (!boot) return null;
   const left =
     'M75.5 185 L76.5 192 Q76.5 196 72 196 L57 196 Q52 196 53 192 Q54.5 187.5 63 186 Q69 182.5 75.5 185 Z';
   const right =
     'M84.5 185 L83.5 192 Q83.5 196 88 196 L103 196 Q108 196 107 192 Q105.5 187.5 97 186 Q91 182.5 84.5 185 Z';
+  const Fit = ({ children }: { readonly children: ReactNode }) => (
+    <g transform={isFemale ? SLIM_FEET : undefined}>{children}</g>
+  );
   if (id === 'boot-slides') {
     return (
-      <>
+      <Fit>
         <path d={left} fill={socks} />
         <path d={right} fill={socks} />
         <rect x="58" y="187" width="17" height="5" rx="2" fill={boot.base} />
@@ -765,11 +894,11 @@ const Boots = ({ id, socks }: { readonly id: string; readonly socks: string }) =
         <rect x="52" y="195" width="25" height="2.6" rx="1.3" fill={boot.sole} />
         <rect x="83" y="195" width="25" height="2.6" rx="1.3" fill={boot.sole} />
         <path d="M64 189.5 h5 M91 189.5 h5" stroke={boot.flash} strokeWidth="1.2" strokeLinecap="round" />
-      </>
+      </Fit>
     );
   }
   return (
-    <>
+    <Fit>
       <path d={left} fill={boot.base} stroke={INK} strokeWidth="1" />
       <path d={right} fill={boot.base} stroke={INK} strokeWidth="1" />
       <rect x="53" y="194" width="23" height="2.6" rx="1.3" fill={boot.sole} />
@@ -792,7 +921,7 @@ const Boots = ({ id, socks }: { readonly id: string; readonly socks: string }) =
           fill="#ff8a00"
         />
       ) : null}
-    </>
+    </Fit>
   );
 };
 
@@ -815,16 +944,174 @@ const SHORT_BOTTOMS: Readonly<Record<string, string>> = {
 
 const LONG_LEGS =
   'M60.5 117 L99.5 117 C102 134 101 150 103 166 C104 174 104.5 180 104 187 Q94 191.5 83.5 188 C83 172 81.5 152 80 137 C78.5 152 77 172 76.5 188 Q66 191.5 56 187 C55.5 180 56 174 57 166 C59 150 58 134 60.5 117 Z';
+/** The same trousers and shorts, with slimmer legs. The waist and hips stay where they are. */
+const SLIM_LONG_LEGS =
+  'M60.5 117 L99.5 117 C101.5 134 100 150 101.5 166 C102.5 174 102.5 180 102 187 Q94 190.5 84.5 188 C84 172 82.5 152 80 137 C77.5 152 76 172 75.5 188 Q66 190.5 58 187 C57.5 180 57.5 174 58.5 166 C60 150 58.5 134 60.5 117 Z';
+const SLIM_SHORT_LEGS =
+  'M60.5 117 L99.5 117 C100.8 128 101.5 140 102 152 Q93 155 83 152.5 L80 135 L77 152.5 Q67 155 58 152 C58.5 140 59.3 128 60.5 117 Z';
 const SHORT_LEGS =
   'M60.5 117 L99.5 117 C101 128 102 140 103 152 Q93 156 83 153 L80 135 L77 153 Q67 156 57 152 C58 140 59 128 60.5 117 Z';
 
 const bottomColour = (id: string, club: string): string =>
   LONG_BOTTOMS[id] ?? SHORT_BOTTOMS[id] ?? (isLight(club) ? '#1f2a44' : '#ffffff');
 
-const Bottoms = ({ id, club, uid }: { readonly id: string; readonly club: string; readonly uid: string }) => {
+type BottomsProps = {
+  readonly id: string;
+  readonly club: string;
+  readonly uid: string;
+  readonly kitNumber: number | null;
+  readonly crest: string | undefined;
+  readonly isFemale: boolean;
+};
+
+/** The club crest over the heart. Without a crest file, a plain dot. */
+const ChestBadge = ({ trim, crest }: { readonly trim: string; readonly crest: string | undefined }) =>
+  crest ? (
+    <g>
+      <image href={crest} x="85" y="90" width="12.5" height="12.5" preserveAspectRatio="xMidYMid meet" />
+    </g>
+  ) : (
+    <circle cx="91.5" cy="96" r="4.2" fill={trim} opacity="0.92" />
+  );
+
+type BrandMarkProps = {
+  readonly brand: string;
+  /** The box the mark fits into. */
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  /** The kit colour it's printed on, which decides white or dark ink. */
+  readonly base: string;
+  readonly uid: string;
+  /** A second, smaller line under the name when there is no logo. */
+  readonly tagline?: string | undefined;
+  /** Makers print in capitals; sponsors keep their own spelling. */
+  readonly isMaker?: boolean;
+};
+
+/** A brand printed on the kit: its logo in one ink colour, or its name when we hold no logo file. */
+const BrandMark = ({ brand, x, y, width, height, base, uid, tagline, isMaker = false }: BrandMarkProps) => {
+  const logo = kitLogoFor(brand);
+  const isDark = isLight(base);
+  const ink = isDark ? '#1f2a44' : '#ffffff';
+  if (logo) {
+    const filter = `url(#${uid}-${isDark ? 'ink-dark' : 'ink-light'})`;
+    if (!logo.label) {
+      return (
+        <image
+          href={logo.src}
+          x={x}
+          y={y}
+          width={width}
+          height={height}
+          preserveAspectRatio="xMidYMid meet"
+          filter={filter}
+          opacity="0.95"
+        />
+      );
+    }
+    // An icon-only logo gets the brand's name beside it, like the printed lockup.
+    const gap = height * 0.1;
+    const fontSize = height * 0.56;
+    const textWidth = Math.min(width - height - gap, logo.label.length * fontSize * 0.6);
+    const left = x + (width - (height + gap + textWidth)) / 2;
+    const iconX = logo.labelFirst ? left + textWidth + gap : left;
+    const textX = logo.labelFirst ? left : left + height + gap;
+    return (
+      <g opacity="0.95">
+        <image
+          href={logo.src}
+          x={iconX}
+          y={y}
+          width={height}
+          height={height}
+          preserveAspectRatio="xMidYMid meet"
+          filter={filter}
+        />
+        <text
+          x={textX}
+          y={y + height * 0.66}
+          fontFamily="var(--font-hero), Arial Black, sans-serif"
+          fontSize={fontSize}
+          fontWeight="800"
+          fill={ink}
+          textLength={textWidth}
+          lengthAdjust="spacingAndGlyphs"
+        >
+          {logo.label}
+        </text>
+      </g>
+    );
+  }
+  const label = brand === 'New Balance' ? 'NB' : isMaker ? brand.toUpperCase() : brand;
+  if (tagline) {
+    // The name over a smaller line, like "Emirates / FLY BETTER", with no logo.
+    return (
+      <g fill={ink} fontFamily="var(--font-hero), Arial Black, sans-serif" fontWeight="800">
+        <text
+          x={x + width / 2}
+          y={y + height * 0.56}
+          textAnchor="middle"
+          fontSize={height * 0.6}
+          textLength={Math.min(width, label.length * height * 0.36)}
+          lengthAdjust="spacingAndGlyphs"
+        >
+          {label}
+        </text>
+        <text
+          x={x + width / 2}
+          y={y + height * 0.98}
+          textAnchor="middle"
+          fontSize={height * 0.34}
+          letterSpacing="0.4"
+          textLength={Math.min(width * 0.7, tagline.length * height * 0.24)}
+          lengthAdjust="spacingAndGlyphs"
+        >
+          {tagline.toUpperCase()}
+        </text>
+      </g>
+    );
+  }
+  return (
+    <text
+      x={x + width / 2}
+      y={y + height * 0.72}
+      textAnchor="middle"
+      fontFamily="var(--font-hero), Arial Black, sans-serif"
+      fontSize={height * 0.7}
+      fontWeight="800"
+      fill={ink}
+      textLength={Math.min(width, label.length * height * 0.5)}
+      lengthAdjust="spacingAndGlyphs"
+    >
+      {label}
+    </text>
+  );
+};
+
+/** Their favourite number, printed on the front of the club shorts like a real kit. */
+const ShortsNumber = ({ value, base }: { readonly value: number; readonly base: string }) => (
+  <text
+    x="68"
+    y="149"
+    textAnchor="middle"
+    fontFamily="var(--font-hero), Arial Black, sans-serif"
+    fontSize={value > 9 ? 12 : 14}
+    fontWeight="800"
+    fill={isLight(base) ? '#1f2a44' : '#ffffff'}
+    stroke={isLight(base) ? '#ffffff' : '#1f2a44'}
+    strokeWidth="0.35"
+    paintOrder="stroke"
+  >
+    {value}
+  </text>
+);
+
+const Bottoms = ({ id, club, uid, kitNumber, crest, isFemale }: BottomsProps) => {
   const long = LONG_BOTTOMS[id];
   const base = bottomColour(id, club);
-  const outline = long ? LONG_LEGS : SHORT_LEGS;
+  const outline = long ? (isFemale ? SLIM_LONG_LEGS : LONG_LEGS) : isFemale ? SLIM_SHORT_LEGS : SHORT_LEGS;
   const fold = shade(base, isLight(base) ? -0.2 : -0.35);
   return (
     <>
@@ -912,6 +1199,10 @@ const Bottoms = ({ id, club, uid }: { readonly id: string; readonly club: string
       {long || SHORT_BOTTOMS[id] ? null : (
         <path d="M61.5 121 L59 151 M98.5 121 L101 151" stroke={club} strokeWidth="2.4" />
       )}
+      {id === 'bot-club' && crest ? (
+        <image href={crest} x="88" y="140.5" width="9.5" height="9.5" preserveAspectRatio="xMidYMid meet" />
+      ) : null}
+      {id === 'bot-club' && kitNumber !== null ? <ShortsNumber value={kitNumber} base={base} /> : null}
     </>
   );
 };
@@ -1148,6 +1439,13 @@ const TrophyPiece = () => (
   </g>
 );
 
+/**
+ * Where the trophy goes, on top of the hand. Held at the side it stays as drawn; in a raised hand
+ * it stands upright on the palm, smaller so it fits above the head.
+ */
+const trophyPlace = (pose: ArmPose): string | undefined =>
+  pose.angle > 90 ? 'translate(119.4 49) scale(0.55) translate(-109 -155)' : armTurn('right', pose);
+
 /** Behind the body: a cape or a pair of wings. */
 const BackExtra = ({ id }: { readonly id: string }) => {
   switch (id) {
@@ -1249,21 +1547,34 @@ type AvatarFigureProps = {
   readonly outfit: Outfit;
   /** The supported club's kit colour, worn by the club kit and on trims. */
   readonly clubColour: string;
+  /** The supported club. Its crest goes on the chest of the club kit. */
+  readonly clubName?: string | null | undefined;
   readonly crop?: AvatarCrop;
   /** A description for screen readers; without one the drawing is decorative. */
   readonly label?: string;
   readonly className?: string;
 };
 
-export const AvatarFigure = ({ outfit, clubColour, crop = 'full', label, className }: AvatarFigureProps) => {
+export const AvatarFigure = ({
+  outfit,
+  clubColour,
+  clubName = null,
+  crop = 'full',
+  label,
+  className,
+}: AvatarFigureProps) => {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const isFemale = outfit.body === 'bd-female';
+  const arms = poseFor(outfit.pose);
   const torso = isFemale ? FEMALE_TORSO : TORSO;
   const headShape = headPath(outfit.face, isFemale);
   const skin = SKIN_TONES.find((tone) => tone.id === outfit.skin)?.colour ?? '#c98a5e';
   const skinShade = shade(skin, -0.16);
   const hair = HAIR_COLOURS.find((colour) => colour.id === outfit.hairColour)?.colour ?? '#1a1412';
   const styled = topStyle(outfit.top, clubColour);
+  const club = clubName ? clubByName(clubName) : undefined;
+  const sponsor = club?.sponsor;
+  const maker = club?.kitMaker;
   const top = {
     ...styled,
     longSleeves: outfit.sleeves === 'sl-auto' ? styled.longSleeves : outfit.sleeves === 'sl-long',
@@ -1292,6 +1603,13 @@ export const AvatarFigure = ({ outfit, clubColour, crop = 'full', label, classNa
           <path d={torso} />
         </clipPath>
         {/* Darker at the edges, lighter just off centre: makes flat shapes look round. */}
+        {/* Brand logos are printed in a single ink colour, whatever colour the file is. */}
+        <filter id={`${uid}-ink-light`} colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0" />
+        </filter>
+        <filter id={`${uid}-ink-dark`} colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values="0 0 0 0 0.12  0 0 0 0 0.16  0 0 0 0 0.27  0 0 0 1 0" />
+        </filter>
         <linearGradient id={`${uid}-round`} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#000000" stopOpacity="0.24" />
           <stop offset="0.24" stopColor="#000000" stopOpacity="0" />
@@ -1331,18 +1649,45 @@ export const AvatarFigure = ({ outfit, clubColour, crop = 'full', label, classNa
       <g transform={HEAD_PLACE}>
         <HairBack style={outfit.hair} colour={hair} uid={uid} />
       </g>
-      <Legs outfit={outfit} skin={skin} socks={socks} uid={uid} />
-      <Boots id={outfit.boots} socks={socks} />
-      <Bottoms id={outfit.bottom} club={clubColour} uid={uid} />
+      <Legs outfit={outfit} skin={skin} socks={socks} uid={uid} isFemale={isFemale} />
+      <Boots id={outfit.boots} socks={socks} isFemale={isFemale} />
+      <Bottoms
+        id={outfit.bottom}
+        club={clubColour}
+        uid={uid}
+        kitNumber={outfit.kitNumber}
+        crest={clubName ? clubLogoFor(clubName) : undefined}
+        isFemale={isFemale}
+      />
 
-      <path d="M74 54 L73.6 70 Q80 76 86.4 70 L86 54 Z" fill={skin} stroke={INK} strokeWidth="0.9" />
-      <path d="M74 58 Q80 69 86 58 L86 62 Q80 72 74 62 Z" fill="#000000" opacity="0.2" />
+      <path
+        d="M73.6 54 L73.4 64 C73.2 68 71 70.4 65 72.6 L95 72.6 C89 70.4 86.8 68 86.6 64 L86.4 54 Z"
+        fill={skin}
+      />
+      <path
+        d="M73.6 54 L73.4 64 C73.2 68 71 70.4 65 72.6 M86.4 54 L86.6 64 C86.8 68 89 70.4 95 72.6"
+        fill="none"
+        stroke={INK}
+        strokeWidth="0.9"
+      />
+      {/* Shade under the chin, and where the neck meets the shoulders. */}
+      <path d="M73.5 60 Q80 70 86.5 60 L86.5 54 H73.5 Z" fill="#3a1500" opacity="0.2" />
+      <path d="M66 72 Q80 68 94 72 L94 73 H66 Z" fill="#3a1500" opacity="0.14" />
 
-      <g transform={BODY_PLACE}>
+      <g transform={isFemale ? FEMALE_BODY_PLACE : BODY_PLACE}>
         {/* Outline first and fill after the arms: a line round the whole, none at the armpits. */}
-        <path d={torso} fill="none" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
-        <Arm side="left" top={top} skin={skin} hand={hand} uid={uid} />
-        <Arm side="right" top={top} skin={skin} hand={hand} uid={uid} />
+        {/* No line across the neck: the shirt's top edge is left open there. */}
+        <path
+          d={torso.replace('L88 78', 'M88 78').replace(' Z', '')}
+          fill="none"
+          stroke={INK}
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        <g transform={isFemale ? FEMALE_ARMS : undefined}>
+          <Arm side="left" pose={arms.left} top={top} skin={skin} hand={hand} uid={uid} />
+          <Arm side="right" pose={arms.right} top={top} skin={skin} hand={hand} uid={uid} />
+        </g>
 
         <path d={torso} fill={top.base} />
         <g clipPath={`url(#${uid}-torso)`}>
@@ -1352,16 +1697,26 @@ export const AvatarFigure = ({ outfit, clubColour, crop = 'full', label, classNa
         {isFemale ? <Chest base={top.base} /> : null}
         {top.collar === 'v' ? (
           <path
-            d="M71 79 L80 90 L89 79"
+            d="M71 77.2 L80 90 L89 77.2"
             stroke={top.trim}
             strokeWidth="3"
             strokeLinejoin="round"
-            fill={skinShade}
+            fill={shade(skin, -0.06)}
+          />
+        ) : null}
+        {top.collar === 'v' ? (
+          <path
+            d="M73 81 Q76 82.6 79 82 M87 81 Q84 82.6 81 82"
+            stroke={shade(skin, -0.32)}
+            strokeWidth="0.9"
+            strokeLinecap="round"
+            fill="none"
+            opacity="0.4"
           />
         ) : null}
         {top.collar === 'crew' ? (
           <path
-            d="M70.5 79 Q80 88 89.5 79"
+            d="M70.5 77.2 Q80 88 89.5 77.2"
             stroke={top.trim}
             strokeWidth="3"
             strokeLinecap="round"
@@ -1371,25 +1726,54 @@ export const AvatarFigure = ({ outfit, clubColour, crop = 'full', label, classNa
         {top.collar === 'high' ? (
           <rect x="69" y="73" width="22" height="10" rx="5" fill={top.base} stroke={INK} strokeWidth="0.9" />
         ) : null}
-        {top.isKit ? <circle cx="91.5" cy="96" r="3.6" fill={top.trim} opacity="0.92" /> : null}
+        {top.isKit && outfit.top !== 'top-gold' && maker ? (
+          <BrandMark
+            brand={maker}
+            x={62.5}
+            y={91.5}
+            width={15}
+            height={9}
+            base={top.base}
+            uid={uid}
+            isMaker
+          />
+        ) : null}
+        {top.isKit && outfit.top !== 'top-gold' && sponsor ? (
+          <BrandMark
+            brand={sponsor}
+            x={61}
+            y={103}
+            width={38}
+            height={12.5}
+            base={top.base}
+            uid={uid}
+            tagline={club?.sponsorTagline}
+          />
+        ) : null}
+        {top.isKit ? (
+          <ChestBadge trim={top.trim} crest={clubName ? clubLogoFor(clubName) : undefined} />
+        ) : null}
         <NeckExtra id={neck} club={clubColour} />
-        <g transform={ARM_SWING.left}>
-          {arm === 'ex-armband' ? <ArmBandPiece /> : null}
-          {wrist === 'ex-wristband' ? <SweatbandPiece club={clubColour} /> : null}
-        </g>
-        <g transform={ARM_SWING.right}>
-          {held === 'ex-trophy' ? (
-            <>
-              <TrophyPiece />
-              <g transform="matrix(-1 0 0 1 160 0)" stroke={INK} strokeWidth="0.9" strokeLinejoin="round">
-                <path d={BARE_HAND} fill={hand} stroke="none" />
-                <path d={`M47.2 126 L47.4 129.4 ${HAND.outline} L54.4 126`} fill="none" />
-                <HandDetails colour={hand} hasNails={hand === skin} />
-              </g>
-            </>
+        <g transform={isFemale ? FEMALE_ARMS : undefined}>
+          {arm === 'ex-armband' ? (
+            <g transform={sleeveTurn('left', arms.left)}>
+              <ArmBandPiece />
+            </g>
           ) : null}
-          {wrist === 'ex-watch' || wrist === 'ex-goldwatch' ? (
-            <WatchPiece isDiamond={wrist === 'ex-goldwatch'} />
+          <g transform={armTurn('left', arms.left)}>
+            {arms.left.hand !== 'hidden' && wrist === 'ex-wristband' ? (
+              <SweatbandPiece club={clubColour} />
+            ) : null}
+          </g>
+          <g transform={armTurn('right', arms.right)}>
+            {arms.right.hand !== 'hidden' && (wrist === 'ex-watch' || wrist === 'ex-goldwatch') ? (
+              <WatchPiece isDiamond={wrist === 'ex-goldwatch'} />
+            ) : null}
+          </g>
+          {held === 'ex-trophy' && arms.right.hand !== 'hidden' ? (
+            <g transform={trophyPlace(arms.right)}>
+              <TrophyPiece />
+            </g>
           ) : null}
         </g>
       </g>

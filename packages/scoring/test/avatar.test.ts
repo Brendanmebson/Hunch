@@ -44,6 +44,14 @@ describe('character', () => {
   });
 });
 
+describe('pose', () => {
+  it('starts relaxed, keeps a known pose and ignores an unknown one', () => {
+    expect(DEFAULT_OUTFIT.pose).toBe('ps-relaxed');
+    expect(parseOutfit({ pose: 'ps-cheer' }).pose).toBe('ps-cheer');
+    expect(parseOutfit({ pose: 'ps-nope' }).pose).toBe('ps-relaxed');
+  });
+});
+
 describe('outfitProblem', () => {
   const golden = { ...DEFAULT_OUTFIT, top: 'top-gold', boots: 'boot-gold' };
 

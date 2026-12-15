@@ -205,13 +205,24 @@ export type Outfit = {
   readonly earrings: string;
   readonly sleeves: string;
   readonly tuck: string;
+  readonly pose: string;
   readonly top: string;
   readonly bottom: string;
   readonly boots: string;
   readonly backdrop: string;
   /** Accessories worn together. No two share a zone. */
   readonly extras: readonly string[];
+  /** The player's favourite number, 1 to 99. It shows on the club shorts; null means none yet. */
+  readonly kitNumber: number | null;
 };
+
+export const KIT_NUMBER_MAX = 99;
+
+/** A whole number from 1 to 99, or null for anything else. */
+export const toKitNumber = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= KIT_NUMBER_MAX
+    ? value
+    : null;
 
 /** The keys of an outfit, in the order the server and the saved look use them. */
 export const OUTFIT_KEYS = [
@@ -229,6 +240,7 @@ export const OUTFIT_KEYS = [
   'earrings',
   'sleeves',
   'tuck',
+  'pose',
   'top',
   'bottom',
   'boots',
@@ -261,6 +273,7 @@ export const DEFAULT_OUTFIT: Outfit = {
   boots: 'boot-black',
   backdrop: 'bg-pitch',
   extras: [],
+  kitNumber: null,
 };
 
 const SINGLE_OPTIONS: Readonly<Record<OutfitChoiceKey, readonly string[]>> = {
@@ -322,6 +335,7 @@ export const parseOutfit = (raw: unknown): Outfit => {
     boots: pick('boots'),
     backdrop: pick('backdrop'),
     extras: storedExtras(raw),
+    kitNumber: toKitNumber(raw.kitNumber),
   };
 };
 
@@ -373,12 +387,14 @@ export const outfitProblem = (outfit: Outfit, ownedItemIds: readonly string[]): 
     (key) => !SINGLE_OPTIONS[key].includes(outfit[key]),
   );
   if (unknown || outfit.extras.some((id) => !extraById(id))) return 'unknown_piece';
+  if (outfit.kitNumber !== null && toKitNumber(outfit.kitNumber) === null) return 'unknown_piece';
   if (clashingExtras(outfit.extras)) return 'zone_clash';
   return unownedPieces(outfit, ownedItemIds).length ? 'not_owned' : null;
 };
 
 /** Whether two outfits look the same, so "save" only lights up after a change. */
 export const sameOutfit = (a: Outfit, b: Outfit): boolean =>
+  a.kitNumber === b.kitNumber &&
   OUTFIT_KEYS.every((key) =>
     key === 'extras'
       ? a.extras.length === b.extras.length && a.extras.every((id, index) => id === b.extras[index])

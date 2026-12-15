@@ -41,7 +41,9 @@ import {
   useSetFavouriteClubMutation,
 } from '@/lib/data/queries';
 import { AvatarFigure } from './avatar-figure';
+import { ClubKitPreview } from './club-kit-preview';
 import { ClubPicker } from './club-picker';
+import { KitNumberField } from './kit-number-field';
 import { PhotoPicker } from './photo-picker';
 import { Wardrobe } from './wardrobe';
 import { useHydratedQuery } from '@/lib/data/use-hydrated-query';
@@ -103,18 +105,27 @@ export const ProfileScreen = () => {
               saved={profile.outfit}
               outfit={outfit}
               clubColour={clubColour}
+              clubName={profile.favouriteClub}
               ownedItemIds={entitlements.ownedItemIds}
               balance={balance}
               onReset={() => setDraft(null)}
               onSaved={() => setDraft(null)}
             />
-            <Wardrobe
-              outfit={outfit}
-              ownedItemIds={entitlements.ownedItemIds}
-              clubColour={clubColour}
-              onTry={(key: OutfitChoiceKey, value: string) => setDraft({ ...outfit, [key]: value })}
-              onToggleExtra={(id: string) => setDraft({ ...outfit, extras: toggleExtra(outfit.extras, id) })}
-            />
+            <div className="grid gap-5">
+              <KitNumberField
+                value={outfit.kitNumber}
+                onChange={(kitNumber) => setDraft({ ...outfit, kitNumber })}
+              />
+              <Wardrobe
+                outfit={outfit}
+                ownedItemIds={entitlements.ownedItemIds}
+                clubColour={clubColour}
+                onTry={(key: OutfitChoiceKey, value: string) => setDraft({ ...outfit, [key]: value })}
+                onToggleExtra={(id: string) =>
+                  setDraft({ ...outfit, extras: toggleExtra(outfit.extras, id) })
+                }
+              />
+            </div>
           </div>
         </Section>
       </div>
@@ -135,6 +146,9 @@ const ProfileHero = ({ profile, outfit, clubColour, name }: HeroProps) => {
   const { data: progress } = useProgressQuery();
   const [isPickingClub, setIsPickingClub] = useState(false);
   const club = clubByName(profile.favouriteClub);
+  /** The club being looked at in the picker. The big character wears it until it's saved or closed. */
+  const [previewClub, setPreviewClub] = useState<string | null>(null);
+  const shownClub = previewClub ?? profile.favouriteClub;
 
   return (
     <section className="bg-pitch px-4 py-8 text-chalk sm:px-6 sm:py-11">
@@ -142,7 +156,8 @@ const ProfileHero = ({ profile, outfit, clubColour, name }: HeroProps) => {
         <div className="mx-auto w-44 overflow-hidden rounded-2xl shadow-card ring-4 ring-referee min-[400px]:w-52 sm:w-60 md:mx-0">
           <AvatarFigure
             outfit={outfit}
-            clubColour={clubColour}
+            clubColour={clubByName(shownClub)?.colour ?? clubColour}
+            clubName={shownClub}
             className="aspect-[4/5] w-full"
             label={`${name}’s character`}
           />
@@ -192,7 +207,15 @@ const ProfileHero = ({ profile, outfit, clubColour, name }: HeroProps) => {
           </div>
 
           {isPickingClub ? (
-            <ClubPanel current={profile.favouriteClub} onDone={() => setIsPickingClub(false)} />
+            <ClubPanel
+              current={profile.favouriteClub}
+              outfit={outfit}
+              onPreview={setPreviewClub}
+              onDone={() => {
+                setIsPickingClub(false);
+                setPreviewClub(null);
+              }}
+            />
           ) : null}
         </div>
       </div>
@@ -212,7 +235,15 @@ const FanCounts = () => {
   );
 };
 
-const ClubPanel = ({ current, onDone }: { readonly current: string | null; readonly onDone: () => void }) => {
+type ClubPanelProps = {
+  readonly current: string | null;
+  readonly outfit: Outfit;
+  /** Called with the club being looked at, so the big character can wear it before saving. */
+  readonly onPreview: (club: string) => void;
+  readonly onDone: () => void;
+};
+
+const ClubPanel = ({ current, outfit, onPreview, onDone }: ClubPanelProps) => {
   const setClub = useSetFavouriteClubMutation();
   const [choice, setChoice] = useState<string | null>(current);
   const save = () => {
@@ -231,7 +262,15 @@ const ClubPanel = ({ current, onDone }: { readonly current: string | null; reado
         {current ? 'Change your club' : 'Who do you support?'}
       </p>
       <p className="mb-3 text-small text-mute">Your free club kit wears their colours.</p>
-      <ClubPicker value={choice} onChange={setChoice} disabled={setClub.isPending} />
+      <ClubKitPreview outfit={outfit} club={choice} />
+      <ClubPicker
+        value={choice}
+        onChange={(club) => {
+          setChoice(club);
+          onPreview(club);
+        }}
+        disabled={setClub.isPending}
+      />
       <Button
         className="mt-3 w-full"
         disabled={!choice || choice === current || setClub.isPending}
@@ -249,6 +288,7 @@ type PreviewProps = {
   readonly saved: Outfit;
   readonly outfit: Outfit;
   readonly clubColour: string;
+  readonly clubName: string | null;
   readonly ownedItemIds: readonly string[];
   readonly balance: number;
   readonly onReset: () => void;
@@ -259,6 +299,7 @@ const OutfitPreview = ({
   saved,
   outfit,
   clubColour,
+  clubName,
   ownedItemIds,
   balance,
   onReset,
@@ -286,7 +327,12 @@ const OutfitPreview = ({
   return (
     <div className="sticky top-[calc(4.5rem+env(safe-area-inset-top))] z-10 flex items-center gap-3 rounded-xl border border-line bg-surface/95 p-2.5 shadow-card backdrop-blur-md sm:gap-4 sm:p-3 lg:top-24 lg:flex-col lg:items-stretch lg:bg-surface lg:p-4">
       <div className="w-20 shrink-0 overflow-hidden rounded-lg sm:w-28 lg:w-full">
-        <AvatarFigure outfit={outfit} clubColour={clubColour} className="aspect-[4/5] w-full" />
+        <AvatarFigure
+          outfit={outfit}
+          clubColour={clubColour}
+          clubName={clubName}
+          className="aspect-[4/5] w-full"
+        />
       </div>
       <div className="min-w-0 flex-1" aria-live="polite">
         {toBuy.length ? (

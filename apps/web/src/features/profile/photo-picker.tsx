@@ -81,7 +81,7 @@ export const PhotoPicker = ({ hasPhoto }: { readonly hasPhoto: boolean }) => {
         className="border-chalk/40 text-chalk hover:bg-chalk/10"
         onClick={() => setStep('options')}
       >
-        <PlayerFigure className="size-6 ring-1" />
+        <PlayerFigure crop="face" className="size-8 ring-2" />
         Profile picture
       </Button>
       <Modal

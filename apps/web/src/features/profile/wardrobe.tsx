@@ -44,6 +44,8 @@ const FACE_SECTIONS: readonly FeatureSection[] = [
   { key: 'earrings', title: 'Earrings', crop: 'head' },
 ];
 
+const POSE_SECTION: FeatureSection = { key: 'pose', title: 'Pose', crop: 'full' };
+
 const FIT_SECTIONS: readonly FeatureSection[] = [
   { key: 'sleeves', title: 'Sleeves', crop: 'top' },
   { key: 'tuck', title: 'Shirt', crop: 'top' },
@@ -104,6 +106,7 @@ export const Wardrobe = ({ outfit, ownedItemIds, clubColour, onTry, onToggleExtr
           ))}
         </TileGrid>
       </div>
+      <FeatureTiles section={POSE_SECTION} outfit={outfit} clubColour={clubColour} onTry={onTry} />
       <SwatchRow
         title="Skin tone"
         options={SKIN_TONES}

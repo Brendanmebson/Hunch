@@ -6,15 +6,37 @@
 type Option = { readonly id: string; readonly name: string };
 type Options = readonly [Option, ...Option[]];
 
-/** The first option of each is what a new character starts with. */
+/** The first option of each is what a new character starts with. Similar face shapes sit next to each other. */
 export const CHARACTER_FEATURES = {
   face: [
     { id: 'fs-oval', name: 'Oval' },
+    { id: 'fs-slimoval', name: 'Slim oval' },
+    { id: 'fs-fulloval', name: 'Full oval' },
+    { id: 'fs-bluntoval', name: 'Blunt oval' },
+    { id: 'fs-highcheek', name: 'High cheekbones' },
+    { id: 'fs-egg', name: 'Egg' },
+    { id: 'fs-softegg', name: 'Soft egg' },
+    { id: 'fs-tallegg', name: 'Tall egg' },
+    { id: 'fs-shortegg', name: 'Short egg' },
+    { id: 'fs-pearoval', name: 'Pear oval' },
+    { id: 'fs-narrow', name: 'Narrow' },
     { id: 'fs-round', name: 'Round' },
+    { id: 'fs-baby', name: 'Baby face' },
+    { id: 'fs-chubby', name: 'Chubby' },
+    { id: 'fs-wide', name: 'Wide' },
     { id: 'fs-square', name: 'Square' },
-    { id: 'fs-heart', name: 'Heart' },
+    { id: 'fs-softsquare', name: 'Soft square' },
+    { id: 'fs-strong', name: 'Strong' },
+    { id: 'fs-heavy', name: 'Heavy jaw' },
+    { id: 'fs-angular', name: 'Angular' },
+    { id: 'fs-rectangle', name: 'Rectangle' },
     { id: 'fs-long', name: 'Long' },
+    { id: 'fs-heart', name: 'Heart' },
     { id: 'fs-diamond', name: 'Diamond' },
+    { id: 'fs-inverted', name: 'Inverted triangle' },
+    { id: 'fs-triangle', name: 'Triangle' },
+    { id: 'fs-pointed', name: 'Pointed chin' },
+    { id: 'fs-taper', name: 'Tapered' },
   ],
   eyes: [
     { id: 'ey-almond', name: 'Almond' },
@@ -83,6 +105,13 @@ export const CHARACTER_FEATURES = {
   tuck: [
     { id: 'tk-out', name: 'Tucked out' },
     { id: 'tk-in', name: 'Tucked in' },
+  ],
+  pose: [
+    { id: 'ps-relaxed', name: 'Relaxed' },
+    { id: 'ps-fist', name: 'Fists' },
+    { id: 'ps-wall', name: 'Hands behind' },
+    { id: 'ps-wave', name: 'One hand up' },
+    { id: 'ps-cheer', name: 'Both hands up' },
   ],
 } as const satisfies Readonly<Record<string, Options>>;
 
