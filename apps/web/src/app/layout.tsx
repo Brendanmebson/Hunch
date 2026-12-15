@@ -3,6 +3,7 @@ import { Barlow, Barlow_Condensed, Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { theme } from '@hunch/ui-tokens';
 import { PwaSetup } from '@/features/pwa/pwa-setup';
+import { SPLASH_BOOT_SCRIPT, SplashScreen } from '@/features/pwa/splash-screen';
 import { SITE_URL } from '@/lib/site';
 import './globals.css';
 
@@ -43,8 +44,10 @@ export const viewport: Viewport = {
 type RootLayoutProps = { readonly children: ReactNode };
 
 const RootLayout = ({ children }: RootLayoutProps) => (
-  <html lang="en" className={`${inter.variable} ${barlowCondensed.variable} ${barlow.variable}`}>
+  <html lang="en" suppressHydrationWarning className={`${inter.variable} ${barlowCondensed.variable} ${barlow.variable}`}>
     <body>
+      <script dangerouslySetInnerHTML={{ __html: SPLASH_BOOT_SCRIPT }} />
+      <SplashScreen />
       {children}
       <PwaSetup />
     </body>
