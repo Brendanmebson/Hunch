@@ -43,6 +43,12 @@ export const queryKeys = {
   profile: ['profile'] as const,
   memberPictures: ['member-pictures'] as const,
   reminders: ['reminders'] as const,
+  people: ['people'] as const,
+  player: (username: string) => ['people', 'player', username] as const,
+  myFans: ['people', 'fans'] as const,
+  playerSearch: (query: string) => ['people', 'search', query] as const,
+  threads: ['people', 'threads'] as const,
+  thread: (username: string) => ['people', 'thread', username] as const,
 };
 
 /** The week's division, called-it streak and called-it picks. Settles at full time, so a minute's staleness is fine. */

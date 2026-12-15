@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { PlayerName } from '@/features/looks/player-name';
+import { PlayerLink } from '@/features/people/player-link';
 import { PlayerAvatar } from '@/features/profile/player-avatar';
 import { cn } from '@/lib/cn';
 import { splitMentions } from './mentions';
@@ -355,10 +356,15 @@ export const ChatMessageItem = memo(
         )}
       >
         <div className={cn('flex items-end gap-2', isMine && 'flex-row-reverse')}>
-          <PlayerAvatar name={message.author} />
+          <PlayerLink name={message.author} className="shrink-0 rounded-full">
+            <PlayerAvatar name={message.author} />
+            <span className="sr-only">{message.author}’s profile</span>
+          </PlayerLink>
           <div className="min-w-0">
             <p className={cn('mx-1.5 mb-0.5 text-caption text-mute', isMine && 'text-right')}>
-              <PlayerName name={message.author} />
+              <PlayerLink name={message.author}>
+                <PlayerName name={message.author} />
+              </PlayerLink>
               {run >= RUN_SHOUT_OUT ? (
                 <>
                   {' '}

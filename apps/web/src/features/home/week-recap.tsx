@@ -47,7 +47,7 @@ export const WeekRecap = ({ group }: { readonly group: Group }) => {
             'You won the week'
           ) : (
             <>
-              <PlayerName name={winner.playerName} picture /> won the week
+              <PlayerName name={winner.playerName} picture linked /> won the week
             </>
           )}
         </p>

@@ -1,11 +1,14 @@
 'use client';
 
 import {
+  BODIES,
+  CHARACTER_FEATURES,
   HAIR_COLOURS,
   HAIR_STYLES,
   SKIN_TONES,
   toggleExtra,
   wearPiecesIn,
+  type FeatureKey,
   type Outfit,
   type OutfitChoiceKey,
   type WearSlot,
@@ -24,6 +27,33 @@ const SLOT_TABS: readonly { readonly slot: WearSlot; readonly label: string; rea
   { slot: 'extra', label: 'Accessories', crop: 'upper' },
   { slot: 'backdrop', label: 'Backdrops', crop: 'full' },
 ];
+
+type FeatureSection = {
+  readonly key: FeatureKey;
+  readonly title: string;
+  readonly crop: AvatarCrop;
+};
+
+const FACE_SECTIONS: readonly FeatureSection[] = [
+  { key: 'face', title: 'Face shape', crop: 'head' },
+  { key: 'eyes', title: 'Eyes', crop: 'face' },
+  { key: 'brows', title: 'Eyebrows', crop: 'face' },
+  { key: 'nose', title: 'Nose', crop: 'face' },
+  { key: 'mouth', title: 'Mouth', crop: 'face' },
+  { key: 'ears', title: 'Ears', crop: 'head' },
+  { key: 'earrings', title: 'Earrings', crop: 'head' },
+];
+
+const FIT_SECTIONS: readonly FeatureSection[] = [
+  { key: 'sleeves', title: 'Sleeves', crop: 'top' },
+  { key: 'tuck', title: 'Shirt', crop: 'top' },
+];
+
+/** Eye colours as swatches; the character draws its own shade of each. */
+const EYE_SWATCHES = CHARACTER_FEATURES.eyeColour.map((option, index) => ({
+  id: option.id,
+  colour: ['#6b4024', '#2f1b10', '#8a6a2c', '#c07a1a', '#3f7f4c', '#3b72ad', '#728390'][index] ?? '#6b4024',
+}));
 
 type WardrobeProps = {
   readonly outfit: Outfit;
@@ -46,6 +76,9 @@ export const Wardrobe = ({ outfit, ownedItemIds, clubColour, onTry, onToggleExtr
       <TabsTrigger value="body" className="shrink-0">
         You
       </TabsTrigger>
+      <TabsTrigger value="face" className="shrink-0">
+        Face
+      </TabsTrigger>
       {SLOT_TABS.map((tab) => (
         <TabsTrigger key={tab.slot} value={tab.slot} className="shrink-0">
           {tab.label}
@@ -54,6 +87,23 @@ export const Wardrobe = ({ outfit, ownedItemIds, clubColour, onTry, onToggleExtr
     </TabsList>
 
     <TabsContent value="body" className="grid gap-6">
+      <div>
+        <h3 className="text-small font-semibold">Character</h3>
+        <TileGrid>
+          {BODIES.map((body) => (
+            <Tile
+              key={body.id}
+              isWorn={outfit.body === body.id}
+              title={body.name}
+              note="Free"
+              onClick={() => onTry('body', body.id)}
+              art={
+                <AvatarFigure outfit={{ ...outfit, body: body.id }} clubColour={clubColour} crop="upper" />
+              }
+            />
+          ))}
+        </TileGrid>
+      </div>
       <SwatchRow
         title="Skin tone"
         options={SKIN_TONES}
@@ -89,8 +139,41 @@ export const Wardrobe = ({ outfit, ownedItemIds, clubColour, onTry, onToggleExtr
       />
     </TabsContent>
 
+    <TabsContent value="face" className="grid gap-6">
+      <SwatchRow
+        title="Eye colour"
+        options={EYE_SWATCHES}
+        value={outfit.eyeColour}
+        onPick={(id) => onTry('eyeColour', id)}
+      />
+      {FACE_SECTIONS.filter((section) => section.key !== 'earrings' || outfit.body === 'bd-female').map(
+        (section) => (
+          <FeatureTiles
+            key={section.key}
+            section={section}
+            outfit={outfit}
+            clubColour={clubColour}
+            onTry={onTry}
+          />
+        ),
+      )}
+    </TabsContent>
+
     {SLOT_TABS.map((tab) => (
       <TabsContent key={tab.slot} value={tab.slot}>
+        {tab.slot === 'top' ? (
+          <div className="mb-6 grid gap-6">
+            {FIT_SECTIONS.map((section) => (
+              <FeatureTiles
+                key={section.key}
+                section={section}
+                outfit={outfit}
+                clubColour={clubColour}
+                onTry={onTry}
+              />
+            ))}
+          </div>
+        ) : null}
         {tab.slot === 'extra' ? (
           <p className="mb-1 text-caption text-mute">
             Wear as many as you like, one per spot. Picking a hat swaps out a headband, and so on.
@@ -127,6 +210,41 @@ export const Wardrobe = ({ outfit, ownedItemIds, clubColour, onTry, onToggleExtr
       </TabsContent>
     ))}
   </Tabs>
+);
+
+/** One free choice about the face or the fit, each option shown on the player's own character. */
+const FeatureTiles = ({
+  section,
+  outfit,
+  clubColour,
+  onTry,
+}: {
+  readonly section: FeatureSection;
+  readonly outfit: Outfit;
+  readonly clubColour: string;
+  readonly onTry: WardrobeProps['onTry'];
+}) => (
+  <div>
+    <h3 className="text-small font-semibold">{section.title}</h3>
+    <TileGrid>
+      {CHARACTER_FEATURES[section.key].map((option) => (
+        <Tile
+          key={option.id}
+          isWorn={outfit[section.key] === option.id}
+          title={option.name}
+          note="Free"
+          onClick={() => onTry(section.key, option.id)}
+          art={
+            <AvatarFigure
+              outfit={{ ...outfit, [section.key]: option.id }}
+              clubColour={clubColour}
+              crop={section.crop}
+            />
+          }
+        />
+      ))}
+    </TileGrid>
+  </div>
 );
 
 /** Whether the piece is on the character right now, whatever its slot. */
@@ -197,7 +315,7 @@ type SwatchRowProps = {
   readonly onPick: (id: string) => void;
 };
 
-const SwatchRow = ({ title, options, value, onPick }: SwatchRowProps) => (
+export const SwatchRow = ({ title, options, value, onPick }: SwatchRowProps) => (
   <div>
     <h3 className="text-small font-semibold">{title}</h3>
     <div role="radiogroup" aria-label={title} className="mt-2 flex flex-wrap gap-2.5">

@@ -1,7 +1,7 @@
 'use client';
 
 import { shopItemsIn, type ShopItem } from '@hunch/scoring';
-import { MAX_MESSAGE_LENGTH, YOU } from '@hunch/supabase';
+import { MAX_MESSAGE_LENGTH, SocialError, YOU } from '@hunch/supabase';
 import type { ChatMessage, Group } from '@hunch/types';
 import { Check, Pencil, Reply, SendHorizontal, Smile, Sticker, Ticket, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
@@ -13,6 +13,7 @@ import { StickerPackModal } from '@/features/shop/sticker-pack-modal';
 import { cn } from '@/lib/cn';
 import { useChangeMessageMutation, useEntitlementsQuery, useSendMessageMutation } from '@/lib/data/queries';
 import { PlayerAvatar } from '@/features/profile/player-avatar';
+import { socialErrorMessage } from '@/features/people/social-copy';
 import { GiftModal } from './gift-modal';
 import { completeTag, tagBeingTyped } from './mentions';
 import { previewOf } from './message-preview';
@@ -60,7 +61,12 @@ export const ChatComposer = ({ group, replyingTo, editing, onDone }: ChatCompose
   const inputRef = useRef<HTMLInputElement>(null);
   /** Gifts are for friends in a private group, so Global has none. */
   const canGift = group.kind === 'private' && group.memberNames.length > 0;
-  const sendFailed = () => toast.error('Message not sent. Check your connection and try again.');
+  const sendFailed = (error: unknown) =>
+    toast.error(
+      error instanceof SocialError
+        ? socialErrorMessage(error)
+        : 'Message not sent. Check your connection and try again.',
+    );
   const replyTo = replyingTo?.id;
 
   // Starting an edit puts the old words in the box; leaving it empties the box again.
@@ -118,7 +124,15 @@ export const ChatComposer = ({ group, replyingTo, editing, onDone }: ChatCompose
     if (editing) {
       change.mutate(
         { kind: 'edit', id: editing.id, text: trimmed },
-        { onSuccess: finished, onError: () => toast.error('Couldn’t save that edit. Try again.') },
+        {
+          onSuccess: finished,
+          onError: (error) =>
+            toast.error(
+              error instanceof SocialError
+                ? socialErrorMessage(error)
+                : 'Couldn’t save that edit. Try again.',
+            ),
+        },
       );
       return;
     }

@@ -37,6 +37,13 @@ describe('parseOutfit', () => {
   });
 });
 
+describe('character', () => {
+  it('keeps a female character and treats older looks as male', () => {
+    expect(parseOutfit({ body: 'bd-female' }).body).toBe('bd-female');
+    expect(parseOutfit({ top: 'top-gold' }).body).toBe('bd-male');
+  });
+});
+
 describe('outfitProblem', () => {
   const golden = { ...DEFAULT_OUTFIT, top: 'top-gold', boots: 'boot-gold' };
 

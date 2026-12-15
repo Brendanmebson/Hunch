@@ -10,7 +10,7 @@ const sql = migration('20261214000000_games_and_prices');
 /** Sticker packs added later carry their price in their own row. */
 const chatSql = migration('20261217000000_chat_and_stickers');
 /** As do later looks and wardrobe pieces. */
-const looksSql = migration('20261224000000_more_looks');
+const looksSql = migration('20261224000000_more_looks') + migration('20261229000000_character_features');
 
 describe('games and prices migration', () => {
   it('charges what the catalogue shows', () => {

@@ -2,16 +2,35 @@
 
 import { Globe, Users } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { useGroupActivity } from '@/features/app-shell/group-activity';
+import { FriendsList } from '@/features/people/friends-list';
 import { cn } from '@/lib/cn';
+import { usePeopleAvailable } from '@/lib/data/people-queries';
 import { useActiveGroupStore } from '@/stores/active-group-store';
 
 /** On a laptop, every chat is one click away. Phones use the group switcher in the header. */
-export const ChatGroups = ({ activeId }: { readonly activeId: string }) => {
+export const ChatGroups = ({
+  activeId,
+  showFriends = true,
+}: {
+  readonly activeId: string;
+  /** The friends pages list their own, so they leave this out. */
+  readonly showFriends?: boolean;
+}) => {
+  const router = useRouter();
+  const onFriendsPage = usePathname().startsWith('/chat/friends');
+  const isAvailable = usePeopleAvailable();
   const { activity } = useGroupActivity();
   const selectGroup = useActiveGroupStore((state) => state.selectGroup);
   return (
-    <aside aria-label="Your chats" className="sticky top-24 hidden lg:block">
+    <aside
+      aria-label="Your chats"
+      className={cn(
+        'hidden lg:block',
+        showFriends && 'sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto pr-1',
+      )}
+    >
       <h2 className="mb-3 font-display text-heading font-bold">Your chats</h2>
       <ul className="grid gap-1.5">
         {activity.map(({ group, unreadCount }) => {
@@ -21,7 +40,10 @@ export const ChatGroups = ({ activeId }: { readonly activeId: string }) => {
               <button
                 type="button"
                 aria-current={group.id === activeId ? 'true' : undefined}
-                onClick={() => selectGroup(group.id)}
+                onClick={() => {
+                  selectGroup(group.id);
+                  if (onFriendsPage) router.push('/chat');
+                }}
                 className={cn(
                   'flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left',
                   group.id === activeId
@@ -47,6 +69,12 @@ export const ChatGroups = ({ activeId }: { readonly activeId: string }) => {
       >
         Manage groups
       </Link>
+      {showFriends && isAvailable ? (
+        <section aria-label="Friends">
+          <h2 className="mt-6 mb-3 font-display text-heading font-bold">Friends</h2>
+          <FriendsList />
+        </section>
+      ) : null}
     </aside>
   );
 };

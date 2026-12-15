@@ -1,0 +1,455 @@
+/**
+ * The head and face, on the head grid (chin near 80,77). Every choice is drawn
+ * one way for a man and another for a woman.
+ */
+
+import type { Outfit } from '@hunch/scoring';
+import { INK, mix, shade } from './avatar-paint';
+
+// Face shape ------------------------------------------------------------------------
+
+/** One curve down the right of the face: two control points and where it ends. */
+type Curve = readonly [number, number, number, number, number, number];
+
+/** From the right temple (102,47) to the middle of the chin. The left side mirrors it. */
+const JAWS: Readonly<Record<string, readonly Curve[]>> = {
+  'fs-oval': [
+    [102, 57, 100, 65, 95, 70],
+    [91, 75, 86, 78, 80, 78],
+  ],
+  'fs-round': [
+    [103.5, 59, 102, 68, 95.5, 73],
+    [91, 76.5, 86, 77.5, 80, 77.5],
+  ],
+  'fs-square': [
+    [102, 56, 101.5, 62, 100.5, 67],
+    [98.5, 73.5, 93, 77.5, 86, 77.5],
+    [84, 77.5, 82, 77.5, 80, 77.5],
+  ],
+  'fs-heart': [
+    [102, 56, 99, 63, 92, 70],
+    [87, 75.5, 84, 79, 80, 79],
+  ],
+  'fs-long': [
+    [102, 59, 101, 69, 96, 75],
+    [92, 80, 86, 82, 80, 82],
+  ],
+  'fs-diamond': [
+    [105.5, 55, 101, 62, 95, 68],
+    [89, 74, 84, 79.5, 80, 79.5],
+  ],
+};
+
+export const headPath = (shape: string, isFemale: boolean): string => {
+  const curves = JAWS[shape] ?? JAWS['fs-oval'] ?? [];
+  /** A woman's jaw is drawn a little narrower below the cheeks. */
+  const fit = (x: number, y: number) => (isFemale && y >= 60 ? 80 + (x - 80) * 0.93 : x);
+  const right = curves.map(
+    ([ax, ay, bx, by, x, y]) => `C${fit(ax, ay)} ${ay} ${fit(bx, by)} ${by} ${fit(x, y)} ${y}`,
+  );
+  const left = [...curves].reverse().map(([ax, ay, bx, by], index) => {
+    const before = curves[curves.length - index - 2];
+    const [x, y] = before ? [before[4], before[5]] : [102, 47];
+    return `C${160 - fit(bx, by)} ${by} ${160 - fit(ax, ay)} ${ay} ${160 - fit(x, y)} ${y}`;
+  });
+  return `M58 47 C58 34.5 67 28 80 28 C93 28 102 34.5 102 47 ${right.join(' ')} ${left.join(' ')} Z`;
+};
+
+// Ears and earrings -----------------------------------------------------------------
+
+type EarShape = { readonly x: number; readonly rx: number; readonly ry: number; readonly tilt: number };
+
+const EARS: Readonly<Record<string, EarShape>> = {
+  'ea-round': { x: 57.5, rx: 5, ry: 6.5, tilt: 0 },
+  'ea-small': { x: 58.2, rx: 3.8, ry: 5, tilt: 0 },
+  'ea-large': { x: 56.6, rx: 6.4, ry: 8.6, tilt: -4 },
+  'ea-out': { x: 55.2, rx: 6.6, ry: 7, tilt: -20 },
+  'ea-pointed': { x: 57.5, rx: 5, ry: 6.5, tilt: 0 },
+};
+
+const BOTH_SIDES = [undefined, 'matrix(-1 0 0 1 160 0)'] as const;
+
+export const Ears = ({ id, skin }: { readonly id: string; readonly skin: string }) => {
+  const ear = EARS[id] ?? EARS['ea-round'];
+  if (!ear) return null;
+  const inner = shade(skin, -0.2);
+  return (
+    <>
+      {BOTH_SIDES.map((side) => (
+        <g key={side ?? 'left'} transform={side}>
+          <g transform={`rotate(${ear.tilt} ${ear.x} 54)`}>
+            {id === 'ea-pointed' ? (
+              <path
+                d="M62 49 C57 48 54 45 49 40 C51 48 51 55 54 58.5 C56 61.5 60 61.5 62 59 Z"
+                fill={skin}
+                stroke={INK}
+                strokeWidth="1.1"
+                strokeLinejoin="round"
+              />
+            ) : (
+              <ellipse
+                cx={ear.x}
+                cy="54"
+                rx={ear.rx}
+                ry={ear.ry}
+                fill={skin}
+                stroke={INK}
+                strokeWidth="1.1"
+              />
+            )}
+            <path
+              d={`M${ear.x + 1} ${54 - ear.ry * 0.55} Q${ear.x - ear.rx * 0.65} ${53} ${ear.x} ${54 + ear.ry * 0.5}`}
+              stroke={inner}
+              strokeWidth="1.2"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </g>
+        </g>
+      ))}
+    </>
+  );
+};
+
+const GOLD = '#ffd23f';
+const GOLD_EDGE = '#a87f00';
+
+export const Earrings = ({ id, ears }: { readonly id: string; readonly ears: string }) => {
+  if (id === 'er-none') return null;
+  const ear = EARS[ears] ?? EARS['ea-round'];
+  if (!ear) return null;
+  const x = ear.x - 0.6;
+  /** The lobe. */
+  const y = 54 + ear.ry;
+  const piece = () => {
+    switch (id) {
+      case 'er-pearls':
+        return <circle cx={x} cy={y} r="2.7" fill="#fbf7ef" stroke="#b9ad99" strokeWidth="0.7" />;
+      case 'er-hoops':
+      case 'er-bighoops': {
+        const r = id === 'er-hoops' ? 4 : 7;
+        return (
+          <>
+            <circle cx={x} cy={y + r - 1} r={r} fill="none" stroke={GOLD_EDGE} strokeWidth="2.4" />
+            <circle cx={x} cy={y + r - 1} r={r} fill="none" stroke={GOLD} strokeWidth="1.3" />
+          </>
+        );
+      }
+      case 'er-drops':
+        return (
+          <g stroke={GOLD_EDGE} strokeWidth="0.8">
+            <path d={`M${x} ${y} v5`} />
+            <path d={`M${x} ${y + 4} q4.5 6 0 8.5 q-4.5 -2.5 0 -8.5 Z`} fill="#33c7ff" />
+            <circle cx={x} cy={y} r="1.6" fill={GOLD} />
+          </g>
+        );
+      default:
+        return <circle cx={x} cy={y} r="2.2" fill={GOLD} stroke={GOLD_EDGE} strokeWidth="0.7" />;
+    }
+  };
+  return (
+    <>
+      {BOTH_SIDES.map((side) => (
+        <g key={side ?? 'left'} transform={side}>
+          {piece()}
+        </g>
+      ))}
+    </>
+  );
+};
+
+// Eyes ------------------------------------------------------------------------------
+
+/**
+ * Half the width, how far the upper and lower lids open, how much the outer corner
+ * lifts, and how far the upper lid droops over the eye.
+ */
+type EyeShape = {
+  readonly w: number;
+  readonly up: number;
+  readonly down: number;
+  readonly lift: number;
+  readonly droop: number;
+};
+
+const EYE_SHAPES: Readonly<Record<string, EyeShape>> = {
+  'ey-almond': { w: 5.7, up: 5.4, down: 4.4, lift: 0, droop: 0 },
+  'ey-round': { w: 5.2, up: 7.4, down: 6, lift: 0, droop: 0 },
+  'ey-big': { w: 6.6, up: 8, down: 6, lift: 0, droop: 0 },
+  'ey-narrow': { w: 6, up: 3.4, down: 2.8, lift: 0.3, droop: 0 },
+  'ey-upturned': { w: 5.8, up: 5.4, down: 4, lift: 2.2, droop: 0 },
+  'ey-downturned': { w: 5.8, up: 5.4, down: 4.2, lift: -1.8, droop: 0 },
+  'ey-hooded': { w: 5.7, up: 5.6, down: 4.4, lift: 0, droop: 2 },
+  'ey-sleepy': { w: 5.7, up: 5.6, down: 4.4, lift: -0.4, droop: 4.2 },
+};
+
+const EYE_COLOURS: Readonly<Record<string, string>> = {
+  'ec-brown': '#6b4024',
+  'ec-dark': '#2f1b10',
+  'ec-hazel': '#8a6a2c',
+  'ec-amber': '#c07a1a',
+  'ec-green': '#3f7f4c',
+  'ec-blue': '#3b72ad',
+  'ec-grey': '#728390',
+};
+
+type EyeProps = {
+  /** 1 for the eye on the left of the picture, -1 for the right. */
+  readonly side: 1 | -1;
+  readonly shape: EyeShape;
+  readonly iris: string;
+  readonly skin: string;
+  readonly isFemale: boolean;
+  readonly uid: string;
+};
+
+const Eye = ({ side, shape, iris, skin, isFemale, uid }: EyeProps) => {
+  const cx = 80 - side * 9.7;
+  const scale = isFemale ? 1.1 : 1;
+  const up = shape.up * scale;
+  const outer = `${cx - side * shape.w} ${52.5 - shape.lift}`;
+  const inner = `${cx + side * shape.w} 51.8`;
+  const open = `M${outer} Q${cx} ${52 - up} ${inner} Q${cx} ${52 + shape.down * scale} ${outer} Z`;
+  const lidY = 52 - up + shape.droop;
+  const lid = `M${outer} Q${cx} ${lidY} ${inner}`;
+  const line = shade(skin, -0.42);
+  const clip = `${uid}-eye${side}`;
+  return (
+    <g>
+      <clipPath id={clip}>
+        <path d={open} />
+      </clipPath>
+      <path d={open} fill="#ffffff" />
+      <g clipPath={`url(#${clip})`}>
+        <circle
+          cx={cx + side * 0.3}
+          cy="51.8"
+          r="3.2"
+          fill={iris}
+          stroke={shade(iris, -0.55)}
+          strokeWidth="0.8"
+        />
+        <circle cx={cx + side * 0.3} cy="51.8" r="1.5" fill="#120a05" />
+        <circle cx={cx + 1.4} cy="50.5" r="0.95" fill="#ffffff" />
+        {shape.droop > 0 ? (
+          <path d={`M${outer} Q${cx} ${52 - up - 2} ${inner} Q${cx} ${lidY} ${outer} Z`} fill={skin} />
+        ) : null}
+      </g>
+      <path d={open} fill="none" stroke={line} strokeWidth="0.6" />
+      <path d={lid} fill="none" stroke={INK} strokeWidth={isFemale ? 1.9 : 1.4} strokeLinecap="round" />
+      <path
+        d={`M${cx - side * (shape.w - 1)} ${49.6 - up * 0.3} Q${cx} ${50.6 - up * 0.95} ${cx + side * (shape.w - 1.4)} ${49.4 - up * 0.3}`}
+        fill="none"
+        stroke={line}
+        strokeWidth="0.7"
+        strokeLinecap="round"
+        opacity="0.6"
+      />
+      {isFemale ? (
+        <path
+          d={`M${cx - side * (shape.w - 0.2)} ${51.9 - shape.lift} l${-side * 3} -2.2 M${cx - side * (shape.w - 1.8)} ${50.4 - shape.lift * 0.6} l${-side * 2} -3`}
+          stroke={INK}
+          strokeWidth="1.1"
+          strokeLinecap="round"
+        />
+      ) : null}
+    </g>
+  );
+};
+
+// Brows -----------------------------------------------------------------------------
+
+/** The height of the outer end, the arch and the inner end, and how thick it is. */
+type BrowShape = readonly [outer: number, arch: number, inner: number, thick: number];
+
+const BROW_SHAPES: Readonly<Record<string, BrowShape>> = {
+  'br-natural': [45, 41, 43.8, 2.3],
+  'br-thick': [45, 41, 43.4, 4],
+  'br-thin': [45, 41, 44, 1.1],
+  'br-arched': [46, 37.5, 44.6, 2.2],
+  'br-straight': [43.8, 42.6, 43.8, 2.6],
+  'br-fierce': [41.5, 42.6, 47, 2.8],
+};
+
+const Brows = ({
+  id,
+  colour,
+  isFemale,
+}: {
+  readonly id: string;
+  readonly colour: string;
+  readonly isFemale: boolean;
+}) => {
+  const [outer, arch, inner, thick] = BROW_SHAPES[id] ?? [45, 41, 43.8, 2.3];
+  const weight = thick * (isFemale ? 0.6 : 1);
+  const top = isFemale ? arch - 0.8 : arch;
+  const d = `M63.5 ${outer} Q69.5 ${top} 76.2 ${inner} L76 ${inner + weight} Q69.5 ${top + weight * 1.2} 63.5 ${outer + 0.4} Z`;
+  return (
+    <g fill={colour} stroke={colour} strokeWidth="0.6" strokeLinejoin="round">
+      {BOTH_SIDES.map((side) => (
+        <path key={side ?? 'left'} d={d} transform={side} />
+      ))}
+    </g>
+  );
+};
+
+// Nose ------------------------------------------------------------------------------
+
+const NOSES: Readonly<Record<string, { readonly bridge?: string; readonly tip: string }>> = {
+  'ns-soft': {
+    bridge: 'M81.8 52.5 Q81.6 56.5 83 59.4',
+    tip: 'M76.4 60.2 Q76.6 62.4 78.6 62 Q80 63 81.4 62 Q83.4 62.4 83.6 60.2',
+  },
+  'ns-button': { tip: 'M77.2 59.8 Q77 63.2 80 63.2 Q83 63.2 82.8 59.8' },
+  'ns-straight': { bridge: 'M82 49.5 L83 60', tip: 'M76.8 61 Q80 63.6 83.4 61' },
+  'ns-wide': {
+    bridge: 'M82 53 Q81.8 56.5 83.4 58.8',
+    tip: 'M75.4 59 Q72.6 63.4 76.8 62.8 Q80 65 83.2 62.8 Q87.4 63.4 84.6 59',
+  },
+  'ns-pointed': { bridge: 'M81 50.5 Q82.4 56 85 61.4', tip: 'M85 61.4 Q82.6 63.6 78 62.2' },
+  'ns-curved': { bridge: 'M81.2 50 C86.4 53.5 86 58.5 83 62.4', tip: 'M83 62.4 Q81 64 77.4 62' },
+};
+
+const Nose = ({
+  id,
+  line,
+  isFemale,
+}: {
+  readonly id: string;
+  readonly line: string;
+  readonly isFemale: boolean;
+}) => {
+  const nose = NOSES[id] ?? NOSES['ns-soft'];
+  if (!nose) return null;
+  return (
+    <g
+      fill="none"
+      stroke={line}
+      strokeLinecap="round"
+      transform={isFemale ? 'translate(80 60) scale(0.8 0.88) translate(-80 -60)' : undefined}
+    >
+      {nose.bridge ? <path d={nose.bridge} strokeWidth="1.1" opacity="0.6" /> : null}
+      <path d={nose.tip} strokeWidth="1.3" />
+      <ellipse cx="80" cy="59.4" rx="1.6" ry="1" fill="#ffffff" opacity="0.2" stroke="none" />
+    </g>
+  );
+};
+
+// Mouth -----------------------------------------------------------------------------
+
+type MouthProps = { readonly id: string; readonly skin: string; readonly isFemale: boolean };
+
+const Mouth = ({ id, skin, isFemale }: MouthProps) => {
+  const lip = mix(skin, '#c0304e', isFemale ? 0.5 : 0.24);
+  const line = shade(skin, -0.6);
+  const rim = isFemale ? { stroke: shade(lip, -0.1), strokeWidth: 2.2 } : { stroke: line, strokeWidth: 1.2 };
+
+  if (id === 'mo-grin')
+    return (
+      <g strokeLinejoin="round">
+        <path d="M72.4 65.8 Q80 67.6 87.6 65.8 Q85.6 73 80 73 Q74.4 73 72.4 65.8 Z" fill="#ffffff" {...rim} />
+        <path d="M74.2 69.4 Q80 70.6 85.8 69.4" stroke="#c9c3bb" strokeWidth="0.8" fill="none" />
+      </g>
+    );
+  if (id === 'mo-laugh')
+    return (
+      <g strokeLinejoin="round">
+        <path d="M72.4 65.4 Q80 67 87.6 65.4 Q86.6 75.4 80 75.4 Q73.4 75.4 72.4 65.4 Z" fill="#5c1620" />
+        <path d="M73.2 66 Q80 67.6 86.8 66 L86 69 Q80 70.4 74 69 Z" fill="#ffffff" />
+        <path d="M75.6 73.4 Q80 69.8 84.4 73.4 Q80 76 75.6 73.4 Z" fill="#e66a72" />
+        <path
+          d="M72.4 65.4 Q80 67 87.6 65.4 Q86.6 75.4 80 75.4 Q73.4 75.4 72.4 65.4 Z"
+          fill="none"
+          {...rim}
+        />
+      </g>
+    );
+  if (id === 'mo-pout')
+    return isFemale ? (
+      <>
+        <path
+          d="M75.4 67.6 Q77.4 63.8 80 65.6 Q82.6 63.8 84.6 67.6 Q80 69 75.4 67.6 Z"
+          fill={shade(lip, -0.12)}
+        />
+        <path d="M75.4 67.6 Q80 69 84.6 67.6 Q83.6 73.4 80 73.4 Q76.4 73.4 75.4 67.6 Z" fill={lip} />
+        <ellipse cx="80" cy="70.8" rx="2.2" ry="0.8" fill="#ffffff" opacity="0.5" />
+      </>
+    ) : (
+      <>
+        <path d="M76 67.4 Q80 64.8 84 67.4 Q80 72.4 76 67.4 Z" fill={lip} stroke={line} strokeWidth="0.9" />
+        <path d="M76 67.4 Q80 68.6 84 67.4" stroke={line} strokeWidth="1" fill="none" />
+      </>
+    );
+
+  /** Closed mouths differ only in the line between the lips. */
+  const parting =
+    id === 'mo-smirk'
+      ? 'M73.4 68.2 Q81 69.6 87.6 64.6'
+      : id === 'mo-calm'
+        ? 'M73.8 67.6 Q80 67 86.2 67.6'
+        : 'M73 66.6 Q76 68.4 80 68.2 Q84 68.4 87 66.6';
+
+  if (!isFemale)
+    return (
+      <>
+        <path d="M74.8 68.6 Q80 72.8 85.2 68.6 Z" fill={lip} />
+        <path d={parting} stroke={line} strokeWidth="1.5" strokeLinecap="round" fill="none" />
+      </>
+    );
+  return (
+    <g transform={id === 'mo-smirk' ? 'rotate(-7 80 68)' : undefined}>
+      <path
+        d="M73.2 67.4 Q76.4 64.4 78.8 65.3 L80 66 L81.2 65.3 Q83.6 64.4 86.8 67.4 Q80 68.6 73.2 67.4 Z"
+        fill={shade(lip, -0.12)}
+      />
+      <path d="M73.2 67.4 Q80 68.6 86.8 67.4 Q84.4 72.4 80 72.4 Q75.6 72.4 73.2 67.4 Z" fill={lip} />
+      <path
+        d={
+          id === 'mo-calm'
+            ? 'M73.4 67.4 H86.6'
+            : 'M72.8 66.8 Q73.6 67.6 75 67.8 Q80 69.2 85 67.8 Q86.4 67.6 87.2 66.8'
+        }
+        stroke={shade(lip, -0.45)}
+        strokeWidth="0.9"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M77.4 70.2 Q80 71 82.6 70.2"
+        stroke="#ffffff"
+        strokeOpacity="0.55"
+        strokeWidth="0.9"
+        fill="none"
+      />
+    </g>
+  );
+};
+
+// Face ------------------------------------------------------------------------------
+
+type FaceProps = {
+  readonly outfit: Outfit;
+  readonly skin: string;
+  readonly brow: string;
+  readonly isFemale: boolean;
+  readonly uid: string;
+};
+
+export const Face = ({ outfit, skin, brow, isFemale, uid }: FaceProps) => {
+  const shape = EYE_SHAPES[outfit.eyes] ?? EYE_SHAPES['ey-almond'];
+  const iris = EYE_COLOURS[outfit.eyeColour] ?? '#6b4024';
+  return (
+    <>
+      <Brows id={outfit.brows} colour={brow} isFemale={isFemale} />
+      {shape
+        ? ([1, -1] as const).map((side) => (
+            <Eye key={side} side={side} shape={shape} iris={iris} skin={skin} isFemale={isFemale} uid={uid} />
+          ))
+        : null}
+      <Nose id={outfit.nose} line={shade(skin, -0.42)} isFemale={isFemale} />
+      <Mouth id={outfit.mouth} skin={skin} isFemale={isFemale} />
+      <ellipse cx="66" cy="61" rx="4.2" ry="2.8" fill="#ff6f61" opacity={isFemale ? 0.2 : 0.12} />
+      <ellipse cx="94" cy="61" rx="4.2" ry="2.8" fill="#ff6f61" opacity={isFemale ? 0.2 : 0.12} />
+    </>
+  );
+};

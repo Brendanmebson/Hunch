@@ -126,7 +126,7 @@ export const TableScreen = () => {
                     >
                       <td className="text-right tabular-nums">{row.rank}</td>
                       <td className="max-w-[12rem] break-words">
-                        <PlayerName name={row.playerName} picture />
+                        <PlayerName name={row.playerName} picture linked />
                       </td>
                       <td className="text-right tabular-nums">{row.picks}</td>
                       <td className="text-right tabular-nums">{row.right}</td>

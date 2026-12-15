@@ -1,9 +1,10 @@
 'use client';
 
 import { WhatsAppField } from '@/features/profile/whatsapp-field';
+import { PushToggle } from '@/features/pwa/push-toggle';
 import { useRemindersQuery, useSetRemindersMutation } from '@/lib/data/queries';
 
-/** One switch for a nudge before picks lock, by email or on WhatsApp. */
+/** One switch for a nudge before picks lock, by notification, WhatsApp or email. */
 export const ReminderControls = () => {
   const { data: on } = useRemindersQuery();
   const setReminders = useSetRemindersMutation();
@@ -20,6 +21,7 @@ export const ReminderControls = () => {
         Remind me before picks lock
       </label>
       <p className="text-caption text-mute">By email, or on WhatsApp if you add a number.</p>
+      {on === false ? null : <PushToggle />}
       {on === false ? null : <WhatsAppField />}
       {setReminders.isError ? (
         <p role="alert" className="mt-2 text-small text-danger">

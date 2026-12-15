@@ -1,3 +1,4 @@
+import { isSeedUsername } from '@hunch/supabase';
 import { isCompleteCode, parseUsername } from './credentials';
 import { AuthError, DEMO_SESSION_COOKIE, type AuthService, type HunchSession } from './auth-service';
 
@@ -56,6 +57,7 @@ export const createDemoAuthService = (): AuthService => ({
     const parsed = parseUsername(input);
     if (!session) throw new AuthError('unknown');
     if (parsed.kind === 'invalid') throw new AuthError('invalid_username');
+    if (isSeedUsername(parsed.value)) throw new AuthError('username_taken');
     window.localStorage.setItem(USERNAME_KEY, parsed.value);
     return startSession({ ...session, username: parsed.value, displayName: parsed.value });
   },

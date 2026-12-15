@@ -43,6 +43,7 @@ export {
   type GroupScoring,
   type GroupCrestState,
   type SeasonTable,
+  type PushSubscriptionKeys,
   type SavePicksResult,
   type Slip,
 } from './data-source';
@@ -75,3 +76,5 @@ export { seedDeepStats, seedFixtureStats } from './seed/stats';
 export { activePerks } from './seed/shop';
 export { createSupabaseDataSource } from './remote/supabase-data-source';
 export { votersFromTallies, type TallyRow } from './remote/tallies';
+export { SocialError, type PeopleSource, type SocialProblem } from './people';
+export { isSeedUsername } from './seed/directory';

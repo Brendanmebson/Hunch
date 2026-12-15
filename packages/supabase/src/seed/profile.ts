@@ -109,6 +109,9 @@ export const createSeedProfile = ({ readState, writeState }: ProfileDeps) => {
     buyWear,
     getReminders,
     setReminders,
+    // The demo has no server to send anything, so there is nothing to keep.
+    savePushSubscription: async () => undefined,
+    removePushSubscription: async () => undefined,
     getWhatsApp,
     startWhatsAppVerification,
     confirmWhatsApp,

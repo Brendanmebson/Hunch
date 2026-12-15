@@ -64,7 +64,7 @@ export const HeadToHeadSection = ({ group }: { readonly group: Group }) => {
                     >
                       <td className="text-right tabular-nums">{row.rank}</td>
                       <td className="max-w-[9rem] break-words sm:max-w-[14rem]">
-                        <PlayerName name={row.playerName} picture />
+                        <PlayerName name={row.playerName} picture linked />
                       </td>
                       {COLUMNS.map((column) => (
                         <td key={column.key} className="text-right tabular-nums">

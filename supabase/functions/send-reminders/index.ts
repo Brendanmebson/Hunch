@@ -1,8 +1,11 @@
 // Reminds players who haven't called any match that is about to lock.
 // Runs every 15 minutes. users_to_remind() lists who has no picks on matches locking in the next
 // 75 minutes, and mark_reminded() makes sure each match is only ever mentioned to a player once.
-// Players who opted in with a WhatsApp number get a template message; everyone else gets email.
+// Phones with notifications on get a push. Otherwise players with a WhatsApp number get a template
+// message, and everyone else gets email.
 // Off until REMINDERS_ENABLED=true, so nothing sends by accident.
+import webpush from 'npm:web-push@3.6.7';
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { serviceClient } from '../_shared/clients.ts';
 import { isEnabled, json, requireEnv } from '../_shared/http.ts';
 
@@ -43,6 +46,52 @@ const compose = (fixtures: ClosingFixture[], siteUrl: string) => {
       '',
     )}</ul><p><a href="${siteUrl}/today">Make your calls</a></p><p style="color:#666;font-size:12px">Don't want these? <a href="${siteUrl}/profile">Turn off reminders in your profile</a>.</p>`;
   return { subject, text, html };
+};
+
+type PushRow = { endpoint: string; p256dh: string; auth: string };
+
+/** Sends to every phone the player turned on. True if at least one took it. */
+const sendPush = async (
+  supabase: SupabaseClient,
+  userId: string,
+  fixtures: ClosingFixture[],
+  siteUrl: string,
+): Promise<boolean> => {
+  const publicKey = Deno.env.get('VAPID_PUBLIC_KEY');
+  const privateKey = Deno.env.get('VAPID_PRIVATE_KEY');
+  const first = fixtures[0];
+  if (!publicKey || !privateKey || !first) return false;
+  const { data } = await supabase
+    .from('push_subscriptions')
+    .select('endpoint, p256dh, auth')
+    .eq('user_id', userId);
+  const others = fixtures.length - 1;
+  const message = JSON.stringify({
+    title: `Picks lock at ${lockTime(first.locks_at)}`,
+    body: `${first.home} v ${first.away}${others ? ` and ${others} more` : ''}: you haven't made your call.`,
+    url: '/today',
+  });
+  const results = await Promise.all(
+    ((data ?? []) as PushRow[]).map(async ({ endpoint, p256dh, auth }) => {
+      try {
+        await webpush.sendNotification({ endpoint, keys: { p256dh, auth } }, message, {
+          vapidDetails: { subject: Deno.env.get('VAPID_SUBJECT') || siteUrl, publicKey, privateKey },
+          // No use arriving after the picks have locked.
+          TTL: Math.max(60, Math.round((Date.parse(first.locks_at) - Date.now()) / 1000)),
+          urgency: 'high',
+        });
+        return true;
+      } catch (error) {
+        const status = (error as { statusCode?: number }).statusCode;
+        // The phone has dropped this subscription for good.
+        if (status === 404 || status === 410)
+          await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint);
+        else console.error('Push failed', status, error);
+        return false;
+      }
+    }),
+  );
+  return results.some(Boolean);
 };
 
 const sendEmail = async (
@@ -107,8 +156,10 @@ Deno.serve(async () => {
       p_user_id: reminder.user_id,
       p_fixture_ids: reminder.fixtures.map((fixture) => fixture.id),
     });
-    let delivered = reminder.phone ? await sendWhatsApp(reminder.phone, reminder.fixtures, siteUrl) : false;
-    // No number, WhatsApp not set up, or it refused: fall back to email.
+    let delivered = await sendPush(supabase, reminder.user_id, reminder.fixtures, siteUrl);
+    if (!delivered && reminder.phone)
+      delivered = await sendWhatsApp(reminder.phone, reminder.fixtures, siteUrl);
+    // No phone to push to or message: fall back to email.
     if (!delivered && Deno.env.get('RESEND_API_KEY')) {
       const { data: found } = await supabase.auth.admin.getUserById(reminder.user_id);
       const email = found.user?.email;

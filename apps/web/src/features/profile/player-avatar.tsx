@@ -1,7 +1,7 @@
 'use client';
 
 import { hashString } from '@hunch/markets';
-import { DEFAULT_OUTFIT, HAIR_COLOURS, HAIR_STYLES, SKIN_TONES, type Outfit } from '@hunch/scoring';
+import { BODIES, DEFAULT_OUTFIT, HAIR_COLOURS, HAIR_STYLES, SKIN_TONES, type Outfit } from '@hunch/scoring';
 import { YOU } from '@hunch/supabase';
 import { cn } from '@/lib/cn';
 import { isDemoMode } from '@/lib/config';
@@ -24,17 +24,28 @@ const BACKDROPS = ['bg-pitch', 'bg-plain', 'bg-sunset', 'bg-floodlights', 'bg-st
 
 const pickFrom = <T,>(list: readonly T[], seed: string): T => list[hashString(seed) % list.length] as T;
 
+/** Hairstyles generated characters don't mix: each body picks from the rest. */
+const NOT_GENERATED: Readonly<Record<string, readonly string[]>> = {
+  'bd-male': ['hs-bob', 'hs-ponytail', 'hs-puffs', 'hs-bun'],
+  'bd-female': ['hs-bald', 'hs-fade', 'hs-flattop', 'hs-mohawk', 'hs-quiff', 'hs-sidepart', 'hs-waves'],
+};
+
 /** A character made from a name, the same every time, for players whose own picture isn't loaded. */
-export const lookFor = (name: string): { readonly outfit: Outfit; readonly colour: string } => ({
-  colour: pickFrom(SHIRT_COLOURS, `shirt|${name}`),
-  outfit: {
-    ...DEFAULT_OUTFIT,
-    skin: pickFrom(SKIN_TONES, `skin|${name}`).id,
-    hair: pickFrom(HAIR_STYLES, `hair|${name}`).id,
-    hairColour: pickFrom(HAIR_COLOURS.slice(0, 3), `dye|${name}`).id,
-    backdrop: pickFrom(BACKDROPS, `bg|${name}`),
-  },
-});
+export const lookFor = (name: string): { readonly outfit: Outfit; readonly colour: string } => {
+  const body = pickFrom(BODIES, `body|${name}`).id;
+  const hairStyles = HAIR_STYLES.filter((style) => !NOT_GENERATED[body]?.includes(style.id));
+  return {
+    colour: pickFrom(SHIRT_COLOURS, `shirt|${name}`),
+    outfit: {
+      ...DEFAULT_OUTFIT,
+      body,
+      skin: pickFrom(SKIN_TONES, `skin|${name}`).id,
+      hair: pickFrom(hairStyles, `hair|${name}`).id,
+      hairColour: pickFrom(HAIR_COLOURS.slice(0, 3), `dye|${name}`).id,
+      backdrop: pickFrom(BACKDROPS, `bg|${name}`),
+    },
+  };
+};
 
 /**
  * Anyone's display picture. Yours is your photo or character. Others show the picture they chose,

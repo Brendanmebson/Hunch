@@ -33,6 +33,7 @@ import {
   stickersFrom,
   shopItemsIn,
   buildTable,
+  containsLink,
 } from '@hunch/scoring';
 import type {
   ChatMessage,
@@ -60,6 +61,7 @@ import {
   type Slip,
   ShopRuleError,
 } from '../data-source';
+import { SocialError } from '../people';
 import type { KeyValueStorage } from '../storage';
 import { BANTER_REPLIES, CHATTER, GIFT_THANKS, makeInviteCode, seedGroupBanter } from './chat';
 import { lagosDate, SEED_OUTCOMES, seedFixtures, SEED_TIME_ZONE } from './fixtures';
@@ -74,6 +76,8 @@ import {
   summariseBallonDorCalls,
   summariseSeasonCalls,
 } from './season';
+import { usernameOf } from './directory';
+import { createSeedPeople } from './people';
 import { createSeedProfile } from './profile';
 import { seedGameBoard } from './games';
 import { createSeedShop } from './shop';
@@ -264,10 +268,15 @@ export const createSeedDataSource = ({
   };
 
   // Groups
+  /** Adds anyone who joined on your invite. */
+  const withInvited = (group: Group): Group => {
+    const added = readState().social?.addedMembers[group.id] ?? [];
+    return added.length ? { ...group, memberNames: [...new Set([...group.memberNames, ...added])] } : group;
+  };
   const memberGroups = (): Group[] => {
     const state = readState();
     const joined = SEED_JOINABLE_GROUPS.filter((group) => state.joinedGroupIds.includes(group.id));
-    return [...SEED_GROUPS, ...joined, ...state.createdGroups];
+    return [...SEED_GROUPS, ...joined, ...state.createdGroups].map(withInvited);
   };
   const shop = createSeedShop({
     readState,
@@ -285,11 +294,11 @@ export const createSeedDataSource = ({
   const simulatedCache = new Map<string, readonly PlayerPicks[]>();
   /** Each member's picks, seeded on group, fixture and name exactly as the prototype did. */
   const simulatedMembers = (group: Group, fixture: Fixture): readonly PlayerPicks[] => {
-    const key = `${group.id}|${fixture.id}`;
+    const key = `${group.id}|${fixture.id}|${group.memberNames.length}`;
     const cached = simulatedCache.get(key);
     if (cached) return cached;
     const members = group.memberNames.flatMap((playerName): PlayerPicks[] => {
-      const random = seededRandom(hashString(`${key}|${playerName}`));
+      const random = seededRandom(hashString(`${group.id}|${fixture.id}|${playerName}`));
       return random() < PICKING_SHARE
         ? [{ playerName, picks: capPicks(fixture, simulatePicks(fixture, random)) }]
         : [];
@@ -368,9 +377,10 @@ export const createSeedDataSource = ({
   const chatHistory = (group: Group): ChatMessage[] => {
     const banter = seedGroupBanter(group, fixtures(), lagosDate(now()));
     const { messages, reactions } = readState();
-    return [...banter, ...(messages[group.id] ?? [])].map((message) =>
-      withReaction(message, reactions[message.id]),
-    );
+    const blocked = readState().social?.blocked ?? [];
+    return [...banter, ...(messages[group.id] ?? [])]
+      .filter((message) => !blocked.includes(usernameOf(message.author)))
+      .map((message) => withReaction(message, reactions[message.id]));
   };
 
   /** Rewrites one of your own stored messages and tells anyone watching. */
@@ -440,6 +450,7 @@ export const createSeedDataSource = ({
     if (body.kind === 'text' && (!body.text.trim() || body.text.length > MAX_MESSAGE_LENGTH)) {
       throw new Error('Messages are 1 to 280 characters');
     }
+    if (body.kind === 'text' && containsLink(body.text)) throw new SocialError('link');
     if (body.kind === 'sticker' && !stickersFrom(readState().ownedItemIds).includes(body.sticker)) {
       throw new NotOwnedError('That sticker pack isn’t yours yet');
     }
@@ -522,7 +533,21 @@ export const createSeedDataSource = ({
     };
   };
 
+  const people = createSeedPeople({
+    readState,
+    writeState,
+    now,
+    lockClock,
+    loadFixtures,
+    memberGroups,
+    everyGroup: () => everyGroup().map(withInvited),
+    membersOn: simulatedMembers,
+    getProgress,
+    replyDelayMs,
+  });
+
   return {
+    people,
     now: lockClock,
     listFixtures: loadFixtures,
     getFixture: async (fixtureId) =>

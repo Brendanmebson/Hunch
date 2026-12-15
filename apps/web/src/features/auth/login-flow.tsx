@@ -2,11 +2,14 @@
 
 import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
+import type { Outfit } from '@hunch/scoring';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ClubPicker } from '@/features/profile/club-picker';
 import { createDataSource } from '@/lib/data/create-data-source';
 import { AUTH_FAILURE_MESSAGES, GOOGLE_FAILED_MESSAGE } from './auth-copy';
+import { CharacterStep } from './character-step';
+import { FormError } from './form-error';
 import { AuthError, type HunchSession } from './auth-service';
 import { isCompleteCode, OTP_LENGTH, parseEmail, parseUsername, USERNAME_MAX } from './credentials';
 import { getAuthService } from './get-auth-service';
@@ -17,6 +20,7 @@ type Step =
   | { readonly kind: 'email' }
   | { readonly kind: 'code'; readonly email: string }
   | { readonly kind: 'username' }
+  | { readonly kind: 'character' }
   | { readonly kind: 'club' };
 
 type Attempt<T> = { readonly ok: true; readonly value: T } | { readonly ok: false };
@@ -99,8 +103,19 @@ export const LoginFlow = ({ next, isDemo, googleFailed, startAtUsername }: Login
   const saveUsername = async (username: string) => {
     const saved = await attempt(() => getAuthService().setUsername(username));
     if (!saved.ok) return;
+    setStep({ kind: 'character' });
+    setIsBusy(false);
+  };
+
+  const goToClub = () => {
+    setError(null);
     setStep({ kind: 'club' });
     setIsBusy(false);
+  };
+
+  const saveCharacter = async (outfit: Outfit) => {
+    const saved = await attempt(() => createDataSource().saveOutfit(outfit));
+    if (saved.ok) goToClub();
   };
 
   const saveClub = async (club: string) => {
@@ -141,6 +156,15 @@ export const LoginFlow = ({ next, isDemo, googleFailed, startAtUsername }: Login
         />
       ) : null}
 
+      {step.kind === 'character' ? (
+        <CharacterStep
+          isBusy={isBusy}
+          error={error}
+          onSubmit={(outfit) => void saveCharacter(outfit)}
+          onSkip={goToClub}
+        />
+      ) : null}
+
       {step.kind === 'club' ? (
         <ClubStep isBusy={isBusy} error={error} onSubmit={(club) => void saveClub(club)} onSkip={enterApp} />
       ) : null}
@@ -166,7 +190,7 @@ export const LoginFlow = ({ next, isDemo, googleFailed, startAtUsername }: Login
         </>
       ) : null}
 
-      {isDemo && step.kind !== 'username' && step.kind !== 'club' ? (
+      {isDemo && (step.kind === 'email' || step.kind === 'code') ? (
         <p className="mt-5 rounded-lg bg-soft px-3.5 py-2.5 text-caption text-ink">
           <strong className="font-semibold">Demo mode.</strong> No emails are sent. Any 6-digit code signs you
           in.
@@ -468,9 +492,3 @@ const ClubStep = ({ isBusy, error, onSubmit, onSkip }: ClubStepProps) => {
     </div>
   );
 };
-
-const FormError = ({ id, message }: { readonly id: string; readonly message: string | null }) => (
-  <p id={id} role="alert" className="mt-2 min-h-5 text-caption font-medium text-danger">
-    {message}
-  </p>
-);

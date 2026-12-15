@@ -16,6 +16,7 @@ import { useActiveGroup } from '@/stores/active-group-store';
 import { useChatReadStore } from '@/stores/chat-read-store';
 import { ChatComposer } from './chat-composer';
 import { ChatGroups } from './chat-groups';
+import { ChatSwitch } from './chat-switch';
 import { ChatMessageItem, messageElementId, type MessageActions } from './chat-message';
 import { previewOf } from './message-preview';
 import { useStickerLanguage } from '@/features/stickers/language';
@@ -163,6 +164,7 @@ export const ChatScreen = () => {
       {/* The column is at least as tall as the screen, so the message box sits at the bottom. */}
       <div className="flex min-w-0 flex-col lg:min-h-[calc(100dvh-5rem)]">
         <section className="w-full flex-1 px-4 pt-8 pb-4 sm:px-6">
+          <ChatSwitch current="groups" />
           <PageHeader title={isPrivate ? `${group.name} chat` : 'Global chat'}>
             {isPrivate
               ? `${group.memberNames.length + 1} members · banter only, no money talk`

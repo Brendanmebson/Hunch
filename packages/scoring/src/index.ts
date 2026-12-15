@@ -135,8 +135,10 @@ export {
   type PassXpInput,
   type SeasonPassView,
 } from './season-pass';
+export { CHARACTER_FEATURES, type FeatureKey } from './features';
 export {
   clashingExtras,
+  BODIES,
   DEFAULT_OUTFIT,
   EXTRA_ZONES,
   extraById,
@@ -166,3 +168,18 @@ export {
   type WearSlot,
 } from './avatar';
 export { CLUB_LEAGUES, CLUBS, clubByName, type Club } from './clubs';
+export {
+  COIN_REQUESTS_PER_DAY,
+  containsLink,
+  DAILY_COIN_SEND_LIMIT,
+  FOLLOWS_PER_DAY,
+  MAX_COIN_REQUEST,
+  MESSAGES_PER_MINUTE,
+  messageProblem,
+  MIN_COIN_SEND,
+  presentById,
+  PRESENTS,
+  PRO_PRESENTS,
+  type MessageProblem,
+  type Present,
+} from './social-rules';

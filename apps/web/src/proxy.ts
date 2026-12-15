@@ -77,6 +77,8 @@ export const config = {
     '/match/:path*',
     '/season/:path*',
     '/chat/:path*',
+    '/u/:path*',
+    '/profile',
     '/groups/:path*',
     '/group/:path*',
     '/table/:path*',

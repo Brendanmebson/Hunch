@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Barlow, Barlow_Condensed, Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { theme } from '@hunch/ui-tokens';
+import { PwaSetup } from '@/features/pwa/pwa-setup';
 import { SITE_URL } from '@/lib/site';
 import './globals.css';
 
@@ -26,6 +27,7 @@ export const metadata: Metadata = {
   description:
     'A football prediction game for friend groups. Pick any market on any match, see what your group thinks, and climb the table. No odds, no stakes.',
   applicationName: 'Hunch',
+  appleWebApp: { capable: true, title: 'Hunch', statusBarStyle: 'default' },
   openGraph: { type: 'website', siteName: 'Hunch' },
   twitter: { card: 'summary_large_image' },
 };
@@ -42,7 +44,10 @@ type RootLayoutProps = { readonly children: ReactNode };
 
 const RootLayout = ({ children }: RootLayoutProps) => (
   <html lang="en" className={`${inter.variable} ${barlowCondensed.variable} ${barlow.variable}`}>
-    <body>{children}</body>
+    <body>
+      {children}
+      <PwaSetup />
+    </body>
   </html>
 );
 

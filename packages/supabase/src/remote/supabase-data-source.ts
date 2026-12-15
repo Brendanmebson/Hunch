@@ -42,6 +42,7 @@ import { orThrow, toDomainError } from './errors';
 import { toGroupHeadToHead, toPlayerProgress, toPlayerRuns } from './progress';
 import { FIXTURE_SELECT, isMessageBody, isOutcome, toFixture, type FixtureRow } from './rows';
 import { votersFromTallies, type TallyRow } from './tallies';
+import { unavailablePeople } from './unavailable-people';
 
 const TIME_ZONE = 'Africa/Lagos';
 /** Today's list runs from this long ago (finished matches) to this far ahead (the matchweek). */
@@ -222,6 +223,7 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
   };
 
   return {
+    people: unavailablePeople,
     now: () => new Date(),
 
     listFixtures: async () => {
@@ -807,6 +809,18 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
     setReminders: async (on) => {
       await myId();
       orThrow(await supabase.rpc('set_reminders', { p_on: on }));
+    },
+    savePushSubscription: async ({ endpoint, p256dh, auth }) => {
+      orThrow(
+        await supabase.rpc('save_push_subscription', {
+          p_endpoint: endpoint,
+          p_p256dh: p256dh,
+          p_auth: auth,
+        }),
+      );
+    },
+    removePushSubscription: async (endpoint) => {
+      orThrow(await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint));
     },
     trackEvent: async (name) => {
       try {

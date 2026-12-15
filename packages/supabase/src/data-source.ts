@@ -33,6 +33,7 @@ import type {
   GroupBallonDorCall,
   SeasonPicks,
 } from '@hunch/types';
+import type { PeopleSource } from './people';
 import type { SeasonPicksProblem } from './seed/season';
 
 export type SavePicksResult =
@@ -89,6 +90,8 @@ export const MAX_SLIP_LINE_LENGTH = 200;
  * setting. Later stages add chat, settlement history and the shop.
  */
 export type HunchDataSource = {
+  /** Profiles, following and direct messages. */
+  readonly people: PeopleSource;
   readonly listFixtures: () => Promise<readonly Fixture[]>;
   readonly getFixture: (fixtureId: string) => Promise<Fixture | null>;
   /** Full-time record, once a fixture has finished. */
@@ -197,6 +200,9 @@ export type HunchDataSource = {
   /** Whether the player gets an email before picks lock on matches they haven't called. */
   readonly getReminders: () => Promise<boolean>;
   readonly setReminders: (on: boolean) => Promise<void>;
+  /** Lets reminders reach this phone as notifications. */
+  readonly savePushSubscription: (keys: PushSubscriptionKeys) => Promise<void>;
+  readonly removePushSubscription: (endpoint: string) => Promise<void>;
   /** The player's verified WhatsApp number in +234… form, or null. */
   readonly getWhatsApp: () => Promise<string | null>;
   /** Sends a code to a number. Nothing is sent there until the code is confirmed. */
@@ -347,3 +353,10 @@ export type PlayerRun = { readonly playerName: string; readonly run: number };
 export class ShopRuleError extends Error {
   override readonly name = 'ShopRuleError';
 }
+
+/** What a browser hands over so a server can send it notifications. */
+export type PushSubscriptionKeys = {
+  readonly endpoint: string;
+  readonly p256dh: string;
+  readonly auth: string;
+};

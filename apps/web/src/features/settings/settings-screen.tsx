@@ -6,9 +6,11 @@ import { useId, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { useSignOut } from '@/features/app-shell/use-sign-out';
 import { getAuthService } from '@/features/auth/get-auth-service';
+import { InstallHelp } from '@/features/pwa/install-help';
 import { useTourStore } from '@/features/tour/tour-store';
 import { queryKeys } from '@/lib/data/queries';
 import { ReminderControls } from './reminder-controls';
+import { UsernameForm } from './username-form';
 import { StickerLanguagePicker } from './sticker-language-picker';
 import { useHydratedQuery } from '@/lib/data/use-hydrated-query';
 
@@ -68,6 +70,9 @@ export const SettingsScreen = () => {
       <h1 className="font-hero text-page leading-none font-extrabold tracking-[-0.015em] italic">Settings</h1>
       <div className="mt-6 grid gap-3 lg:grid-cols-2 lg:items-start">
         <div className="grid gap-3">
+          <Card title="Get the app">
+            <InstallHelp />
+          </Card>
           <Card title="Reminders">
             <p className="mb-2 text-small text-mute">Only when you haven’t called a match.</p>
             <ReminderControls />
@@ -85,6 +90,7 @@ export const SettingsScreen = () => {
                 {session.email ? <span className="break-all"> · {session.email}</span> : null}
               </p>
             ) : null}
+            {session?.username ? <UsernameForm current={session.username} /> : null}
             <LinkList links={ACCOUNT_LINKS} />
           </Card>
         </div>

@@ -1,4 +1,5 @@
 import { isGroupCrest, isRulePoints, type GroupCrest } from '@hunch/scoring';
+import { parseSocialState, type SocialState } from './people-state';
 import type { ChatMessage, ChatMessageBody, Group, LookSlot, PickSet, SeasonPicks } from '@hunch/types';
 
 /** The player's own seed state, stored as JSON under one key like the prototype's "hunch-v2". */
@@ -56,6 +57,8 @@ export type SeedPlayerState = {
   readonly groupScoring: Readonly<Record<string, Readonly<Record<string, number>>>>;
   /** Custom crest per group id. */
   readonly groupCrests: Readonly<Record<string, GroupCrest>>;
+  /** Follows and direct messages. Null until the player changes something. */
+  readonly social: SocialState | null;
 };
 
 export const SEED_STATE_KEY = 'hunch-seed-v1';
@@ -109,6 +112,7 @@ export const DEFAULT_STATE: SeedPlayerState = {
   groupCrests: {},
   pickDates: {},
   gamePlays: {},
+  social: null,
 };
 
 type Guard<T> = (value: unknown) => value is T;
@@ -284,5 +288,6 @@ export const parseSeedState = (raw: string | null): SeedPlayerState => {
     gamePlays: field(parsed, 'gamePlays', recordOf(isCount), DEFAULT_STATE.gamePlays),
     groupCrests: field(parsed, 'groupCrests', recordOf(isGroupCrest), DEFAULT_STATE.groupCrests),
     groupScoring: field(parsed, 'groupScoring', recordOf(recordOf(isRulePoints)), DEFAULT_STATE.groupScoring),
+    social: parseSocialState(parsed.social),
   };
 };

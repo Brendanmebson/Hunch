@@ -22,6 +22,10 @@ import { getAuthService } from '@/features/auth/get-auth-service';
 import { BadgeList } from '@/features/shop/shop-parts';
 import { coinCount, shopErrorMessage } from '@/features/shop/shop-copy';
 import { cn } from '@/lib/cn';
+import { FanBaseTabs } from '@/features/people/fan-base';
+import { PlayerSearch } from '@/features/people/player-search';
+import { SafetyGuide } from '@/features/people/safety-guide';
+import { useMyFansQuery, usePeopleAvailable } from '@/lib/data/people-queries';
 import { AccuracyBreakdown } from './accuracy-breakdown';
 import {
   queryKeys,
@@ -84,6 +88,7 @@ export const ProfileScreen = () => {
       <ProfileHero profile={profile} outfit={outfit} clubColour={clubColour} name={name} />
       <div className="mx-auto max-w-[1320px] px-4 pb-24 sm:px-6">
         <StatsSection />
+        <FanBaseSection />
         <Section id="accuracy" title="Your accuracy">
           <AccuracyBreakdown hasPro={entitlements.isPro || entitlements.groupProGroupId !== null} />
         </Section>
@@ -166,6 +171,8 @@ const ProfileHero = ({ profile, outfit, clubColour, name }: HeroProps) => {
             ) : null}
           </div>
 
+          <FanCounts />
+
           <div className="mt-5 flex flex-wrap justify-center gap-2 md:justify-start">
             <Button asChild variant="contrast" className="bg-referee text-referee-ink hover:bg-referee/90">
               <a href="#wardrobe">
@@ -190,6 +197,18 @@ const ProfileHero = ({ profile, outfit, clubColour, name }: HeroProps) => {
         </div>
       </div>
     </section>
+  );
+};
+
+/** Followers and following at a glance, tapping through to the lists. */
+const FanCounts = () => {
+  const { data: fans } = useMyFansQuery();
+  if (!fans) return null;
+  return (
+    <a href="#fan-base" className="mt-3 inline-block text-small underline-offset-2 hover:underline">
+      <b className="tabular-nums">{fans.followers.length}</b> followers ·{' '}
+      <b className="tabular-nums">{fans.following.length}</b> following
+    </a>
   );
 };
 
@@ -385,6 +404,27 @@ const Stat = ({ value, label, icon, tone = 'plain' }: StatProps) => (
     <span className="mt-1.5 text-caption text-mute sm:text-small">{label}</span>
   </div>
 );
+
+// Fan base --------------------------------------------------------------------------
+
+const FanBaseSection = () => {
+  const isAvailable = usePeopleAvailable();
+  const { data: fans } = useMyFansQuery();
+  if (!isAvailable) return null;
+  return (
+    <Section id="fan-base" title="Fan base" note="Friends are people who follow each other.">
+      <div className="grid max-w-[760px] grid-cols-[minmax(0,1fr)] gap-4">
+        <PlayerSearch />
+        {fans ? (
+          <FanBaseTabs fans={fans} />
+        ) : (
+          <div className="h-28 animate-pulse rounded-xl bg-surface" aria-busy="true" />
+        )}
+        <SafetyGuide className="justify-self-start" />
+      </div>
+    </Section>
+  );
+};
 
 // Achievements ----------------------------------------------------------------------
 

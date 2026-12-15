@@ -1,6 +1,7 @@
 'use client';
 
 import { YOU } from '@hunch/supabase';
+import { PlayerLink } from '@/features/people/player-link';
 import { PlayerAvatar } from '@/features/profile/player-avatar';
 import { cn } from '@/lib/cn';
 import { useLooks } from './use-looks';
@@ -23,9 +24,11 @@ type PlayerNameProps = {
   readonly onDark?: boolean;
   /** Put the player's picture before the name, as lists of players do. */
   readonly picture?: boolean;
+  /** Opens their profile when tapped. Leave off inside a link or button. */
+  readonly linked?: boolean;
 };
 
-export const PlayerName = ({ name, onDark = false, picture = false }: PlayerNameProps) => {
+export const PlayerName = ({ name, onDark = false, picture = false, linked = false }: PlayerNameProps) => {
   const looks = useLooks();
   const isYou = name === YOU;
   const colour = isYou ? (onDark ? looks.nameColourOnDark : looks.nameColour) : null;
@@ -41,11 +44,18 @@ export const PlayerName = ({ name, onDark = false, picture = false }: PlayerName
       {isYou && looks.hasPro ? <ProTag /> : null}
     </>
   );
-  if (!picture) return label;
-  return (
+  const shown = picture ? (
     <span className="inline-flex max-w-full items-center gap-2 align-middle">
       <PlayerAvatar name={name} className="size-6" />
       <span className="min-w-0 truncate">{label}</span>
     </span>
+  ) : (
+    label
+  );
+  if (!linked || isYou) return shown;
+  return (
+    <PlayerLink name={name} className="max-w-full">
+      {shown}
+    </PlayerLink>
   );
 };

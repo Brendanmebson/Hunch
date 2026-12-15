@@ -122,7 +122,7 @@ const DivisionCard = ({ progress }: { readonly progress: PlayerProgress }) => {
                     ) : null}
                   </td>
                   <td className="max-w-[11rem] break-words">
-                    <PlayerName name={row.playerName} picture />
+                    <PlayerName name={row.playerName} picture linked />
                   </td>
                   <td className="text-right text-mute tabular-nums">{row.calledIt || ''}</td>
                   <td className="text-right font-display text-body font-bold tabular-nums">{row.total}</td>

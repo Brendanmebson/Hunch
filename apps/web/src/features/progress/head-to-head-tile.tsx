@@ -47,7 +47,7 @@ const MeetingRow = ({ meeting }: { readonly meeting: HeadToHeadMeeting }) => {
         {meeting.theirTotal}
       </span>
       <span className="min-w-0 truncate text-right font-semibold">
-        <PlayerName name={meeting.opponent} picture />
+        <PlayerName name={meeting.opponent} picture linked />
       </span>
     </li>
   );
@@ -82,7 +82,7 @@ export const HeadToHeadTile = ({
               {theirTotal}
             </p>
             <p className="min-w-0 truncate text-right font-semibold">
-              <PlayerName name={opponent} picture />
+              <PlayerName name={opponent} picture linked />
             </p>
           </div>
           <p className="mt-2 text-small text-mute">

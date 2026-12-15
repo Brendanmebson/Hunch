@@ -8,8 +8,16 @@
  * and of the accessory zones, in supabase/migrations/20261205000000_economy_and_wardrobe.sql.
  */
 
+import { CHARACTER_FEATURES, type FeatureKey } from './features';
+
 export const WEAR_SLOTS = ['top', 'bottom', 'boots', 'extra', 'backdrop'] as const;
 export type WearSlot = (typeof WEAR_SLOTS)[number];
+
+/** Which character the player is. Every piece of clothing and hair fits both. */
+export const BODIES = [
+  { id: 'bd-male', name: 'Male' },
+  { id: 'bd-female', name: 'Female' },
+] as const;
 
 export const SKIN_TONES = [
   { id: 'sk-1', colour: '#f6d7bf' },
@@ -35,6 +43,7 @@ export const HAIR_STYLES = [
   { id: 'hs-braids', name: 'Cornrows', price: 0 },
   { id: 'hs-bun', name: 'Bun', price: 0 },
   { id: 'hs-bald', name: 'Clean shave', price: 0 },
+  { id: 'hs-bob', name: 'Bob', price: 0 },
   { id: 'hs-waves', name: 'Waves', price: 1000 },
   { id: 'hs-twists', name: 'Twists', price: 1300 },
   { id: 'hs-curly', name: 'Curly top', price: 1600 },
@@ -49,6 +58,16 @@ export const HAIR_STYLES = [
   { id: 'hs-boxbraids', name: 'Box braids', price: 2600 },
   { id: 'hs-goldtips', name: 'Gold tips', price: 5000 },
   { id: 'hs-flame', name: 'Flame hawk', price: 6000 },
+  { id: 'hs-topknot', name: 'Top knot', price: 1200 },
+  { id: 'hs-lightning', name: 'Lightning cut', price: 1500 },
+  { id: 'hs-mullet', name: 'Mullet', price: 1700 },
+  { id: 'hs-spacebuns', name: 'Space buns', price: 1900 },
+  { id: 'hs-pineapple', name: 'Pineapple', price: 2100 },
+  { id: 'hs-tuft', name: 'World Cup tuft', price: 2800 },
+  { id: 'hs-half', name: 'Half and half', price: 3200 },
+  { id: 'hs-liberty', name: 'Liberty spikes', price: 4000 },
+  { id: 'hs-rainbow', name: 'Rainbow mohawk', price: 4500 },
+  { id: 'hs-candy', name: 'Candy floss', price: 5500 },
 ] as const satisfies readonly HairStyle[];
 
 export const HAIR_COLOURS = [
@@ -172,9 +191,20 @@ export const pricedPieceById = (
 
 /** What the character wears. Accessories are a list, so several can be on at once. */
 export type Outfit = {
+  readonly body: string;
   readonly skin: string;
   readonly hair: string;
   readonly hairColour: string;
+  readonly face: string;
+  readonly eyes: string;
+  readonly eyeColour: string;
+  readonly brows: string;
+  readonly nose: string;
+  readonly mouth: string;
+  readonly ears: string;
+  readonly earrings: string;
+  readonly sleeves: string;
+  readonly tuck: string;
   readonly top: string;
   readonly bottom: string;
   readonly boots: string;
@@ -185,9 +215,20 @@ export type Outfit = {
 
 /** The keys of an outfit, in the order the server and the saved look use them. */
 export const OUTFIT_KEYS = [
+  'body',
   'skin',
   'hair',
   'hairColour',
+  'face',
+  'eyes',
+  'eyeColour',
+  'brows',
+  'nose',
+  'mouth',
+  'ears',
+  'earrings',
+  'sleeves',
+  'tuck',
   'top',
   'bottom',
   'boots',
@@ -199,7 +240,19 @@ export type OutfitKey = (typeof OUTFIT_KEYS)[number];
 /** The single-valued keys: everything except the accessory list. */
 export type OutfitChoiceKey = Exclude<OutfitKey, 'extras'>;
 
+const FEATURE_KEYS = Object.keys(CHARACTER_FEATURES) as FeatureKey[];
+
+const featureDefaults = Object.fromEntries(
+  FEATURE_KEYS.map((key) => [key, CHARACTER_FEATURES[key][0].id]),
+) as Record<FeatureKey, string>;
+
+const featureOptions = Object.fromEntries(
+  FEATURE_KEYS.map((key) => [key, CHARACTER_FEATURES[key].map((option) => option.id)]),
+) as Record<FeatureKey, string[]>;
+
 export const DEFAULT_OUTFIT: Outfit = {
+  ...featureDefaults,
+  body: 'bd-male',
   skin: 'sk-3',
   hair: 'hs-fade',
   hairColour: 'hc-black',
@@ -211,6 +264,8 @@ export const DEFAULT_OUTFIT: Outfit = {
 };
 
 const SINGLE_OPTIONS: Readonly<Record<OutfitChoiceKey, readonly string[]>> = {
+  ...featureOptions,
+  body: BODIES.map((body) => body.id),
   skin: SKIN_TONES.map((tone) => tone.id),
   hair: HAIR_STYLES.map((style) => style.id),
   hairColour: HAIR_COLOURS.map((colour) => colour.id),
@@ -257,6 +312,8 @@ export const parseOutfit = (raw: unknown): Outfit => {
     return typeof value === 'string' && SINGLE_OPTIONS[key].includes(value) ? value : DEFAULT_OUTFIT[key];
   };
   return {
+    ...(Object.fromEntries(FEATURE_KEYS.map((key) => [key, pick(key)])) as Record<FeatureKey, string>),
+    body: pick('body'),
     skin: pick('skin'),
     hair: pick('hair'),
     hairColour: pick('hairColour'),
