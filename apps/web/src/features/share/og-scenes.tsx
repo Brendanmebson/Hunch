@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { crestSrc, pictureSrc } from './og-crests';
+import { crestSrc, personSlug, pictureSrc, VIEWER_SLUG } from './og-crests';
 import type { ShareCard } from './share-links';
 
 /**
@@ -66,7 +66,7 @@ const col = (style: CSSProperties = {}): CSSProperties => ({ display: 'flex', fl
 
 /** The Hunch ball, drawn the same as the app's mark. */
 export const Ball = ({ size, stroke = C.deep }: { readonly size: number; readonly stroke?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32">
+  <svg width={size} height={size} viewBox="0 0 32 32" style={{ flexShrink: 0 }}>
     <circle cx="16" cy="16" r="14" fill={C.chalk} stroke={stroke} strokeWidth="1.4" />
     <path d="M16 9l6 4.3-2.3 7H12.3L10 13.3z" fill={C.deep} />
     <path
@@ -196,72 +196,269 @@ const Chip = ({
   </div>
 );
 
-const Phone = ({ children, rotate = -5 }: { readonly children: ReactNode; readonly rotate?: number }) => (
-  <div
-    style={{
-      position: 'absolute',
-      right: 64,
-      top: 52,
-      width: 330,
-      height: 640,
-      ...col({ padding: '22px 16px' }),
-      background: '#ffffff',
-      borderRadius: 46,
-      border: `10px solid ${C.black}`,
-      transform: `rotate(${rotate}deg)`,
-      overflow: 'hidden',
-      boxShadow: '0 30px 60px rgba(0,0,0,0.38)',
-    }}
-  >
-    <div style={row({ alignItems: 'center', justifyContent: 'center', marginBottom: 14, flexShrink: 0 })}>
-      <div style={{ display: 'flex', width: 90, height: 8, borderRadius: 9999, background: C.line }} />
-    </div>
-    {children}
-  </div>
-);
+/** A person's profile picture: the one the app gives them, or their initials when there isn't one. */
+const PersonPicture = ({ name, size, ring }: { readonly name: string; readonly size: number; readonly ring?: string }) => {
+  const src = pictureSrc(personSlug(name));
+  if (!src) return <Disc size={size} colour={C.pitch} label={initials(name)} {...(ring ? { ring } : {})} />;
+  return <Photo src={src} size={size} {...(ring ? { ring } : {})} />;
+};
 
-const ScreenTitle = ({ children }: { readonly children: ReactNode }) => (
+const Photo = ({ src, size, ring }: { readonly src: string; readonly size: number; readonly ring?: string }) => (
   <div
     style={{
       display: 'flex',
-      fontSize: 34,
-      fontWeight: 800,
-      fontStyle: 'italic',
+      width: size,
+      height: size,
+      borderRadius: 9999,
+      overflow: 'hidden',
+      background: C.chalk,
+      border: ring ? `${Math.max(3, size * 0.06)}px solid ${ring}` : '1px solid rgba(0,0,0,0.1)',
+    }}
+  >
+    {/* eslint-disable-next-line @next/next/no-img-element -- the image generator draws plain <img>, not next/image */}
+    <img src={src} width={size} height={size} style={{ objectFit: 'cover' }} />
+  </div>
+);
+
+/**
+ * The phone from the landing page's hero, drawn in the same "design px" (a 300px-wide device): black bezel,
+ * side buttons, Dynamic Island, status bar, then the app. Scaled up a little and tilted for the card.
+ */
+const PHONE = { width: 300, height: 627, bezel: 9.6, radius: 46.4, screenRadius: 38.4 } as const;
+
+const SideButton = ({ side, top, height }: { readonly side: 'left' | 'right'; readonly top: number; readonly height: number }) => (
+  <div
+    style={{
+      position: 'absolute',
+      top,
+      height,
+      width: 4.8,
+      background: '#0c0f0d',
+      ...(side === 'left'
+        ? { left: -2.9, borderRadius: '3px 0 0 3px' }
+        : { right: -2.9, borderRadius: '0 3px 3px 0' }),
+    }}
+  />
+);
+
+const StatusBar = () => (
+  <div style={row({ alignItems: 'center', justifyContent: 'space-between', padding: '13px 14px 9px', flexShrink: 0 })}>
+    <div style={{ display: 'flex', width: 84, paddingLeft: 12, fontSize: 15, fontWeight: 700, color: C.ink }}>9:41</div>
+    <div style={{ display: 'flex', position: 'relative', width: 80, height: 27, borderRadius: 16, background: '#000' }}>
+      <div
+        style={{
+          position: 'absolute',
+          right: 8,
+          top: 9,
+          width: 9,
+          height: 9,
+          borderRadius: 9999,
+          background: '#10141f',
+          border: '1.3px solid #1a1d24',
+        }}
+      />
+    </div>
+    <div style={row({ alignItems: 'center', justifyContent: 'flex-end', width: 84 })}>
+      <svg width="18" height="12" viewBox="0 0 18 12" style={{ flexShrink: 0 }}>
+        <rect x="0" y="7.5" width="3.2" height="4.5" rx="1" fill={C.ink} />
+        <rect x="4.9" y="5.2" width="3.2" height="6.8" rx="1" fill={C.ink} />
+        <rect x="9.8" y="2.7" width="3.2" height="9.3" rx="1" fill={C.ink} />
+        <rect x="14.7" y="0" width="3.2" height="12" rx="1" fill={C.ink} />
+      </svg>
+      <div style={{ display: 'flex', width: 5 }} />
+      <svg width="16" height="12" viewBox="0 0 16 12" style={{ flexShrink: 0 }}>
+        <path d="M1.3 4.3a9.5 9.5 0 0 1 13.4 0M3.9 6.9a5.8 5.8 0 0 1 8.2 0" fill="none" stroke={C.ink} strokeWidth="2.3" strokeLinecap="round" />
+        <path d="M8 11.6 5.6 9.2a3.4 3.4 0 0 1 4.8 0Z" fill={C.ink} />
+      </svg>
+      <div style={{ display: 'flex', width: 5 }} />
+      <svg width="27" height="13" viewBox="0 0 27 13" style={{ flexShrink: 0 }}>
+        <rect x="0.5" y="0.5" width="23" height="12" rx="3.6" fill="none" stroke={C.ink} strokeOpacity="0.4" />
+        <rect x="2.2" y="2.2" width="19.6" height="8.6" rx="2.2" fill={C.ink} />
+      </svg>
+    </div>
+  </div>
+);
+
+const CoinMark = ({ size }: { readonly size: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
+    <circle cx="12" cy="12" r="11" fill={C.yellow} />
+    <circle cx="12" cy="12" r="8" fill="none" stroke="#b38f00" strokeWidth="1.5" />
+    <path d="M9 7.5v9M15 7.5v9M9 12h6" stroke="#5c4700" strokeWidth="2.2" strokeLinecap="round" />
+  </svg>
+);
+
+/** The app's top bar as the landing draws it: ball, group name, coins and your avatar. */
+const AppBar = () => (
+  <div style={row({ alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', flexShrink: 0 })}>
+    <div style={row({ alignItems: 'center' })}>
+      <Ball size={24} />
+      <div
+        style={{
+          display: 'flex',
+          marginLeft: 6,
+          padding: '5px 10px',
+          border: `1px solid ${C.line}`,
+          borderRadius: 9999,
+          fontSize: 11.5,
+          fontWeight: 700,
+          color: C.ink,
+        }}
+      >
+        Matchday Crew
+      </div>
+    </div>
+    <div style={row({ alignItems: 'center' })}>
+      <div
+        style={{
+          ...row({ alignItems: 'center' }),
+          padding: '5px 10px 5px 5px',
+          borderRadius: 9999,
+          background: C.soft,
+          fontSize: 11.5,
+          fontWeight: 700,
+          color: C.ink,
+        }}
+      >
+        <CoinMark size={19} />
+        <div style={{ display: 'flex', marginLeft: 5 }}>100</div>
+      </div>
+      <div style={{ display: 'flex', width: 7 }} />
+      {pictureSrc(VIEWER_SLUG) ? <Photo src={pictureSrc(VIEWER_SLUG) as string} size={26} /> : <Disc size={26} colour={C.pitch} label="Y" />}
+    </div>
+  </div>
+);
+
+/** The green band under the app bar: a title, a line under it, and the dark card with the content. */
+const GreenPanel = ({ title, note, children }: { readonly title: string; readonly note: string; readonly children: ReactNode }) => (
+  <div style={{ ...col({ padding: '13px 14px 32px', flex: 1 }), background: C.pitch, color: C.chalk }}>
+    <div style={{ display: 'flex', fontSize: 24, lineHeight: 1, fontWeight: 800, fontStyle: 'italic' }}>{title}</div>
+    <div style={{ display: 'flex', marginTop: 8, fontSize: 10.9, opacity: 0.8 }}>{note}</div>
+    <div style={{ ...col({ marginTop: 13, padding: 13 }), background: C.night, borderRadius: 16 }}>{children}</div>
+  </div>
+);
+
+const Phone = ({ children }: { readonly children: ReactNode }) => (
+  <div
+    style={{
+      position: 'absolute',
+      right: 92,
+      top: 52,
+      width: PHONE.width,
+      height: PHONE.height,
+      display: 'flex',
+      background: '#0c0f0d',
+      borderRadius: PHONE.radius,
+      padding: PHONE.bezel,
+      boxShadow: '0 24px 48px rgba(11,31,21,0.35)',
+    }}
+  >
+    <SideButton side="left" top={99} height={30} />
+    <SideButton side="left" top={150} height={54} />
+    <SideButton side="left" top={214} height={54} />
+    <SideButton side="right" top={166} height={86} />
+    <div
+      style={{
+        ...col({ flex: 1 }),
+        background: '#ffffff',
+        borderRadius: PHONE.screenRadius,
+      }}
+    >
+      <StatusBar />
+      <AppBar />
+      {children}
+    </div>
+  </div>
+);
+
+const TeamBlock = ({ name, colour }: { readonly name: string; readonly colour: string }) => (
+  <div style={col({ alignItems: 'center', width: 96 })}>
+    <ClubCrest name={name} colour={colour} size={58} />
+    <div style={{ display: 'flex', marginTop: 6, fontSize: 10.9, fontWeight: 700 }}>{name}</div>
+  </div>
+);
+
+const Pill = ({ children }: { readonly children: ReactNode }) => (
+  <div
+    style={{
+      display: 'flex',
+      width: '49%',
+      marginBottom: 6,
+      padding: '5px 10px',
+      borderRadius: 8,
+      background: C.soft,
+      fontSize: 9.9,
+      fontWeight: 700,
       color: C.ink,
-      marginBottom: 12,
-      flexShrink: 0,
     }}
   >
     {children}
   </div>
 );
 
-const Fixture = ({
-  home,
-  away,
-  colours,
-  time,
-  pick,
-}: {
-  readonly home: string;
-  readonly away: string;
-  readonly colours: readonly [string, string];
-  readonly time: string;
-  readonly pick: 0 | 1 | 2;
-}) => (
-  <div style={{ ...col({ padding: 12, marginBottom: 12, flexShrink: 0 }), background: C.soft, borderRadius: 20 }}>
+const GOAL_BARS = [
+  ['Over 0.5', 98],
+  ['Over 1.5', 88],
+  ['Over 2.5', 66],
+  ['Over 3.5', 31],
+] as const;
+
+/** The landing hero's own screen: this week's strongest call. */
+const LandingScreen = () => (
+  <GreenPanel title="This week’s calls" note="Matchday Crew · 10 matches">
+    <div style={{ display: 'flex', alignSelf: 'flex-start', padding: '4px 9px', borderRadius: 6, background: C.yellow, color: C.yellowInk, fontSize: 9.9, fontWeight: 700 }}>
+      Strongest call · Premier League
+    </div>
+    <div style={row({ alignItems: 'center', justifyContent: 'space-between', marginTop: 11 })}>
+      <TeamBlock name="Arsenal" colour="#ef0107" />
+      <div style={{ display: 'flex', fontSize: 19, fontWeight: 800, fontStyle: 'italic' }}>VS</div>
+      <TeamBlock name="Newcastle" colour="#241f20" />
+    </div>
+    <div style={row({ flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 11 })}>
+      <Pill>Arsenal win · 78%</Pill>
+      <Pill>GG · 64%</Pill>
+      <Pill>Over 1.5 · 88%</Pill>
+      <Pill>Corners 8.5+ · 71%</Pill>
+    </div>
+    <div style={col({ marginTop: 6 })}>
+      {GOAL_BARS.map(([line, share]) => (
+        <div key={line} style={row({ alignItems: 'center', marginBottom: 7 })}>
+          <div style={{ display: 'flex', width: 74, fontSize: 9.9 }}>{line}</div>
+          <div style={{ display: 'flex', flex: 1, height: 7, borderRadius: 9999, background: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', width: `${share}%`, height: 7, borderRadius: 9999, background: C.yellow }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  </GreenPanel>
+);
+
+const DefaultScene = () => (
+  <div style={{ position: 'absolute', left: 0, top: 0, width: 1200, height: 630, display: 'flex' }}>
+    <Phone>
+      <LandingScreen />
+    </Phone>
+    <div style={{ position: 'absolute', right: 400, top: 120, display: 'flex', transform: 'rotate(-8deg)' }}>
+      <Chip bg={C.yellow} ink={C.yellowInk} size={26}>
+        Locked in
+      </Chip>
+    </div>
+  </div>
+);
+
+const FixtureRow = ({ home, away, colours, time, pick }: { readonly home: string; readonly away: string; readonly colours: readonly [string, string]; readonly time: string; readonly pick: 0 | 1 | 2 }) => (
+  <div style={{ ...col({ padding: 10, marginBottom: 9, flexShrink: 0 }), background: C.deep, borderRadius: 12 }}>
     <div style={row({ alignItems: 'center', justifyContent: 'space-between' })}>
       <div style={row({ alignItems: 'center' })}>
-        <ClubCrest name={home} colour={colours[0]} size={42} />
-        <div style={{ display: 'flex', marginLeft: 8, fontSize: 18, fontWeight: 700, color: C.ink }}>{home}</div>
+        <ClubCrest name={home} colour={colours[0]} size={28} />
+        <div style={{ display: 'flex', marginLeft: 7, fontSize: 12, fontWeight: 700 }}>{home}</div>
       </div>
-      <div style={{ display: 'flex', fontSize: 16, fontWeight: 700, color: C.mute }}>{time}</div>
+      <div style={{ display: 'flex', fontSize: 10.9, fontWeight: 700, opacity: 0.8 }}>{time}</div>
     </div>
-    <div style={row({ alignItems: 'center', marginTop: 8 })}>
-      <ClubCrest name={away} colour={colours[1]} size={42} />
-      <div style={{ display: 'flex', marginLeft: 8, fontSize: 18, fontWeight: 700, color: C.ink }}>{away}</div>
+    <div style={row({ alignItems: 'center', marginTop: 6 })}>
+      <ClubCrest name={away} colour={colours[1]} size={28} />
+      <div style={{ display: 'flex', marginLeft: 7, fontSize: 12, fontWeight: 700 }}>{away}</div>
     </div>
-    <div style={row({ marginTop: 10 })}>
+    <div style={row({ marginTop: 8 })}>
       {['1', 'X', '2'].map((label, index) => (
         <div
           key={label}
@@ -269,13 +466,13 @@ const Fixture = ({
             display: 'flex',
             flex: 1,
             justifyContent: 'center',
-            marginRight: index < 2 ? 8 : 0,
-            padding: '8px 0',
-            borderRadius: 12,
-            fontSize: 20,
+            marginRight: index < 2 ? 6 : 0,
+            padding: '5px 0',
+            borderRadius: 8,
+            fontSize: 11.5,
             fontWeight: 700,
-            background: pick === index + 1 ? C.pitch : '#ffffff',
-            color: pick === index + 1 ? '#ffffff' : C.ink,
+            background: pick === index + 1 ? C.yellow : C.soft,
+            color: pick === index + 1 ? C.yellowInk : C.ink,
           }}
         >
           {label}
@@ -287,33 +484,12 @@ const Fixture = ({
 
 const TodayScene = () => (
   <Phone>
-    <ScreenTitle>Today</ScreenTitle>
-    <Fixture home="Chelsea" away="Aston Villa" colours={['#034694', '#670e36']} time="13:00" pick={1} />
-    <Fixture home="Arsenal" away="Tottenham" colours={['#d4202a', '#132257']} time="15:30" pick={2} />
-    <Fixture home="Everton" away="Leeds United" colours={['#003399', '#1d428a']} time="17:00" pick={0} />
+    <GreenPanel title="Today’s matches" note="Matchday Crew · 3 matches">
+      <FixtureRow home="Chelsea" away="Aston Villa" colours={['#034694', '#670e36']} time="13:00" pick={1} />
+      <FixtureRow home="Arsenal" away="Tottenham" colours={['#d4202a', '#132257']} time="15:30" pick={2} />
+      <FixtureRow home="Everton" away="Leeds United" colours={['#003399', '#1d428a']} time="17:00" pick={0} />
+    </GreenPanel>
   </Phone>
-);
-
-const DefaultScene = () => (
-  <div style={{ position: 'absolute', left: 0, top: 0, width: 1200, height: 630, display: 'flex' }}>
-    <Phone rotate={5}>
-      <ScreenTitle>Your call</ScreenTitle>
-      <Fixture home="Chelsea" away="Aston Villa" colours={['#034694', '#670e36']} time="13:00" pick={1} />
-      <div style={{ ...col({ padding: 14 }), background: C.pitch, borderRadius: 20, color: '#fff' }}>
-        <div style={{ display: 'flex', fontSize: 16, fontWeight: 700, opacity: 0.8 }}>Your group says</div>
-        <div style={row({ marginTop: 8, height: 16, borderRadius: 9999, overflow: 'hidden' })}>
-          <div style={{ display: 'flex', width: '58%', background: C.yellow }} />
-          <div style={{ display: 'flex', width: '14%', background: '#ffffff' }} />
-          <div style={{ display: 'flex', width: '28%', background: '#7fd1a4' }} />
-        </div>
-      </div>
-    </Phone>
-    <div style={{ position: 'absolute', right: 380, top: 120, display: 'flex', transform: 'rotate(-8deg)' }}>
-      <Chip bg={C.yellow} ink={C.yellowInk} size={26}>
-        Locked in
-      </Chip>
-    </div>
-  </div>
 );
 
 const LiveScene = () => (
@@ -365,44 +541,31 @@ const LiveScene = () => (
   </div>
 );
 
-const TableRow = ({
-  pos,
-  name,
-  pts,
-  colour,
-  top,
-}: {
-  readonly pos: number;
-  readonly name: string;
-  readonly pts: number;
-  readonly colour: string;
-  readonly top?: boolean;
-}) => (
+const TableRow = ({ pos, name, pts, top }: { readonly pos: number; readonly name: string; readonly pts: number; readonly top?: boolean }) => (
   <div
     style={{
-      ...row({ alignItems: 'center', padding: '10px 12px', marginBottom: 8, flexShrink: 0 }),
-      borderRadius: 16,
-      background: top ? C.yellow : C.soft,
+      ...row({ alignItems: 'center', padding: '7px 10px', marginBottom: 7, flexShrink: 0 }),
+      borderRadius: 12,
+      background: top ? C.yellow : C.deep,
+      color: top ? C.yellowInk : C.chalk,
     }}
   >
-    <div style={{ display: 'flex', width: 28, fontSize: 22, fontWeight: 800, color: C.ink }}>{pos}</div>
-    <Disc size={40} colour={colour} label={initials(name)} />
-    <div style={{ display: 'flex', flex: 1, marginLeft: 10, fontSize: 21, fontWeight: 700, color: C.ink }}>
-      {name}
-    </div>
-    <div style={{ display: 'flex', fontSize: 22, fontWeight: 800, color: C.ink }}>{pts}</div>
+    <div style={{ display: 'flex', width: 22, fontSize: 15, fontWeight: 800 }}>{pos}</div>
+    <PersonPicture name={name} size={30} />
+    <div style={{ display: 'flex', flex: 1, marginLeft: 9, fontSize: 13, fontWeight: 700 }}>{name}</div>
+    <div style={{ display: 'flex', fontSize: 14, fontWeight: 800 }}>{pts}</div>
   </div>
 );
 
 const TableScene = () => (
-  <Phone rotate={4}>
-    <ScreenTitle>Sunday Boys</ScreenTitle>
-    <TableRow pos={1} name="Kunle" pts={84} colour="#0d5c3a" top />
-    <TableRow pos={2} name="Ines" pts={79} colour="#7a3db8" />
-    <TableRow pos={3} name="Diego" pts={71} colour="#c4571a" />
-    <TableRow pos={4} name="Esi" pts={66} colour="#1a6fc4" />
-    <TableRow pos={5} name="Marco" pts={58} colour="#b0204a" />
-    <TableRow pos={6} name="Ama" pts={51} colour="#3a7d44" />
+  <Phone>
+    <GreenPanel title="Sunday Boys" note="Matchday Crew · week 12">
+      <TableRow pos={1} name="Kunle" pts={84} top />
+      <TableRow pos={2} name="Ines" pts={79} />
+      <TableRow pos={3} name="Diego" pts={71} />
+      <TableRow pos={4} name="Esi" pts={66} />
+      <TableRow pos={5} name="Marco" pts={58} />
+    </GreenPanel>
   </Phone>
 );
 
@@ -467,14 +630,9 @@ const GroupsScene = () => (
     }}
   >
     <div style={row({ marginTop: 6 })}>
-      {([
-        ['#0d5c3a', 'KU'],
-        ['#7a3db8', 'IN'],
-        ['#c4571a', 'DI'],
-        ['#1a6fc4', 'ES'],
-      ] as const).map(([colour, label], index) => (
-        <div key={label} style={{ display: 'flex', marginLeft: index === 0 ? 0 : -18 }}>
-          <Disc size={92} colour={colour} label={label} ring="#ffffff" />
+      {(['Kunle', 'Ines', 'Diego', 'Esi'] as const).map((name, index) => (
+        <div key={name} style={{ display: 'flex', marginLeft: index === 0 ? 0 : -18 }}>
+          <PersonPicture name={name} size={92} ring="#ffffff" />
         </div>
       ))}
     </div>
@@ -553,27 +711,28 @@ const Coin = ({ size }: { readonly size: number }) => (
 );
 
 const MissionRow = ({ title, done, total, reward }: { title: string; done: number; total: number; reward: number }) => (
-  <div style={{ ...col({ padding: 16, marginBottom: 12, flexShrink: 0 }), background: C.soft, borderRadius: 20 }}>
+  <div style={{ ...col({ padding: 11, marginBottom: 8, flexShrink: 0 }), background: C.deep, borderRadius: 12 }}>
     <div style={row({ alignItems: 'center', justifyContent: 'space-between' })}>
-      <div style={{ display: 'flex', fontSize: 24, fontWeight: 700, color: C.ink }}>{title}</div>
+      <div style={{ display: 'flex', fontSize: 12.5, fontWeight: 700 }}>{title}</div>
       <div style={row({ alignItems: 'center' })}>
-        <Coin size={30} />
-        <div style={{ display: 'flex', marginLeft: 6, fontSize: 22, fontWeight: 800, color: C.ink }}>{reward}</div>
+        <CoinMark size={16} />
+        <div style={{ display: 'flex', marginLeft: 4, fontSize: 12, fontWeight: 800, color: C.yellow }}>{reward}</div>
       </div>
     </div>
-    <div style={row({ marginTop: 10, height: 14, borderRadius: 9999, background: '#fff', overflow: 'hidden' })}>
-      <div style={{ display: 'flex', width: `${(done / total) * 100}%`, background: C.pitch }} />
+    <div style={row({ marginTop: 8, height: 7, borderRadius: 9999, background: 'rgba(255,255,255,0.15)', overflow: 'hidden' })}>
+      <div style={{ display: 'flex', width: `${(done / total) * 100}%`, background: C.yellow }} />
     </div>
   </div>
 );
 
 const MissionsScene = () => (
-  <Phone rotate={-4}>
-    <ScreenTitle>Missions</ScreenTitle>
-    <MissionRow title="Call 3 matches" done={2} total={3} reward={20} />
-    <MissionRow title="Daily quiz" done={1} total={1} reward={10} />
-    <MissionRow title="Beat your best" done={0} total={1} reward={30} />
-    <MissionRow title="Play a mini game" done={1} total={2} reward={15} />
+  <Phone>
+    <GreenPanel title="Missions" note="Matchday Crew · resets at midnight">
+      <MissionRow title="Call 3 matches" done={2} total={3} reward={20} />
+      <MissionRow title="Daily quiz" done={1} total={1} reward={10} />
+      <MissionRow title="Beat your best" done={0} total={1} reward={30} />
+      <MissionRow title="Play a mini game" done={1} total={2} reward={15} />
+    </GreenPanel>
   </Phone>
 );
 
@@ -958,17 +1117,14 @@ const InviteScene = ({ card }: { readonly card: ShareCard }) => (
     }}
   >
     <div style={row({ alignItems: 'center' })}>
-      {([
-        ['#ffd23f', 'KU', C.yellowInk],
-        ['#7a3db8', 'IN', '#fff'],
-        ['#c4571a', 'DI', '#fff'],
-        ['#1a6fc4', 'ES', '#fff'],
-        ['#ffffff', '+4', C.ink],
-      ] as const).map(([colour, label, ink], index) => (
-        <div key={label} style={{ display: 'flex', marginLeft: index === 0 ? 0 : -16 }}>
-          <Disc size={74} colour={colour} label={label} ink={ink} ring={C.pitch} />
+      {(['Kunle', 'Ines', 'Diego', 'Esi'] as const).map((name, index) => (
+        <div key={name} style={{ display: 'flex', marginLeft: index === 0 ? 0 : -16 }}>
+          <PersonPicture name={name} size={74} ring={C.pitch} />
         </div>
       ))}
+      <div style={{ display: 'flex', marginLeft: -16 }}>
+        <Disc size={74} colour="#ffffff" label="+4" ink={C.ink} ring={C.pitch} />
+      </div>
     </div>
     <div style={{ display: 'flex', marginTop: 18, fontSize: 26, fontWeight: 600, opacity: 0.85 }}>You’re invited to</div>
     <div style={{ display: 'flex', marginTop: 4, fontSize: 44, fontWeight: 800, fontStyle: 'italic', textAlign: 'center' }}>

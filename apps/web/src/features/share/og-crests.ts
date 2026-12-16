@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { PROFILE_PICTURES } from '@/features/profile/sample-pictures';
+import { PROFILE_PICTURES, samplePictureFor } from '@/features/profile/sample-pictures';
 import { clubLogoFor } from '@/lib/football-logos';
 
 /** Crest files read once and kept as data URIs, so the image route draws the real badge without a network trip. */
@@ -31,7 +31,7 @@ export const loadCrests = async (names: readonly string[]): Promise<void> => {
 export const crestSrc = (name: string): string | null => cache.get(name) ?? null;
 
 /** The clubs the scenes draw as examples, so they can be loaded with the card's own teams. */
-export const SAMPLE_CLUBS = ['Chelsea', 'Aston Villa', 'Arsenal', 'Tottenham', 'Everton', 'Leeds United'] as const;
+export const SAMPLE_CLUBS = ['Chelsea', 'Aston Villa', 'Arsenal', 'Tottenham', 'Everton', 'Leeds United', 'Newcastle'] as const;
 
 const pictures = new Map<string, string | null>();
 
@@ -51,3 +51,18 @@ export const loadPicture = async (slug: string | undefined): Promise<void> => {
 };
 
 export const pictureSrc = (slug: string | undefined): string | null => (slug ? (pictures.get(slug) ?? null) : null);
+
+/** The example players drawn on cards. Their pictures are the ones the app gives them. */
+export const SAMPLE_PEOPLE = ['Kunle', 'Ines', 'Diego', 'Esi', 'Marco', 'Ama'] as const;
+
+const slugOf = (picture: string): string => picture.replace(/^.*\//, '').replace(/\.svg$/, '');
+
+/** The picture the app shows for this name: the same file every time. */
+export const personSlug = (name: string): string => slugOf(samplePictureFor(name));
+
+/** The picture on the landing page's phone: the viewer's avatar. */
+export const VIEWER_SLUG = 'adventurer-mango';
+
+export const loadPeople = async (): Promise<void> => {
+  await Promise.all([VIEWER_SLUG, ...SAMPLE_PEOPLE.map(personSlug)].map((slug) => loadPicture(slug)));
+};
