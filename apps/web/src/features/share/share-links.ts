@@ -3,6 +3,10 @@ export type ShareCard = {
   readonly headline: string;
   readonly sub: string;
   readonly badge: string;
+  /** Which scene the preview image draws: a phone for the today list, a goal for a mini game. Optional. */
+  readonly kind?: string;
+  /** Kit colours of the two teams, as #rrggbb, for match cards. */
+  readonly colours?: readonly [string, string];
 };
 
 export const SHARE_LIMITS = { headline: 48, sub: 64, badge: 28 } as const;
@@ -13,15 +17,26 @@ export const clip = (text: string, max: number): string => {
   return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
 };
 
+const HEX = /^#[0-9a-f]{6}$/i;
+const KIND = /^[a-z-]{1,24}$/;
+
 export const cleanCard = (card: ShareCard): ShareCard => ({
   headline: clip(card.headline, SHARE_LIMITS.headline),
   sub: clip(card.sub, SHARE_LIMITS.sub),
   badge: clip(card.badge, SHARE_LIMITS.badge),
+  ...(card.kind && KIND.test(card.kind) ? { kind: card.kind } : {}),
+  ...(card.colours && card.colours.every((colour) => HEX.test(colour)) ? { colours: card.colours } : {}),
 });
 
 const cardParams = (card: ShareCard): URLSearchParams => {
   const clean = cleanCard(card);
-  return new URLSearchParams({ h: clean.headline, s: clean.sub, b: clean.badge });
+  const params = new URLSearchParams({ h: clean.headline, s: clean.sub, b: clean.badge });
+  if (clean.kind) params.set('k', clean.kind);
+  if (clean.colours) {
+    params.set('a', clean.colours[0].slice(1));
+    params.set('z', clean.colours[1].slice(1));
+  }
+  return params;
 };
 
 export const cardFromParams = (
@@ -29,10 +44,13 @@ export const cardFromParams = (
 ): ShareCard => {
   const first = (value: string | string[] | undefined): string =>
     Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
+  const [home, away] = [`#${first(params.a)}`, `#${first(params.z)}`];
   return cleanCard({
     headline: first(params.h) || 'Call every match with your group',
     sub: first(params.s),
     badge: first(params.b),
+    kind: first(params.k),
+    colours: [home, away],
   });
 };
 
@@ -50,6 +68,7 @@ export const inviteCard = (groupName: string): ShareCard => ({
   headline: `Join ${clip(groupName, 32)} on Hunch`,
   sub: 'Call every match with your group. No odds, no stakes.',
   badge: 'You’re invited',
+  kind: 'invite',
 });
 
 export const resultCard = (input: {
@@ -61,6 +80,7 @@ export const resultCard = (input: {
   headline: `I called ${input.right} of ${input.counted}`,
   sub: input.match,
   badge: `${input.points > 0 ? '+' : ''}${input.points} points`,
+  kind: 'result',
 });
 
 export const resultMessage = (card: ShareCard, link: string): string =>

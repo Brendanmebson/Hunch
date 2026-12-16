@@ -3,6 +3,7 @@ import { pageMetadata } from '@/features/share/page-metadata';
 import { ClosingCta, LegalPage, PRIVACY } from '@/features/landing';
 
 export const metadata: Metadata = pageMetadata({
+  kind: 'privacy',
   title: 'Privacy policy',
   description: 'What Hunch collects, why, and the choices you have.',
 });

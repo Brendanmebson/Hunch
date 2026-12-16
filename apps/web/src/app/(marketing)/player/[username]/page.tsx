@@ -15,6 +15,7 @@ export const generateMetadata = async (props: PlayerLandingProps): Promise<Metad
     title: handle,
     description: `${handle} is calling every match on Hunch. Think you can beat them?`,
     badge: 'Player',
+    kind: 'player',
     index: false,
   });
 };

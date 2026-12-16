@@ -6,15 +6,20 @@ type PageShare = {
   readonly description: string;
   /** The small pill on the preview image. Optional. */
   readonly badge?: string;
+  /** Which scene the preview draws. See og-scenes. */
+  readonly kind?: string;
+  readonly colours?: readonly [string, string];
   readonly index?: boolean;
 };
 
 /** Page metadata with its own preview image, so every link shows a card made for that page when shared. */
-export const pageMetadata = ({ title, description, badge = '', index = true }: PageShare): Metadata => {
+export const pageMetadata = ({ title, description, badge = '', kind, colours, index = true }: PageShare): Metadata => {
   const image = cardImagePath({
     headline: clip(title, SHARE_LIMITS.headline),
     sub: clip(description, SHARE_LIMITS.sub),
     badge,
+    ...(kind ? { kind } : {}),
+    ...(colours ? { colours } : {}),
   });
   return {
     title,

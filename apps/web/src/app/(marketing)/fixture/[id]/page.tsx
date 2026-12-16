@@ -14,6 +14,8 @@ export const generateMetadata = async (props: FixturePageProps): Promise<Metadat
     title: fixture ? `${fixture.home.name} v ${fixture.away.name}` : 'Call this match on Hunch',
     description: 'Call it with your group before kick-off.',
     badge: fixture?.league ?? '',
+    kind: 'match',
+    ...(fixture ? { colours: [fixture.home.colour, fixture.away.colour] as const } : {}),
     index: false,
   });
 };

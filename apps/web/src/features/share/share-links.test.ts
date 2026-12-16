@@ -23,7 +23,7 @@ describe('share links', () => {
 
   it('describes a settled slip', () => {
     const card = resultCard({ right: 3, counted: 3, match: 'Liverpool v Man City', points: 12 });
-    expect(card).toEqual({ headline: 'I called 3 of 3', sub: 'Liverpool v Man City', badge: '+12 points' });
+    expect(card).toEqual({ headline: 'I called 3 of 3', sub: 'Liverpool v Man City', badge: '+12 points', kind: 'result' });
     expect(resultMessage(card, 'https://x.test/share')).toContain('I called 3 of 3 on Liverpool v Man City');
   });
 

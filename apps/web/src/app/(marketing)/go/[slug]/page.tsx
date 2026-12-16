@@ -17,7 +17,13 @@ const pageFor = async ({ params }: GoPageProps) => {
 export const generateMetadata = async (props: GoPageProps): Promise<Metadata> => {
   const page = await pageFor(props);
   if (!page) return { title: 'Page not found', robots: { index: false } };
-  return pageMetadata({ title: page.title, description: page.description, badge: page.badge, index: false });
+  return pageMetadata({
+    title: page.title,
+    description: page.description,
+    badge: page.badge,
+    kind: (await props.params).slug,
+    index: false,
+  });
 };
 
 /** Shared links to an app page open here, so the preview works without an account. The app opens from the button. */
