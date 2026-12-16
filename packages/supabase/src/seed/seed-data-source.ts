@@ -29,6 +29,7 @@ import {
   FIRST_PICK_COINS,
   isGroupCrest,
   STARTING_COINS,
+  GAME_HINT_PRICE,
   STATS_PACK_PRICE,
   stickersFrom,
   shopItemsIn,
@@ -181,6 +182,8 @@ export type SeedDataSourceOptions = {
    * With it, kick-off locks follow the real clock instead of the demo's noon.
    */
   readonly fixtureFeed?: FixtureFeed;
+  /** Rolls the surprise bonus on rewards, 0 up to (not including) 1. Tests pass a fixed number; 0 means no bonus. */
+  readonly roll?: () => number;
 };
 
 /** A simulated player keeps to the same limit as everyone: the markets they're likeliest to pick. */
@@ -199,6 +202,7 @@ export const createSeedDataSource = ({
   now = () => new Date(),
   replyDelayMs = REPLY_DELAY_MS,
   fixtureFeed,
+  roll = Math.random,
 }: SeedDataSourceOptions): HunchDataSource => {
   const readState = () => parseSeedState(storage.read(SEED_STATE_KEY));
   const writeState = (change: (state: SeedPlayerState) => SeedPlayerState) =>
@@ -286,6 +290,7 @@ export const createSeedDataSource = ({
     outcomeOf,
     memberGroups,
     dateOf: (moment) => lagosDate(new Date(moment)),
+    roll,
   });
   const { entitlements } = shop;
   const everyGroup = (): Group[] => [...SEED_GROUPS, ...SEED_JOINABLE_GROUPS, ...readState().createdGroups];
@@ -855,8 +860,13 @@ export const createSeedDataSource = ({
       });
     },
     claimReward: shop.claimReward,
+    getRepairableStreak: shop.getRepairableStreak,
+    repairStreak: shop.repairStreak,
     getMissions: shop.getMissions,
     recordGamePlay: shop.recordGamePlay,
+    buyGameHint: async () => {
+      spend(GAME_HINT_PRICE);
+    },
     getGameBoard: async (groupId, game, range) => {
       const group = memberGroups().find((candidate) => candidate.id === groupId);
       if (!group) return { rows: [], history: [] };

@@ -32,6 +32,7 @@ const source = () =>
     now: () => NOW,
     fixtureFeed: feed,
     replyDelayMs: null,
+    roll: () => 0,
   });
 
 describe('seed data source with a fixture feed', () => {
@@ -60,6 +61,7 @@ describe('seed data source with a fixture feed', () => {
       now: () => NOW,
       fixtureFeed: { ...feed, listFixtures: async () => [{ ...LATER, lockAt: '2026-12-02T14:00:00Z' }] },
       replyDelayMs: null,
+    roll: () => 0,
     });
     await data.listFixtures();
     expect(await data.savePicks({ 'af-1': { res: 'H' } })).toEqual([{ status: 'locked', fixtureId: 'af-1' }]);
@@ -89,6 +91,7 @@ describe('progress with a fixture feed', () => {
       now: () => NOW,
       fixtureFeed: finishedFeed,
       replyDelayMs: null,
+    roll: () => 0,
     });
     // No listFixtures() first: the division must load what it needs itself.
     const { division } = await data.getProgress();

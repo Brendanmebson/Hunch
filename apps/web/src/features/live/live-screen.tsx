@@ -2,7 +2,9 @@
 
 import type { Fixture } from '@hunch/types';
 import { useMemo, useState } from 'react';
+import { LeagueLogo } from '@/components/crest';
 import { cn } from '@/lib/cn';
+import { leagueLogoFor } from '@/lib/football-logos';
 import { useFixturesQuery } from '@/lib/data/queries';
 import { leaguesOf } from '@/features/today/today-model';
 import { LiveMatchCard } from './live-match-card';
@@ -10,9 +12,14 @@ import { groupLive } from './live-model';
 
 const ALL = 'all';
 
+const LeagueChipLogo = ({ league }: { readonly league: string }) => {
+  const logo = leagueLogoFor(league);
+  return logo ? <LeagueLogo src={logo} className="-ml-1.5 size-7" /> : null;
+};
+
 const chipClasses = (isOn: boolean) =>
   cn(
-    'inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-small font-medium transition-colors',
+    'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-small font-medium transition-colors',
     isOn ? 'border-pick bg-pick text-pick-ink' : 'border-line bg-surface text-ink hover:border-pick',
   );
 
@@ -45,7 +52,8 @@ export const LiveScreen = () => {
             onClick={() => setLeague(value)}
             className={chipClasses(league === value)}
           >
-            {value === ALL ? 'All football' : value}
+            {value === ALL ? null : <LeagueChipLogo league={value} />}
+                {value === ALL ? 'All football' : value}
           </button>
         ))}
       </div>

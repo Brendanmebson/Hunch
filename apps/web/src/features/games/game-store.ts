@@ -14,6 +14,9 @@ type GameStore = {
   /** Longest endless penalty streak on this device. */
   readonly bestEndless: number;
   readonly recordEndless: (streak: number) => void;
+  /** Longest endless run on this device, per game. Kept apart from the daily best: endless earns no coins. */
+  readonly endlessBest: Readonly<Partial<Record<GameId, number>>>;
+  readonly recordEndlessRun: (game: GameId, score: number) => void;
   readonly toggleMuted: () => void;
   readonly recordScore: (game: GameId, score: number) => void;
 };
@@ -26,6 +29,13 @@ export const useGameStore = create<GameStore>()(
       bestEndless: 0,
       recordEndless: (streak) =>
         set((state) => (streak > state.bestEndless ? { bestEndless: streak } : state)),
+      endlessBest: {},
+      recordEndlessRun: (game, score) =>
+        set((state) =>
+          score > (state.endlessBest[game] ?? 0)
+            ? { endlessBest: { ...state.endlessBest, [game]: score } }
+            : state,
+        ),
       seenIntro: {},
       markIntroSeen: (game) => set((state) => ({ seenIntro: { ...state.seenIntro, [game]: true } })),
       toggleMuted: () => set((state) => ({ isMuted: !state.isMuted })),

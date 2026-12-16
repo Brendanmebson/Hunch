@@ -3,6 +3,7 @@
  * one way for a man and another for a woman.
  */
 
+import { Beard, type JawProfile } from './avatar-beard';
 import type { Outfit } from '@hunch/scoring';
 import { INK, mix, shade } from './avatar-paint';
 
@@ -147,6 +148,44 @@ export const headPath = (shape: string, isFemale: boolean): string => {
   });
   return `M58 47 C58 34.5 67 28 80 28 C93 28 102 34.5 102 47 ${right.join(' ')} ${left.join(' ')} Z`;
 };
+
+/** Measured off the face's own outline, so beards and hair can follow the shape. */
+const measureJaw = (shape: string, isFemale: boolean): Pick<JawProfile, 'chinY' | 'halfWidth'> => {
+  const curves = JAWS[shape] ?? JAWS['fs-oval'] ?? [];
+  const fit = (x: number, y: number) => (isFemale && y >= 60 ? 80 + (x - 80) * 0.93 : x);
+  const points: [number, number][] = [[102, 47]];
+  let [px, py] = [102, 47];
+  for (const [ax, ay, bx, by, x, y] of curves) {
+    const [cx, ex] = [fit(ax, ay), fit(bx, by)];
+    const ox = fit(x, y);
+    for (let step = 1; step <= 8; step += 1) {
+      const t = step / 8;
+      const u = 1 - t;
+      points.push([
+        u ** 3 * px + 3 * u * u * t * cx + 3 * u * t * t * ex + t ** 3 * ox,
+        u ** 3 * py + 3 * u * u * t * ay + 3 * u * t * t * by + t ** 3 * y,
+      ]);
+    }
+    [px, py] = [ox, y];
+  }
+  /** Half the face's width at a height: the cranium above the jaw is always 22. */
+  const halfWidth = (y: number): number => {
+    for (let index = 1; index < points.length; index += 1) {
+      const [x0, y0] = points[index - 1] ?? [102, 47];
+      const [x1, y1] = points[index] ?? [80, 78];
+      if (y >= y0 && y <= y1) return (y1 === y0 ? x1 : x0 + ((x1 - x0) * (y - y0)) / (y1 - y0)) - 80;
+    }
+    return y < 47 ? 22 : 0;
+  };
+  return { chinY: py, halfWidth };
+};
+
+const OVAL_JAW = measureJaw('fs-oval', false);
+
+export const jawProfile = (shape: string, isFemale: boolean): JawProfile => ({
+  ...measureJaw(shape, isFemale),
+  reference: OVAL_JAW,
+});
 
 // Ears and earrings -----------------------------------------------------------------
 
@@ -400,6 +439,35 @@ const NOSES: Readonly<Record<string, { readonly bridge?: string; readonly tip: s
     tip: 'M75.4 59 Q72.6 63.4 76.8 62.8 Q80 65 83.2 62.8 Q87.4 63.4 84.6 59',
   },
   'ns-pointed': { bridge: 'M81 50.5 Q82.4 56 85 61.4', tip: 'M85 61.4 Q82.6 63.6 78 62.2' },
+  'ns-bulb': {
+    bridge: 'M81.8 52.5 Q81.6 56.5 83 59',
+    tip: 'M76.4 60 Q74.8 63.8 78.4 63.4 Q80 64.4 81.6 63.4 Q85.2 63.8 83.6 60',
+  },
+  'ns-broad': {
+    bridge: 'M82.4 52 Q82.2 56 84.4 58.6',
+    tip: 'M74.4 59.6 Q71.6 63.8 76.6 63.2 Q80 64.6 83.4 63.2 Q88.4 63.8 85.6 59.6',
+  },
+  'ns-flat': { tip: 'M74.6 61.4 Q77 63 80 62.6 Q83 63 85.4 61.4 M75.4 62.2 Q74.4 60 75.8 59.4' },
+  'ns-snub': { tip: 'M76.8 61.4 Q78 63.4 80 62.4 Q82 63.4 83.2 61.4 M77 61.2 Q80 60 83 61.2' },
+  'ns-small': { tip: 'M78 61 Q80 62.8 82 61' },
+  'ns-upturned': {
+    bridge: 'M81.4 53 Q81.2 57 82.2 59.4',
+    tip: 'M76.8 61 Q78 63.6 80 62.6 Q82 63.6 83.2 61 M77.6 60.6 Q80 59 82.4 60.6',
+  },
+  'ns-narrow': { bridge: 'M81.2 50 Q81 56.4 81.8 60.2', tip: 'M77.8 61.6 Q80 63.2 82.4 61.6' },
+  'ns-long': {
+    bridge: 'M81.6 49.5 Q81.4 58 82.6 63',
+    tip: 'M77.2 63.4 Q80 65.4 83.2 63.4',
+  },
+  'ns-triangle': { bridge: 'M81 51 L84.6 61.6', tip: 'M75.6 62.2 Q80 64.2 84.6 61.6' },
+  'ns-roman': {
+    bridge: 'M81 50 Q85.6 54.4 83.6 58 Q83.6 60.8 83.2 62',
+    tip: 'M76.6 62.2 Q80 64.2 83.2 62',
+  },
+  'ns-hooked': {
+    bridge: 'M81.4 50 Q85 54 83.6 59 Q83.8 62.4 81.6 64.2',
+    tip: 'M81.6 64.2 Q78.4 63.8 77 61.8',
+  },
   'ns-curved': { bridge: 'M81.2 50 C86.4 53.5 86 58.5 83 62.4', tip: 'M83 62.4 Q81 64 77.4 62' },
 };
 
@@ -474,6 +542,65 @@ const Mouth = ({ id, skin, isFemale }: MouthProps) => {
       </>
     );
 
+  if (id === 'mo-open' || id === 'mo-o' || id === 'mo-tongue')
+    return (
+      <g strokeLinejoin="round">
+        {id === 'mo-o' ? (
+          <>
+            <ellipse cx="80" cy="69" rx="3.4" ry="4.2" fill="#5c1620" />
+            <ellipse cx="80" cy="69" rx="3.4" ry="4.2" fill="none" {...rim} />
+          </>
+        ) : (
+          <>
+            <path d="M74.2 66.4 Q80 68.2 85.8 66.4 Q85 73 80 73 Q75 73 74.2 66.4 Z" fill="#5c1620" />
+            <path d="M75 67 Q80 68.4 85 67 L84.6 69 Q80 70 75.4 69 Z" fill="#ffffff" />
+            {id === 'mo-tongue' ? (
+              <path
+                d="M77 70.4 Q80 77.4 83 70.4 Q80 71.6 77 70.4 Z"
+                fill="#e66a72"
+                stroke="#b4444f"
+                strokeWidth="0.6"
+              />
+            ) : (
+              <path d="M76.8 72 Q80 69.8 83.2 72 Q80 73.6 76.8 72 Z" fill="#e66a72" />
+            )}
+            <path d="M74.2 66.4 Q80 68.2 85.8 66.4 Q85 73 80 73 Q75 73 74.2 66.4 Z" fill="none" {...rim} />
+          </>
+        )}
+      </g>
+    );
+  if (id === 'mo-frown')
+    return isFemale ? (
+      <>
+        <path d="M74.4 69.6 Q80 64.6 85.6 69.6 Q80 67.8 74.4 69.6 Z" fill={shade(lip, -0.1)} />
+        <path
+          d="M75.6 70 Q80 66.4 84.4 70"
+          stroke={shade(lip, -0.45)}
+          strokeWidth="1"
+          fill="none"
+          strokeLinecap="round"
+        />
+      </>
+    ) : (
+      <path
+        d="M74.2 69.8 Q80 65.4 85.8 69.8"
+        stroke={line}
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        fill="none"
+      />
+    );
+
+  /** Closed mouths are the smile reshaped about its centre. */
+  const MOUTH_SHAPE: Readonly<Record<string, string>> = {
+    'mo-wide': 'translate(80 68) scale(1.22 1) translate(-80 -68)',
+    'mo-thin': 'translate(80 68) scale(1 0.55) translate(-80 -68)',
+    'mo-small': 'translate(80 68) scale(0.7 0.85) translate(-80 -68)',
+    'mo-full': 'translate(80 68) scale(0.94 1.45) translate(-80 -68)',
+    'mo-crooked': 'rotate(-9 80 68)',
+  };
+  const shape = MOUTH_SHAPE[id];
+
   /** Closed mouths differ only in the line between the lips. */
   const parting =
     id === 'mo-smirk'
@@ -484,13 +611,13 @@ const Mouth = ({ id, skin, isFemale }: MouthProps) => {
 
   if (!isFemale)
     return (
-      <>
+      <g transform={shape}>
         <path d="M74.8 68.6 Q80 72.8 85.2 68.6 Z" fill={lip} />
         <path d={parting} stroke={line} strokeWidth="1.5" strokeLinecap="round" fill="none" />
-      </>
+      </g>
     );
   return (
-    <g transform={id === 'mo-smirk' ? 'rotate(-7 80 68)' : undefined}>
+    <g transform={shape ?? (id === 'mo-smirk' ? 'rotate(-7 80 68)' : undefined)}>
       <path
         d="M73.2 67.4 Q76.4 64.4 78.8 65.3 L80 66 L81.2 65.3 Q83.6 64.4 86.8 67.4 Q80 68.6 73.2 67.4 Z"
         fill={shade(lip, -0.12)}
@@ -518,76 +645,6 @@ const Mouth = ({ id, skin, isFemale }: MouthProps) => {
   );
 };
 
-// Beard -----------------------------------------------------------------------------
-
-const MIRROR = 'matrix(-1 0 0 1 160 0)';
-
-/** Moustache ends and lower-face hair, drawn in the hair colour. Only the male character wears one. */
-const Beard = ({ id, colour }: { readonly id: string; readonly colour: string }) => {
-  const stroke = { stroke: colour, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' } as const;
-  const SHORT =
-    'M60.5 52 C61 70 66 81 80 82 C94 81 99 70 99.5 52 C97 60 94 63 88 64 Q80 62 72 64 C66 63 63 60 60.5 52 Z';
-  const MOUSTACHE =
-    'M70.5 63.8 Q75.5 61.4 80 63.4 Q84.5 61.4 89.5 63.8 Q87 67.4 80 65.8 Q73 67.4 70.5 63.8 Z';
-  switch (id) {
-    case 'bz-stubble':
-      return <path d={SHORT} fill={colour} opacity="0.3" />;
-    case 'bz-moustache':
-      return <path d={MOUSTACHE} fill={colour} />;
-    case 'bz-handlebar':
-      return (
-        <g {...stroke} strokeWidth="2.4">
-          {[undefined, MIRROR].map((transform) => (
-            <path
-              key={transform ?? 'right'}
-              d="M80 64 Q75 61.8 71.5 64.4 Q68.6 66.4 67.6 62.8"
-              transform={transform}
-            />
-          ))}
-        </g>
-      );
-    case 'bz-soulpatch':
-      return (
-        <path d="M77.6 72.4 Q80 71.6 82.4 72.4 Q82.8 76.4 80 77.6 Q77.2 76.4 77.6 72.4 Z" fill={colour} />
-      );
-    case 'bz-goatee':
-      return (
-        <>
-          <path d={MOUSTACHE} fill={colour} />
-          <path d="M73.6 72 Q80 70.4 86.4 72 Q87.6 80.4 80 82.4 Q72.4 80.4 73.6 72 Z" fill={colour} />
-        </>
-      );
-    case 'bz-circle':
-      return (
-        <path
-          d="M71.5 64.4 Q75.8 62.6 80 64 Q84.2 62.6 88.5 64.4 Q91.4 70.4 88 75.6 Q84.4 80.4 80 80.4 Q75.6 80.4 72 75.6 Q68.6 70.4 71.5 64.4 Z"
-          {...stroke}
-          strokeWidth="2.6"
-        />
-      );
-    case 'bz-chinstrap':
-      return <path d="M61 52 C61.4 70 66 81 80 82.4 C94 81 98.6 70 99 52" {...stroke} strokeWidth="2.4" />;
-    case 'bz-short':
-      return <path d={SHORT} fill={colour} />;
-    case 'bz-full':
-      return (
-        <path
-          d="M60 50 C60 74 66 90 80 92 C94 90 100 74 100 50 C97 60 94 63 88 64 Q80 62 72 64 C66 63 63 60 60 50 Z"
-          fill={colour}
-        />
-      );
-    case 'bz-long':
-      return (
-        <path
-          d="M60 50 C59 80 68 106 80 112 C92 106 101 80 100 50 C97 60 94 63 88 64 Q80 62 72 64 C66 63 63 60 60 50 Z"
-          fill={colour}
-        />
-      );
-    default:
-      return null;
-  }
-};
-
 // Face ------------------------------------------------------------------------------
 
 type FaceProps = {
@@ -598,24 +655,35 @@ type FaceProps = {
   readonly hair: string;
   readonly isFemale: boolean;
   readonly uid: string;
+  /** Which features to draw; leave out for all. The grey model shows none, or just the one being picked. */
+  readonly only?: readonly FacePart[];
 };
 
-export const Face = ({ outfit, skin, brow, hair, isFemale, uid }: FaceProps) => {
+export type FacePart = 'eyes' | 'brows' | 'nose' | 'mouth';
+
+export const Face = ({ outfit, skin, brow, hair, isFemale, uid, only }: FaceProps) => {
+  const has = (part: FacePart) => !only || only.includes(part);
   const shape = EYE_SHAPES[outfit.eyes] ?? EYE_SHAPES['ey-almond'];
   const iris = EYE_COLOURS[outfit.eyeColour] ?? '#6b4024';
   return (
     <>
-      <Brows id={outfit.brows} colour={brow} isFemale={isFemale} />
-      {shape
+      {has('brows') ? <Brows id={outfit.brows} colour={brow} isFemale={isFemale} /> : null}
+      {shape && has('eyes')
         ? ([1, -1] as const).map((side) => (
             <Eye key={side} side={side} shape={shape} iris={iris} skin={skin} isFemale={isFemale} uid={uid} />
           ))
         : null}
-      {isFemale ? null : <Beard id={outfit.beard} colour={shade(hair, -0.1)} />}
-      <Nose id={outfit.nose} line={shade(skin, -0.42)} isFemale={isFemale} />
-      <Mouth id={outfit.mouth} skin={skin} isFemale={isFemale} />
-      <ellipse cx="66" cy="61" rx="4.2" ry="2.8" fill="#ff6f61" opacity={isFemale ? 0.2 : 0.12} />
-      <ellipse cx="94" cy="61" rx="4.2" ry="2.8" fill="#ff6f61" opacity={isFemale ? 0.2 : 0.12} />
+      {isFemale ? null : (
+        <Beard id={outfit.beard} colour={shade(hair, -0.1)} jaw={jawProfile(outfit.face, isFemale)} />
+      )}
+      {has('nose') ? <Nose id={outfit.nose} line={shade(skin, -0.42)} isFemale={isFemale} /> : null}
+      {has('mouth') ? <Mouth id={outfit.mouth} skin={skin} isFemale={isFemale} /> : null}
+      {only ? null : (
+        <>
+          <ellipse cx="66" cy="61" rx="4.2" ry="2.8" fill="#ff6f61" opacity={isFemale ? 0.2 : 0.12} />
+          <ellipse cx="94" cy="61" rx="4.2" ry="2.8" fill="#ff6f61" opacity={isFemale ? 0.2 : 0.12} />
+        </>
+      )}
     </>
   );
 };

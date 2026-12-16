@@ -5,7 +5,7 @@ import type { FootballClient } from './client';
 import { toCupProgress } from './cup-progress';
 import { toLeagueTable } from './league-table';
 import { hunchLeagueOf } from './leagues';
-import { apiFixtureIdOf, toFixture, toFixtureStatus } from './map-fixture';
+import { apiFixtureIdOf, isYouthMatch, toFixture, toFixtureStatus } from './map-fixture';
 import { toOutcome } from './map-outcome';
 import { pickSquadSlots } from './map-squad';
 import { expectedGoals, toForm, toHeadToHead, toTablePreview } from './map-stats';
@@ -118,7 +118,9 @@ export const createFootballFeed = ({
       },
       () => client.fixturesOnDate(date, timeZone),
     );
-    return items.filter((item) => hunchLeagueOf(item.league.id) && toFixtureStatus(item));
+    return items.filter(
+      (item) => hunchLeagueOf(item.league.id) && !isYouthMatch(item) && toFixtureStatus(item),
+    );
   };
 
   /** The matchweek's chosen API-Football ids, worked out once per block. */

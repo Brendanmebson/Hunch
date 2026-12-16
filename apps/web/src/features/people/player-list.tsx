@@ -22,7 +22,7 @@ export const PlayerList = ({ players }: { readonly players: readonly PlayerRow[]
               {player.name === YOU ? 'You' : `@${player.username}`}
             </b>
             <span className="block truncate text-caption text-mute">
-              #{player.rank} in {player.division}
+              {player.rank ? `#${player.rank} in ${player.division}` : player.division}
               {player.followsYou ? ' · follows you' : ''}
             </span>
           </span>

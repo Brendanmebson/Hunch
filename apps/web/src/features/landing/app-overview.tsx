@@ -84,7 +84,7 @@ const CheckInCard = () => (
 
 const QuizCard = () => (
   <>
-    <span className="font-display text-heading font-bold">5 questions</span>
+    <span className="font-display text-heading font-bold">10 questions</span>
     <Mute className="mt-1">The same for everyone, new every day.</Mute>
   </>
 );

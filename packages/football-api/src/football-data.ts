@@ -37,6 +37,8 @@ const COMPETITION_CODES: Readonly<Record<number, string>> = {
   88: 'DED',
   94: 'PPL',
   2: 'CL',
+  4: 'EC',
+  1: 'WC',
 };
 const LEAGUE_IDS: Readonly<Record<string, number>> = Object.fromEntries(
   Object.entries(COMPETITION_CODES).map(([id, code]) => [code, Number(id)]),

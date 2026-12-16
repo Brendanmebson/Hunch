@@ -172,6 +172,176 @@ const ICONS: Readonly<
       </>
     ),
   },
+  // A shadowed player and a question mark.
+  'mystery-player': {
+    from: '#0ea5e9',
+    to: '#0c4a6e',
+    art: (
+      <>
+        <circle cx="32" cy="22" r="9" fill={INK} />
+        <path d="M13 56q0-17 19-17t19 17Z" fill={INK} />
+        <path
+          d="M27 21q0-6 5-6t5 5q0 3-5 5v3"
+          fill="none"
+          stroke={YELLOW}
+          strokeWidth="3.4"
+          strokeLinecap="round"
+        />
+        <circle cx="32" cy="31" r="2" fill={YELLOW} />
+      </>
+    ),
+  },
+  // Letter tiles: one right, one in the wrong place, one missing.
+  'football-word': {
+    from: '#16a34a',
+    to: '#14532d',
+    art: (
+      <>
+        {(
+          [
+            [8, '#1f9d55', 'G'],
+            [24, YELLOW, 'O'],
+            [40, '#fff', 'L'],
+          ] as const
+        ).map(([x, fill, letter]) => (
+          <g key={letter}>
+            <rect x={x} y="20" width="16" height="22" rx="3" fill={fill} stroke={INK} strokeWidth="1.6" />
+            <text x={x + 8} y="36" textAnchor="middle" fontSize="13" fontWeight="800" fill={INK}>
+              {letter}
+            </text>
+          </g>
+        ))}
+        <rect x="8" y="46" width="48" height="5" rx="2.5" fill="#fff" opacity="0.4" />
+      </>
+    ),
+  },
+  // An up arrow over a down arrow.
+  'higher-lower': {
+    from: '#ec4899',
+    to: '#831843',
+    art: (
+      <>
+        <path d="M32 8 49 28H38v6H26v-6H15Z" fill="#fff" />
+        <path d="M32 56 15 36h11v-6h12v6h11Z" fill={YELLOW} />
+      </>
+    ),
+  },
+  // Clubs joined by a path.
+  'career-path': {
+    from: '#f97316',
+    to: '#7c2d12',
+    art: (
+      <>
+        <path
+          d="M14 48Q26 48 28 36T40 24 52 14"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="3"
+          strokeDasharray="4 4"
+          strokeLinecap="round"
+        />
+        {(
+          [
+            [14, 48],
+            [30, 34],
+            [52, 14],
+          ] as const
+        ).map(([x, y]) => (
+          <circle key={x} cx={x} cy={y} r="7" fill={YELLOW} stroke={INK} strokeWidth="2" />
+        ))}
+      </>
+    ),
+  },
+  // Two matching badges.
+  'crest-match': {
+    from: '#6366f1',
+    to: '#312e81',
+    art: (
+      <>
+        {[10, 34].map((x) => (
+          <g key={x}>
+            <path
+              d={`M${x} 14h20v18q0 11-10 15-10-4-10-15Z`}
+              fill="#fff"
+              stroke={INK}
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <path d={`M${x + 10} 20l4 3-1.5 5h-5L${x + 6} 23Z`} fill={INK} />
+          </g>
+        ))}
+        <path d="M31 52h2" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+      </>
+    ),
+  },
+  // A referee's whistle.
+  whistle: {
+    from: '#eab308',
+    to: '#854d0e',
+    art: (
+      <>
+        <path d="M12 30h28l14 8v10q0 6-6 6H22q-10 0-10-12Z" fill="#fff" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+        <circle cx="26" cy="42" r="6" fill={INK} />
+        <rect x="14" y="24" width="24" height="6" rx="2" fill={INK} />
+        <path d="M44 22l6-8M50 28l8-4M38 18l2-9" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+      </>
+    ),
+  },
+  // Players on the line and the flag.
+  offside: {
+    from: '#dc2626',
+    to: '#7f1d1d',
+    art: (
+      <>
+        <path d="M44 6v52" stroke={YELLOW} strokeWidth="2.6" strokeDasharray="4 3" />
+        <circle cx="52" cy="22" r="5" fill="#fff" stroke={INK} strokeWidth="1.6" />
+        <circle cx="52" cy="44" r="5" fill="#1f4fd8" stroke="#fff" strokeWidth="1.6" />
+        <circle cx="30" cy="30" r="5" fill="#1f4fd8" stroke="#fff" strokeWidth="1.6" />
+        <circle cx="38" cy="50" r="5" fill="#fff" stroke={INK} strokeWidth="1.6" />
+        <path d="M10 56V14" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M10 14h14l-4 6 4 6H10Z" fill={YELLOW} stroke={INK} strokeWidth="1.4" strokeLinejoin="round" />
+      </>
+    ),
+  },
+  // A screen with the VAR box drawn on it.
+  var: {
+    from: '#0f766e',
+    to: '#042f2e',
+    art: (
+      <>
+        <rect x="9" y="14" width="46" height="32" rx="4" fill="#0b1218" stroke="#fff" strokeWidth="2.4" />
+        <path d="M14 34h36M20 20v20" stroke="#1f8a53" strokeWidth="2" />
+        <circle cx="30" cy="30" r="3.4" fill={YELLOW} />
+        <circle cx="42" cy="26" r="3.4" fill="#fff" />
+        <path d="M24 54h16M32 46v8" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+        <text x="46" y="42" textAnchor="middle" fontSize="8" fontWeight="800" fill={YELLOW}>VAR</text>
+      </>
+    ),
+  },
+  // Jumbled letter tiles.
+  scrambled: {
+    from: '#a855f7',
+    to: '#581c87',
+    art: (
+      <>
+        {(
+          [
+            [8, 30, -12, 'S'],
+            [24, 20, 8, 'K'],
+            [38, 32, -6, 'A'],
+          ] as const
+        ).map(([x, y, turn, letter]) => (
+          <g key={letter} transform={`rotate(${turn} ${x + 9} ${y + 11})`}>
+            <rect x={x} y={y} width="18" height="22" rx="3.5" fill="#fff" stroke={INK} strokeWidth="1.6" />
+            <text x={x + 9} y={y + 16} textAnchor="middle" fontSize="14" fontWeight="800" fill={INK}>
+              {letter}
+            </text>
+          </g>
+        ))}
+        <path d="M12 18q4-8 12-6M52 14q4 6 0 12" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+      </>
+    ),
+  },
   // A question card.
   quiz: {
     from: '#475569',

@@ -31,6 +31,7 @@ export const queryKeys = {
   groupByCode: (code: string) => ['group-by-code', code] as const,
   messages: (groupId: string) => ['messages', groupId] as const,
   rewards: ['rewards'] as const,
+  repairableStreak: ['repairable-streak'] as const,
   missions: ['missions'] as const,
   gameBoards: ['game-board'] as const,
   gameBoard: (groupId: string, game: GameId, range: GameRange) =>
@@ -43,6 +44,7 @@ export const queryKeys = {
   cupProgress: (leagueId: number) => ['cup-progress', leagueId] as const,
   profile: ['profile'] as const,
   memberPictures: ['member-pictures'] as const,
+  memberOutfits: ['member-outfits'] as const,
   reminders: ['reminders'] as const,
   people: ['people'] as const,
   player: (username: string) => ['people', 'player', username] as const,
@@ -109,6 +111,15 @@ export const useMemberPicturesQuery = () => {
   return useHydratedQuery({
     queryKey: queryKeys.memberPictures,
     queryFn: dataSource.getMemberPictures,
+    staleTime: 5 * 60_000,
+  });
+};
+
+export const useMemberOutfitsQuery = () => {
+  const dataSource = useDataSource();
+  return useHydratedQuery({
+    queryKey: queryKeys.memberOutfits,
+    queryFn: dataSource.getMemberOutfits,
     staleTime: 5 * 60_000,
   });
 };
@@ -381,6 +392,7 @@ const useInvalidateWallet = () => {
       queryKeys.coinBalance,
       queryKeys.entitlements,
       queryKeys.rewards,
+      queryKeys.repairableStreak,
       queryKeys.missions,
       queryKeys.seasonPass,
       // Buying a group perk unlocks these.
@@ -425,6 +437,15 @@ export const useGameBoardQuery = (groupId: string | undefined, game: GameId, ran
   });
 };
 
+export const useBuyGameHintMutation = () => {
+  const dataSource = useDataSource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (game: GameId) => dataSource.buyGameHint(game),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.coinBalance }),
+  });
+};
+
 export const useRecordGamePlayMutation = () => {
   const dataSource = useDataSource();
   const queryClient = useQueryClient();
@@ -446,6 +467,22 @@ export const useClaimRewardMutation = () => {
   const dataSource = useDataSource();
   const invalidate = useInvalidateWallet();
   return useMutation({ mutationFn: dataSource.claimReward, onSuccess: invalidate });
+};
+
+/** The streak that broke in the last day or two and can be won back for coins, or null. */
+export const useRepairableStreakQuery = () => {
+  const dataSource = useDataSource();
+  return useHydratedQuery({
+    queryKey: queryKeys.repairableStreak,
+    queryFn: dataSource.getRepairableStreak,
+    staleTime: 0,
+  });
+};
+
+export const useRepairStreakMutation = () => {
+  const dataSource = useDataSource();
+  const invalidate = useInvalidateWallet();
+  return useMutation({ mutationFn: dataSource.repairStreak, onSuccess: invalidate });
 };
 
 export const useBuyItemMutation = () => {

@@ -18,7 +18,9 @@ import {
   WALL_DISTANCE_M,
 } from './field';
 import { Player, RUN_UP_MS, type Pose } from './figures';
+import { Lives, ModeSwitch, useLives } from './endless';
 import { GameOver } from './game-over';
+import { useGameStore } from './game-store';
 import { GameControls, GameShell } from './game-shell';
 import { buzz, sounds } from './sound';
 import { useFinishGame } from './use-finish-game';
@@ -95,8 +97,10 @@ export const FreeKickGame = () => {
   const [results, setResults] = useState<readonly Result[]>([]);
   const [talk, setTalk] = useState('Pick your spot, then strike it clean.');
   const later = useLater();
+  const [isEndless, setEndless] = useState(false);
+  const lives = useLives();
   const finish = useFinishGame('free-kick');
-  const isOver = results.length >= KICKS;
+  const isOver = isEndless ? lives.isOut : results.length >= KICKS;
   const aimSweep = toAim(useSweep(step === 'aim' && !isOver, 1900));
   const powerSweep = useSweep(step === 'power', 1500);
   const goals = results.filter((result) => result === 'goal').length;
@@ -124,7 +128,12 @@ export const FreeKickGame = () => {
     setTalk(pick(WORDS[result][1]));
     setResults(next);
     setStep('struck');
-    if (next.length === KICKS) finish(next.filter((made) => made === 'goal').length);
+    if (isEndless) {
+      if (result !== 'goal') {
+        lives.lose();
+        if (lives.isLast) useGameStore.getState().recordEndlessRun('free-kick', goals);
+      }
+    } else if (next.length === KICKS) finish(next.filter((made) => made === 'goal').length);
   };
 
   const act = () => {
@@ -168,7 +177,7 @@ export const FreeKickGame = () => {
     <GameShell
       game="free-kick"
       title="Free kick"
-      note="Five kicks, a wall and a keeper."
+      note={isEndless ? 'Endless: three misses and you’re out.' : 'Five kicks, a wall and a keeper.'}
       steps={[
         'Press Set aim while the arrow is where you want to shoot.',
         'Press Shoot to stop the power bar.',
@@ -176,6 +185,13 @@ export const FreeKickGame = () => {
       ]}
     >
       <CharacterLine who="amara" line={talk} />
+      <ModeSwitch
+        game="free-kick"
+        isEndless={isEndless}
+        isLocked={results.length > 0}
+        onChange={setEndless}
+        endlessNote="Three lives: every miss or save costs one."
+      />
       <FieldScene lens={LENS} hit={last === 'goal' ? results.length : 0}>
         <FieldKeeper lens={LENS} dive={struck ? { across: (keeper - 50) / 22, up: 0.3 } : null} />
         <motion.div
@@ -238,24 +254,34 @@ export const FreeKickGame = () => {
       <PowerMeter value={step === 'power' ? powerSweep : step === 'aim' ? 0 : power} />
       <Scoreboard
         message={last ? WORDS[last][0] : step === 'aim' ? 'Aim' : 'Power'}
-        detail={`${goals} goals · kick ${Math.min(results.length + (step === 'struck' ? 0 : 1), KICKS)} of ${KICKS}`}
-        results={results.map((result) => result === 'goal')}
+        detail={
+          isEndless
+            ? `${goals} goals · ${lives.left} lives left`
+            : `${goals} goals · kick ${Math.min(results.length + (step === 'struck' ? 0 : 1), KICKS)} of ${KICKS}`
+        }
+        results={results.map((result) => result === 'goal').slice(-KICKS)}
         total={KICKS}
       />
       {isOver ? (
         <GameOver
-          headline={`I scored ${goals} of ${KICKS} free kicks`}
+          headline={isEndless ? `I scored ${goals} free kicks on endless` : `I scored ${goals} of ${KICKS} free kicks`}
           game="free kick"
           gameId="free-kick"
           score={goals}
           onReplay={() => {
             setResults([]);
+            lives.reset();
             setTalk('Pick your spot, then strike it clean.');
             setStep('aim');
           }}
         />
       ) : (
         <GameControls>
+          {isEndless ? (
+            <p className="mb-2">
+              <Lives left={lives.left} />
+            </p>
+          ) : null}
           <Button size="lg" className="w-full" disabled={step === 'run'} onClick={act}>
             {step === 'aim' ? 'Set aim' : step === 'struck' ? 'Next kick' : 'Shoot'}
           </Button>

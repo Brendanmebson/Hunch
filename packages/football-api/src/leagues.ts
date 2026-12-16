@@ -12,6 +12,8 @@ export const HUNCH_LEAGUES: Readonly<Record<number, { readonly name: string; rea
   2: { name: 'Champions League', isCup: true },
   88: { name: 'Eredivisie', isCup: false },
   94: { name: 'Primeira Liga', isCup: false },
+  4: { name: 'European Championship', isCup: true },
+  1: { name: 'World Cup', isCup: true },
   // Cups and international games. Ids checked against GET /leagues.
   48: { name: 'EFL Cup', isCup: true },
   45: { name: 'FA Cup', isCup: true },

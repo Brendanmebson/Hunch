@@ -5,7 +5,7 @@ import { useId, type CSSProperties, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { clubLogoFor } from '@/lib/football-logos';
 import { kitLogoFor } from '@/lib/kit-logos';
-import { Earrings, Ears, Face, headPath } from './avatar-face';
+import { Earrings, Ears, Face, headPath, jawProfile, type FacePart } from './avatar-face';
 import { HAIR_TOP, HairBack, HairFront } from './avatar-hair';
 import { INK, isLight, shade } from './avatar-paint';
 
@@ -970,6 +970,8 @@ type BottomsProps = {
   readonly kitNumber: number | null;
   readonly crest: string | undefined;
   readonly isFemale: boolean;
+  /** Tucked in: the waist is under a belt, so the crease just below it is left out. */
+  readonly isTucked?: boolean;
 };
 
 /** The club crest over the heart. Without a crest file, a plain dot. */
@@ -1116,7 +1118,7 @@ const ShortsNumber = ({ value, base }: { readonly value: number; readonly base: 
   </text>
 );
 
-const Bottoms = ({ id, club, uid, kitNumber, crest, isFemale }: BottomsProps) => {
+const Bottoms = ({ id, club, uid, kitNumber, crest, isFemale, isTucked = false }: BottomsProps) => {
   const long = LONG_BOTTOMS[id];
   const base = bottomColour(id, club);
   const outline = long ? (isFemale ? SLIM_LONG_LEGS : LONG_LEGS) : isFemale ? SLIM_SHORT_LEGS : SHORT_LEGS;
@@ -1125,7 +1127,12 @@ const Bottoms = ({ id, club, uid, kitNumber, crest, isFemale }: BottomsProps) =>
     <>
       <path d={outline} fill={base} stroke={INK} strokeWidth="1" strokeLinejoin="round" />
       <path d={outline} fill={`url(#${uid}-round)`} />
-      <path d="M61 121.5 Q80 124 99 121.5 M80 123 V135" stroke={fold} strokeWidth="1" fill="none" />
+      <path
+        d={isTucked ? 'M80 123 V135' : 'M61 121.5 Q80 124 99 121.5 M80 123 V135'}
+        stroke={fold}
+        strokeWidth="1"
+        fill="none"
+      />
       {long ? (
         <path
           d="M61 160 Q68 163 72 158 M99 160 Q92 163 88 158 M58.5 180 Q66 184 74 181 M101.5 180 Q94 184 86 181 M66 130 Q68 140 65 148 M94 130 Q92 140 95 148"
@@ -1523,30 +1530,44 @@ const Chest = ({ base }: { readonly base: string }) => (
   />
 );
 
-/** The top of the bottoms pulled up over a tucked-in shirt, with a belt. */
-const Waistband = ({ colour, isFemale }: { readonly colour: string; readonly isFemale: boolean }) => {
-  const x = isFemale ? 65.6 : 61;
-  const side = (from: number, to: number) => `${from} 110 C${from} 114 ${to} 117 ${to} 124`;
+/**
+ * The bottoms carried up to the waist over a tucked-in shirt, with a belt. The real bottoms are
+ * drawn again over the shirt, down to the hips, so their sides, stripes and shading are exactly
+ * the ones below; only the short stretch from the hip to the belt is added, in a straight line.
+ */
+const Waistband = ({ isFemale, uid, ...bottoms }: Omit<BottomsProps, 'isTucked'>) => {
+  const colour = bottomColour(bottoms.id, bottoms.club);
+  const hasStripes = !(LONG_BOTTOMS[bottoms.id] ?? SHORT_BOTTOMS[bottoms.id]);
+  const x = isFemale ? 65.6 : 61.5;
+  const right = 160 - x;
+  const band = `M${x} 110 L60.5 117 L99.5 117 L${right} 110 Q80 112.5 ${x} 110 Z`;
   return (
     <>
-      <path
-        d={`M${side(x, 59.8)} L100.2 124 C100.2 117 ${160 - x} 114 ${160 - x} 110 Q80 112.5 ${x} 110 Z`}
-        fill={colour}
-      />
-      <path d={`M${side(x, 59.8)} M${side(160 - x, 100.2)}`} fill="none" stroke={INK} strokeWidth="1" />
-      <path d={`M${x} 111.5 Q80 114 ${160 - x} 111.5`} stroke="#2a1a10" strokeWidth="3.4" fill="none" />
-      <rect
-        x="76.5"
-        y="110.4"
-        width="7"
-        height="4.8"
-        rx="1"
-        fill="#ffd23f"
-        stroke="#a87f00"
-        strokeWidth="0.8"
-      />
+      <defs>
+        <clipPath id={`${uid}-waist`}>
+          <rect x="40" y="100" width="80" height="38" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${uid}-waist)`}>
+        <Bottoms {...bottoms} isFemale={isFemale} uid={uid} isTucked />
+      </g>
+      <path d={band} fill={colour} />
+      <path d={band} fill={`url(#${uid}-round)`} />
+      <path d={`M${x} 110 L60.5 117 M${right} 110 L99.5 117`} fill="none" stroke={INK} strokeWidth="1" />
+      {hasStripes ? (
+        <path d="M62.4 111 L61.5 121 M97.6 111 L98.5 121" stroke={bottoms.club} strokeWidth="2.4" fill="none" />
+      ) : null}
+      <path d={`M${x} 111.5 Q80 114 ${right} 111.5`} stroke="#2a1a10" strokeWidth="3.4" fill="none" />
+      <rect x="76.5" y="110.4" width="7" height="4.8" rx="1" fill="#ffd23f" stroke="#a87f00" strokeWidth="0.8" />
     </>
   );
+};
+
+/** Hair is stretched a little for a wider jaw, so it never sits inside the face. */
+const hairFit = (shape: string, isFemale: boolean): string | undefined => {
+  const jaw = jawProfile(shape, isFemale);
+  const spread = Math.min(1.12, Math.max(1, jaw.halfWidth(62) / jaw.reference.halfWidth(62)));
+  return spread > 1.005 ? `translate(80 0) scale(${spread.toFixed(3)} 1) translate(-80 0)` : undefined;
 };
 
 const MANNEQUIN_SKIN = '#ececec';
@@ -1567,8 +1588,12 @@ type AvatarFigureProps = {
   readonly label?: string;
   /** A plain grey model with no backdrop, so one part (a hairstyle, a nose) is easy to compare. */
   readonly isMannequin?: boolean;
+  /** On the grey model, the facial features to draw. None by default, so the face is blank. */
+  readonly modelFeatures?: readonly FacePart[];
   /** No backdrop or floor shadow, so the character sits on whatever is behind the picture. */
   readonly isBare?: boolean;
+  /** Show the backdrop even on the grey model, for the backdrop picker. */
+  readonly hasBackdrop?: boolean;
   readonly className?: string;
 };
 
@@ -1580,7 +1605,9 @@ export const AvatarFigure = ({
   view = 'front',
   label,
   isMannequin = false,
+  modelFeatures = [],
   isBare = false,
+  hasBackdrop = false,
   className,
 }: AvatarFigureProps) => {
   const isBack = view === 'back';
@@ -1589,6 +1616,7 @@ export const AvatarFigure = ({
   const arms = poseFor(outfit.pose);
   const torso = isFemale ? FEMALE_TORSO : TORSO;
   const headShape = headPath(outfit.face, isFemale);
+  const fit = hairFit(outfit.face, isFemale);
   const skin = isMannequin
     ? MANNEQUIN_SKIN
     : (SKIN_TONES.find((tone) => tone.id === outfit.skin)?.colour ?? '#c98a5e');
@@ -1664,7 +1692,7 @@ export const AvatarFigure = ({
           <stop offset="1" stopColor="#5a1e00" stopOpacity="0.22" />
         </radialGradient>
       </defs>
-      {isMannequin || isBare ? null : <Backdrop id={outfit.backdrop} uid={uid} />}
+      {(isMannequin || isBare) && !hasBackdrop ? null : <Backdrop id={outfit.backdrop} uid={uid} />}
       {isMannequin || isBare ? null : (
         <ellipse cx="80" cy="196" rx="34" ry="4" fill="#000000" opacity="0.22" />
       )}
@@ -1674,7 +1702,9 @@ export const AvatarFigure = ({
         <BackExtra id={back} />
       </g>
       <g transform={HEAD_PLACE}>
-        <HairBack style={outfit.hair} colour={hair} uid={uid} />
+        <g transform={fit}>
+          <HairBack style={outfit.hair} colour={hair} uid={uid} />
+        </g>
       </g>
       <Legs outfit={outfit} skin={skin} socks={socks} uid={uid} isFemale={isFemale} />
       <Boots id={outfit.boots} socks={socks} isFemale={isFemale} />
@@ -1821,7 +1851,14 @@ export const AvatarFigure = ({
       </g>
 
       {outfit.tuck === 'tk-in' ? (
-        <Waistband colour={bottomColour(outfit.bottom, clubColour)} isFemale={isFemale} />
+        <Waistband
+          id={outfit.bottom}
+          club={clubColour}
+          uid={uid}
+          kitNumber={outfit.kitNumber}
+          crest={clubName ? clubLogoFor(clubName) : undefined}
+          isFemale={isFemale}
+        />
       ) : null}
 
       <g transform={HEAD_PLACE}>
@@ -1830,7 +1867,15 @@ export const AvatarFigure = ({
         <path d={headShape} fill={`url(#${uid}-face)`} stroke={INK} strokeWidth="1.2" />
         {isFemale ? <Earrings id={outfit.earrings} ears={outfit.ears} /> : null}
         {isBack ? null : (
-          <Face outfit={outfit} skin={skin} brow={brow} hair={hair} isFemale={isFemale} uid={uid} />
+          <Face
+            outfit={outfit}
+            skin={skin}
+            brow={brow}
+            hair={hair}
+            isFemale={isFemale}
+            uid={uid}
+            {...(isMannequin ? { only: modelFeatures } : {})}
+          />
         )}
         {isBack ? null : <FaceExtra id={face} />}
         {/* A soft shadow under the hairline, so hair grows from the head. */}
@@ -1844,7 +1889,9 @@ export const AvatarFigure = ({
             fill="none"
           />
         )}
-        <HairFront style={outfit.hair} colour={hair} uid={uid} />
+        <g transform={fit}>
+          <HairFront style={outfit.hair} colour={hair} uid={uid} />
+        </g>
         <HeadExtra id={head} hairTop={hairTop} club={clubColour} />
       </g>
     </svg>

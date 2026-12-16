@@ -24,7 +24,7 @@ export const BottomTabBar = () => {
                 data-tour={`tab-${tab.href.slice(1)}`}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-micro font-semibold transition-colors',
+                  'relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-micro font-semibold transition-colors',
                   active ? 'text-pick' : 'text-mute',
                 )}
               >
@@ -32,7 +32,7 @@ export const BottomTabBar = () => {
                   <span aria-hidden="true" className="absolute top-0 h-0.5 w-8 rounded-full bg-pick" />
                 ) : null}
                 <Icon className="size-5" strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
-                {tab.label}
+                <span className="max-w-full truncate whitespace-nowrap">{tab.shortLabel ?? tab.label}</span>
               </Link>
             </li>
           );

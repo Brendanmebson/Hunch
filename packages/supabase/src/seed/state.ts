@@ -19,6 +19,8 @@ export type SeedPlayerState = {
   readonly ownedItemIds: readonly string[];
   readonly statsPacks: number;
   readonly streakShields: number;
+  /** The streak that last broke, kept so it can be repaired for coins. */
+  readonly brokenStreak: { readonly days: number; readonly brokenOn: string } | null;
   /** Double check-in helpers left: each one doubles the next daily check-in. */
   readonly doubleCheckIns: number;
   readonly isPro: boolean;
@@ -89,6 +91,7 @@ export const DEFAULT_STATE: SeedPlayerState = {
   ownedItemIds: [],
   statsPacks: 0,
   streakShields: 0,
+  brokenStreak: null,
   doubleCheckIns: 0,
   isPro: false,
   groupProGroupId: null,
@@ -227,6 +230,11 @@ const parseReactions = (value: unknown): SeedPlayerState['reactions'] =>
       )
     : DEFAULT_STATE.reactions;
 
+const parseBrokenStreak = (value: unknown): SeedPlayerState['brokenStreak'] =>
+  isRecord(value) && isCount(value.days) && isString(value.brokenOn)
+    ? { days: value.days, brokenOn: value.brokenOn }
+    : null;
+
 /** Keeps each group's readable messages; one bad entry doesn't cost the rest of the history. */
 const parseMessages = (value: unknown): SeedPlayerState['messages'] => {
   if (!isRecord(value)) return DEFAULT_STATE.messages;
@@ -266,6 +274,7 @@ export const parseSeedState = (raw: string | null): SeedPlayerState => {
     ownedItemIds: field(parsed, 'ownedItemIds', isStringArray, DEFAULT_STATE.ownedItemIds),
     statsPacks: field(parsed, 'statsPacks', isCount, DEFAULT_STATE.statsPacks),
     streakShields: field(parsed, 'streakShields', isCount, DEFAULT_STATE.streakShields),
+    brokenStreak: parseBrokenStreak(parsed.brokenStreak),
     doubleCheckIns: field(parsed, 'doubleCheckIns', isCount, DEFAULT_STATE.doubleCheckIns),
     isPro: parsed.isPro === true,
     groupProGroupId: field(parsed, 'groupProGroupId', isNullableString, DEFAULT_STATE.groupProGroupId),

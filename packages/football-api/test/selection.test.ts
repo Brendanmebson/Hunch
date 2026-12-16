@@ -170,3 +170,23 @@ describe('cache with a store', () => {
     ).toBe('fresh');
   });
 });
+
+describe('selectMatches: cups fill spare places', () => {
+  const pick = (id: number, leagueId: number, interest: number) => ({
+    item: match(id, leagueId, 1, 2),
+    interest,
+  });
+
+  it('keeps cups out while the leagues fill the list, and brings them in when they don’t', () => {
+    const cups = [pick(90, 48, 0.7), pick(91, 1168, 0.7)];
+    const full = selectMatches([pick(1, 39, 0.9), pick(2, 39, 0.8), ...cups], { perLeague: 2, total: 2 });
+    expect(full).toEqual([1, 2]);
+    const quiet = selectMatches([pick(1, 39, 0.9), ...cups], { perLeague: 2, total: 10 });
+    expect(quiet).toEqual([1, 90, 91]);
+  });
+
+  it('counts the Champions League as a main competition', () => {
+    expect(selectMatches([pick(1, 2, 0.7), pick(2, 39, 0.9)], { perLeague: 1, total: 1 })).toEqual([2]);
+    expect(selectMatches([pick(1, 2, 0.7), pick(2, 48, 0.9)], { perLeague: 1, total: 1 })).toEqual([1]);
+  });
+});

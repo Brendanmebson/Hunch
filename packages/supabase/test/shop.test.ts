@@ -7,6 +7,7 @@ const source = (stored: Record<string, unknown> = {}, now = MATCHDAY) =>
     storage: createMemoryStorage({ [SEED_STATE_KEY]: JSON.stringify(stored) }),
     now: () => now,
     replyDelayMs: null,
+    roll: () => 0,
   });
 
 describe('rewards', () => {
@@ -130,5 +131,49 @@ describe('demo purchases', () => {
     expect(entitlements.groupProGroupId).toBe('off');
     expect(activePerks(entitlements, 'off')).toHaveLength(4);
     await expect(data.applyDemoPurchase({ kind: 'group_pro', groupId: 'global' })).rejects.toThrow();
+  });
+});
+
+describe('surprise bonus', () => {
+  const rolling = (roll: number) =>
+    createSeedDataSource({
+      storage: createMemoryStorage({ [SEED_STATE_KEY]: JSON.stringify({}) }),
+      now: () => MATCHDAY,
+      replyDelayMs: null,
+      roll: () => roll,
+    });
+
+  it('always pays the base, and a lucky roll adds to it', async () => {
+    expect(await rolling(0.1).claimReward('right-che-avl')).toBe(12);
+    expect(await rolling(0.7).claimReward('right-che-avl')).toBe(18);
+    expect(await rolling(0.9).claimReward('right-che-avl')).toBe(24);
+    expect(await rolling(0.99).claimReward('right-che-avl')).toBe(48);
+  });
+});
+
+describe('streak repair', () => {
+  const day = (date: string) => new Date(`${date}T09:00:00Z`);
+  const brokenStreak = (now: Date) =>
+    createSeedDataSource({
+      storage: createMemoryStorage({
+        [SEED_STATE_KEY]: JSON.stringify({ streakDays: 6, lastCheckInDate: '2026-11-20' }),
+      }),
+      now: () => now,
+      replyDelayMs: null,
+      roll: () => 0,
+    });
+
+  it('records a break and restores the old run plus today for coins', async () => {
+    const data = brokenStreak(day('2026-11-29'));
+    expect(await data.getRepairableStreak()).toBeNull();
+    await data.recordGamePlay('keepy-ups', 4);
+    await data.recordGamePlay('quiz', 0);
+    expect((await data.getRewards()).streakDays).toBe(1);
+    expect(await data.getRepairableStreak()).toEqual({ days: 6, brokenOn: '2026-11-29' });
+    const before = await data.getCoinBalance();
+    expect(await data.repairStreak()).toBe(7);
+    expect(await data.getCoinBalance()).toBe(before - 100);
+    expect((await data.getRewards()).streakDays).toBe(7);
+    await expect(data.repairStreak()).rejects.toThrow('no streak');
   });
 });

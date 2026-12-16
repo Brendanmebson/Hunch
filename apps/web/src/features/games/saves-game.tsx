@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { CharacterLine } from './characters';
 import { Flash, Ripple, Scoreboard } from './effects';
+import { Lives, ModeSwitch, useLives } from './endless';
 import {
   arrivalScale,
   FieldBall,
@@ -19,6 +20,7 @@ import {
 } from './field';
 import { Glove, Player } from './figures';
 import { GameOver } from './game-over';
+import { useGameStore } from './game-store';
 import { GameControls, GameShell } from './game-shell';
 import { buzz, sounds } from './sound';
 import { useFinishGame } from './use-finish-game';
@@ -59,12 +61,15 @@ export const SavesGame = () => {
   const [glove, setGlove] = useState<number | null>(null);
   const [started, setStarted] = useState(false);
   const [talk, setTalk] = useState<string>(() => pick(START_LINES));
+  const [isEndless, setEndless] = useState(false);
+  const lives = useLives();
   const finish = useFinishGame('saves');
   const later = useLater();
   const current = shots.at(-1);
   const saves = shots.filter((shot) => shot.saved).length;
   const isFlying = current?.saved === null;
-  const isOver = shots.length === SHOTS && !isFlying;
+  // Endless goes on past ten shots, until the third goal is let in.
+  const isOver = isEndless ? lives.isOut && !isFlying : shots.length === SHOTS && !isFlying;
   /** Waiting for you to pick a spot and confirm. */
   const isPicking = started && !isFlying && !isOver && (!current || current.saved !== null);
   const [isBetween, setIsBetween] = useState(false);
@@ -86,6 +91,10 @@ export const SavesGame = () => {
       } else sounds.groan();
       buzz(saved ? [30, 60, 90] : 120);
       setTalk(pick(saved ? SAVE_LINES : GOAL_LINES));
+      if (isEndless && !saved) {
+        lives.lose();
+        if (lives.isLast) useGameStore.getState().recordEndlessRun('saves', saves);
+      }
       setShots((list) => [...list.slice(0, -1), { target, saved }]);
       setIsBetween(true);
       later(BETWEEN_MS, () => {
@@ -96,7 +105,7 @@ export const SavesGame = () => {
   };
 
   useEffect(() => {
-    if (isOver) finish(saves);
+    if (isOver && !isEndless) finish(saves);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOver]);
 
@@ -110,7 +119,7 @@ export const SavesGame = () => {
     <GameShell
       game="saves"
       title="Goalkeeper"
-      note="Ten shots. Stop as many as you can."
+      note={isEndless ? 'Endless: three goals and you’re out.' : 'Ten shots. Stop as many as you can.'}
       steps={[
         'Press Start, then tap the spot where you think the ball will go.',
         'Press Confirm. Tunde then shoots at a random spot. Guess right and you save it.',
@@ -118,6 +127,13 @@ export const SavesGame = () => {
       ]}
     >
       <CharacterLine who="tunde" line={talk} />
+      <ModeSwitch
+        game="saves"
+        isEndless={isEndless}
+        isLocked={started}
+        onChange={setEndless}
+        endlessNote="Three lives: every goal you let in costs one."
+      />
       <FieldScene lens={LENS} spot={PENALTY_SPOT_M} hit={current?.saved === false ? shots.length : 0}>
         <FieldKeeper lens={LENS} dive={diveSpot} />
         {/* Tunde steps into every shot. */}
@@ -204,18 +220,24 @@ export const SavesGame = () => {
                   ? 'Saved!'
                   : 'Goal!'
         }
-        detail={`${saves} saved · shot ${shots.length} of ${SHOTS}`}
-        results={shots.flatMap((shot) => (shot.saved === null ? [] : [shot.saved]))}
+        detail={isEndless ? `${saves} saved in a row` : `${saves} saved · shot ${shots.length} of ${SHOTS}`}
+        results={shots.flatMap((shot) => (shot.saved === null ? [] : [shot.saved])).slice(-SHOTS)}
         total={SHOTS}
       />
+      {isEndless && started && !isOver ? (
+        <p className="mt-2 flex justify-start">
+          <Lives left={lives.left} />
+        </p>
+      ) : null}
       {isOver ? (
         <GameOver
-          headline={`I saved ${saves} of ${SHOTS}`}
+          headline={isEndless ? `I saved ${saves} shots on endless goalkeeper` : `I saved ${saves} of ${SHOTS}`}
           game="goalkeeper"
           gameId="saves"
           score={saves}
           onReplay={() => {
             setShots([]);
+            lives.reset();
             setGlove(null);
             setTalk(pick(START_LINES));
           }}

@@ -695,14 +695,28 @@ export const STICKERS_SECTION = {
 
 export const GAMES_SECTION = {
   title: 'No match on? Play one',
-  body: 'Six quick football games, a daily quiz and missions that pay coins. Each game has a leaderboard for your group.',
+  body: 'Sixteen quick football games, two daily puzzles and missions that pay coins. Each game has a leaderboard for your group.',
   cta: 'Play a game',
   shots: [
     { id: 'penalties', title: 'Penalty shootout', note: 'Five kicks against the keeper.' },
     { id: 'free-kick', title: 'Free kick', note: 'Curl it past the wall.' },
     { id: 'keepy-ups', title: 'Keepy-ups', note: 'Don’t let it drop.' },
   ],
-  more: ['Goalkeeper', 'Dribble run', 'Crossbar challenge', 'Daily quiz'],
+  more: [
+    'Mystery player',
+    'Football word',
+    'Higher or lower',
+    'Career path',
+    'Crest match',
+    'Whistle',
+    'Offside',
+    'VAR',
+    'Scrambled',
+    'Goalkeeper',
+    'Dribble run',
+    'Crossbar challenge',
+    'Daily quiz',
+  ],
   reward: `Hit a game’s target for ${GAME_REWARD_COINS} coins, once a day.`,
 } as const;
 

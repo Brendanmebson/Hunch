@@ -5,6 +5,7 @@ import { YOU } from '@hunch/supabase';
 import { Crest } from '@/components/crest';
 import { PageHeader } from '@/components/page-header';
 import { GameBoardPanel } from '@/features/games/game-board';
+import { KudosButton } from '@/features/kudos/kudos-button';
 import { PlayerName } from '@/features/looks/player-name';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
@@ -127,6 +128,9 @@ export const TableScreen = () => {
                       <td className="text-right tabular-nums">{row.rank}</td>
                       <td className="max-w-[12rem] break-words">
                         <PlayerName name={row.playerName} picture linked />
+                        {!isYou && group?.kind === 'private' ? (
+                          <KudosButton groupId={group.id} playerName={row.playerName} className="ml-2 min-h-8 px-2 py-0.5 align-middle text-caption" />
+                        ) : null}
                       </td>
                       <td className="text-right tabular-nums">{row.picks}</td>
                       <td className="text-right tabular-nums">{row.right}</td>

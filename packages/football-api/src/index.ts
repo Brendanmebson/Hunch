@@ -40,6 +40,7 @@ export {
   FOOTBALL_DATA_LEAGUE_IDS,
   type FootballDataClientOptions,
 } from './football-data';
+export { createHybridClient } from './hybrid-client';
 export { toCupProgress } from './cup-progress';
 export { formOf, leagueNumbers, toLeagueTable } from './league-table';
 export {

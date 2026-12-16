@@ -8,6 +8,16 @@ type CallChipsProps = {
   readonly className?: string;
 };
 
+/** Glue "No. 9" and the like together so a name never breaks between a prefix and its number. */
+const keepTogether = (text: string): string => text.replace(/\b(No\.|#)\s+(?=\d)/g, '$1\u00A0');
+
+/** Split off the last word so it can sit with the percent and never wrap alone. */
+const splitLastWord = (text: string): readonly [string, string] => {
+  const glued = keepTogether(text);
+  const at = glued.lastIndexOf(' ');
+  return at === -1 ? ['', glued] : [glued.slice(0, at + 1), glued.slice(at + 1)];
+};
+
 /** The group's call, at most four chips: "Result: Chelsea 72%". The rest live on the match page. */
 export const CallChips = ({ calls, tone = 'light', className }: CallChipsProps) => (
   <ul className={cn('flex flex-wrap gap-1.5', className)}>
@@ -24,10 +34,18 @@ export const CallChips = ({ calls, tone = 'light', className }: CallChipsProps) 
             tone === 'dark' ? 'bg-chalk text-pitch-deep' : 'bg-soft text-ink',
           )}
         >
-          <span className="break-words">{call.text}</span>
-          <span className="ml-1.5 font-medium whitespace-nowrap opacity-70 tabular-nums">
-            {toPercent(call.share)}%
-          </span>
+          {(() => {
+            const [head, tail] = splitLastWord(call.text);
+            return (
+              <span className="text-pretty break-words">
+                {head}
+                <span className="whitespace-nowrap">
+                  {tail}
+                  <span className="ml-1.5 font-medium opacity-70 tabular-nums">{toPercent(call.share)}%</span>
+                </span>
+              </span>
+            );
+          })()}
         </li>
       ))
     )}

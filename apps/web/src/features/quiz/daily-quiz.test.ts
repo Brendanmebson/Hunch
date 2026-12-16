@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { QUIZ_LENGTH, quizFor } from './daily-quiz';
+import { endlessPass, QUIZ_LENGTH, quizFor } from './daily-quiz';
 import { QUESTIONS } from './questions';
 
 describe('daily quiz', () => {
-  it('gives everyone the same five questions on a date, each with its answer among the options', () => {
+  it('gives everyone the same ten questions on a date, each with its answer among the options', () => {
     const quiz = quizFor('2026-12-13');
     expect(quiz).toEqual(quizFor('2026-12-13'));
     expect(quiz).toHaveLength(QUIZ_LENGTH);
@@ -21,5 +21,12 @@ describe('daily quiz', () => {
   it('has no duplicate questions or options', () => {
     expect(new Set(QUESTIONS.map((entry) => entry.question)).size).toBe(QUESTIONS.length);
     for (const entry of QUESTIONS) expect(new Set(entry.options).size).toBe(4);
+  });
+
+  it('runs through the whole bank once per endless pass, answers intact', () => {
+    const pass = endlessPass(Math.random);
+    expect(pass).toHaveLength(QUESTIONS.length);
+    expect(new Set(pass.map((item) => item.question)).size).toBe(QUESTIONS.length);
+    for (const item of pass) expect(item.options).toContain(item.answer);
   });
 });

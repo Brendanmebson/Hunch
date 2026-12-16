@@ -6,6 +6,7 @@ const source = () =>
     storage: createMemoryStorage({}),
     now: () => new Date('2026-11-29T09:00:00Z'),
     replyDelayMs: null,
+    roll: () => 0,
   });
 
 const statusOf = async (data: ReturnType<typeof source>, id: string) =>

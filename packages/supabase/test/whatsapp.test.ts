@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMemoryStorage, createSeedDataSource } from '../src';
 
-const source = () => createSeedDataSource({ storage: createMemoryStorage({}), replyDelayMs: null });
+const source = () => createSeedDataSource({ storage: createMemoryStorage({}), replyDelayMs: null, roll: () => 0 });
 
 describe('WhatsApp verification', () => {
   it('uses a number only once its code has been typed back', async () => {

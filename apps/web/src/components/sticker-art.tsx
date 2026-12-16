@@ -14,7 +14,7 @@ import { FACES, FaceSticker } from './sticker-faces';
 type StickerArtProps = { readonly className?: string | undefined };
 
 const Frame = ({ className, children }: StickerArtProps & { readonly children: ReactNode }) => (
-  <svg viewBox="0 0 48 48" aria-hidden="true" className={cn('size-12 shrink-0 overflow-visible', className)}>
+  <svg viewBox="0 0 48 48" aria-hidden="true" className={cn('size-12 shrink-0 select-none overflow-visible', className)}>
     {children}
   </svg>
 );

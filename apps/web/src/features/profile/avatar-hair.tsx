@@ -41,6 +41,39 @@ export const HAIR_TOP: Readonly<Record<string, number>> = {
   'hs-liberty': 6,
   'hs-rainbow': 8,
   'hs-candy': 6,
+  'hs-crop': 24,
+  'hs-slick': 30,
+  'hs-fringe': 23,
+  'hs-parted': 24,
+  'hs-receding': 26,
+  'hs-messy': 19,
+  'hs-bowl': 23,
+  'hs-bangs': 22,
+  'hs-blunt': 22,
+  'hs-pigtails': 24,
+  'hs-sidebraid': 22,
+  'hs-highpony': 8,
+  'hs-curlylong': 16,
+  'hs-shag': 22,
+  'hs-pomp': 7,
+  'hs-undercutbun': 9,
+  'hs-braidpair': 24,
+  'hs-lowtail': 24,
+  'hs-wolf': 21,
+  'hs-curtain': 23,
+  'hs-hime': 22,
+  'hs-halfup': 14,
+  'hs-messybun': 8,
+  'hs-sideswept': 20,
+  'hs-curlyfade': 18,
+  'hs-dreadtop': 8,
+  'hs-pixie': 21,
+  'hs-lob': 22,
+  'hs-longwaves': 22,
+  'hs-horseshoe': 30,
+  'hs-bantu': 19,
+  'hs-afrofade': 12,
+  'hs-lineup': 30,
 };
 
 // Shapes ----------------------------------------------------------------------------
@@ -355,6 +388,559 @@ const LongBehind = ({ colour, uid }: Paint) => (
 
 const PINK = '#ff4fa3';
 
+const FLIP = 'matrix(-1 0 0 1 160 0)';
+const FRINGE_TO = 'C100 46 99.6 43.5 98.6 42 Q80 46.5 61.4 42 C60.4 43.5 60 46 60 51 Z';
+const SIDE_PANEL = 'M58 51 C56.4 70 55.4 88 50 104 L57 104 C61 90 62 70 60.4 51 Z';
+const STRAIGHT_PANEL = 'M58 50 C56.6 68 55.6 84 54.6 98 L61.4 98 C61.6 84 61.6 68 60.4 51 Z';
+const BLUNT_BACK = 'M80 22 C62 22 52 34 53 52 L52.5 98 L107.5 98 L107 52 C108 34 98 22 80 22 Z';
+const PIGTAIL = 'M58 45 C47 49 43 66 46 90 C49 96 57 95 59 88 C57 72 59 58 62 47 Z';
+
+/** Both sides of the head, the second the mirror of the first. */
+const Pair = ({ children }: { readonly children: ReactNode }) => (
+  <>
+    {children}
+    <g transform={FLIP}>{children}</g>
+  </>
+);
+
+const CURLY_SIDES: readonly Puff[] = [
+  [56, 56, 8],
+  [54, 68, 8.5],
+  [53, 80, 8.5],
+  [55, 92, 8],
+  [104, 56, 8],
+  [106, 68, 8.5],
+  [107, 80, 8.5],
+  [105, 92, 8],
+];
+
+const BUN_TOP = 'M72 20 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 Z';
+const WAVY_PANEL =
+  'M58 51 C52 62 62 72 55 84 C50 94 60 100 54 108 L62 108 C66 100 58 92 63 82 C68 72 60 62 62 51 Z';
+const LOB_BACK =
+  'M57 50 C53 30 66 22 80 22 C94 22 107 30 103 50 C104 64 106 76 100 86 L90 84 L70 84 L60 86 C54 76 56 64 57 50 Z';
+const HIME_LOCK = 'M58 50 C56.6 62 56 72 56 80 L62 80 C62 70 61.6 60 60.4 51 Z';
+const WOLF_BACK =
+  'M80 22 C62 22 52 34 53 52 C54 68 48 84 52 100 L58 92 L62 104 L68 94 L74 106 L80 96 L86 106 L92 94 L98 104 L102 92 L108 100 C112 84 106 68 107 52 C108 34 98 22 80 22 Z';
+
+const BANTU: readonly Puff[] = [
+  [64, 32, 5.5],
+  [72, 27, 6],
+  [80, 25, 6],
+  [88, 27, 6],
+  [96, 32, 5.5],
+  [62, 41, 5],
+  [98, 41, 5],
+  [76, 35, 5.5],
+  [84, 35, 5.5],
+];
+
+const FADE_CURLS: readonly Puff[] = [
+  [66, 33, 6.5],
+  [74, 27, 7.5],
+  [84, 26, 7.5],
+  [93, 31, 7],
+  [80, 33, 7.5],
+  [61, 42, 5],
+  [99, 42, 5],
+];
+
+const FADE_AFRO: readonly Puff[] = [
+  [62, 40, 8],
+  [64, 31, 9.5],
+  [72, 24, 10],
+  [84, 22, 10.5],
+  [94, 27, 10],
+  [98, 38, 8.5],
+  [80, 31, 12],
+];
+
+const DREAD_TOPS = [
+  'M66 34 Q61 26 63 17',
+  'M72 31 Q69 22 71 13',
+  'M80 30 Q80 20 80 11',
+  'M88 31 Q91 22 89 13',
+  'M94 34 Q99 26 97 17',
+];
+
+const EXTRA_BACK2 = (style: string, paint: Paint): ReactNode => {
+  const { colour } = paint;
+  switch (style) {
+    case 'hs-wolf':
+      return (
+        <>
+          <Mass d={WOLF_BACK} {...paint} />
+          <Strands
+            colour={colour}
+            d="M58 60 Q56 80 56 96 M66 70 Q66 86 64 100 M102 60 Q104 80 104 96 M94 70 Q94 86 96 100"
+          />
+        </>
+      );
+    case 'hs-curtain':
+    case 'hs-longwaves':
+      return (
+        <>
+          <Mass d={LONG_BACK} {...paint} />
+          <Strands colour={colour} d="M57 58 Q58 80 52 104 M63 72 Q65 90 60 108 M103 58 Q102 80 108 104" />
+        </>
+      );
+    case 'hs-hime':
+      return (
+        <>
+          <Mass d={BLUNT_BACK} {...paint} />
+          <Strands colour={colour} d="M57 58 Q56 80 56 96 M103 58 Q104 80 104 96" />
+        </>
+      );
+    case 'hs-halfup':
+      return <Mass d={LONG_BACK} {...paint} />;
+    case 'hs-lob':
+      return (
+        <>
+          <Mass d={LOB_BACK} {...paint} />
+          <Strands colour={colour} d="M58 62 Q58 74 62 82 M102 62 Q102 74 98 82" />
+        </>
+      );
+    default:
+      return null;
+  }
+};
+
+const EXTRA_FRONT2 = (style: string, paint: Paint): ReactNode => {
+  const { colour } = paint;
+  switch (style) {
+    case 'hs-pomp':
+      return (
+        <>
+          <Fade {...paint} />
+          <Mass
+            d="M59.5 40 C51 23 70 8 91 11 C107 13 110 30 100.5 40 C95 31 88 36 80 35 C72 34 65 33 59.5 40 Z"
+            {...paint}
+          />
+          <Strands
+            colour={colour}
+            d="M62 34 Q60 18 80 11 M68 33 Q68 20 88 13 M76 33 Q80 22 98 18 M86 33 Q92 26 102 28"
+          />
+        </>
+      );
+    case 'hs-undercutbun':
+      return (
+        <>
+          <Fade {...paint} />
+          <Mass
+            d="M62 38 C62 30 70 27 80 27 C90 27 98 30 98 38 C92 33 88 35 80 34 C72 35 68 33 62 38 Z"
+            {...paint}
+          />
+          <Mass d={BUN_TOP} {...paint} />
+          <Strands colour={colour} d="M74 19 Q80 14 86 19 M68 33 Q80 27 92 33" />
+        </>
+      );
+    case 'hs-braidpair':
+      return (
+        <>
+          <Mass
+            d={`${CAP_EDGE} L100 51 C100 44 97.5 39.5 92 40 Q84 38 80 31 Q76 38 68 40 C62.5 39.5 60 44 60 51 Z`}
+            {...paint}
+          />
+          <Strands colour={colour} d="M80 30 Q70 28 62 38 M80 30 Q90 28 98 38" />
+          <Rope d="M60 48 C54 62 57 80 54 102" colour={shade(colour, -0.06)} width={5.6} dash="1.2 2" />
+          <Rope d="M100 48 C106 62 103 80 106 102" colour={shade(colour, -0.06)} width={5.6} dash="1.2 2" />
+          <Pair>
+            <circle cx="54" cy="103" r="2.8" fill="#d62828" stroke={INK} strokeWidth="1" />
+          </Pair>
+        </>
+      );
+    case 'hs-lowtail':
+      return (
+        <>
+          <Mass
+            d="M57.8 51 C54 35 60 24 72 22.5 C90 14.5 108 28 102.2 51 L100 51 C100 43 98 39.5 94 37.5 C87 32 77 35 69 38.5 C63 41 60 45 60 51 Z"
+            {...paint}
+          />
+          <Strands colour={colour} d="M71 36 Q82 25 97 36 M74 27 Q87 17 97 27" />
+          <Mass
+            d="M100 44 C110 56 111 74 107 92 C105 100 110 106 106 113 C100 111 98 100 100 90 C102 76 102 60 99 46 Z"
+            {...paint}
+          />
+          <Strands colour={colour} d="M102 54 Q107 72 104 92" />
+          <circle cx="100.6" cy="48" r="2.8" fill="#f5b700" stroke={INK} strokeWidth="1" />
+        </>
+      );
+    case 'hs-wolf':
+      return (
+        <>
+          <Mass
+            d="M57.8 51 C54 32 64 22 80 22 C96 22 106 32 102.2 51 C104 62 109 74 104 90 L100 82 L99 94 L94 80 C98 70 99 60 100 51 C99 44 96 40 91 40 Q86 36 80 34 Q74 36 69 40 C64 40 61 44 60 51 C61 60 62 70 66 80 L61 94 L60 82 L56 90 C51 74 56 62 57.8 51 Z"
+            {...paint}
+          />
+          <Strands
+            colour={colour}
+            d="M80 33 Q68 30 62 42 M80 33 Q92 30 98 42 M72 26 Q60 30 58 46 M88 26 Q100 30 102 46"
+          />
+        </>
+      );
+    case 'hs-curtain':
+      return (
+        <>
+          <Pair>
+            <Mass d={SIDE_PANEL} {...paint} />
+          </Pair>
+          <Mass
+            d={`${CAP_EDGE} L100 51 C99 46 96 42.5 90 41 Q82 39 80 33 Q78 39 70 41 C64 42.5 61 46 60 51 Z`}
+            {...paint}
+          />
+          <Strands
+            colour={colour}
+            d="M80 32 Q68 31 61 44 M80 32 Q92 31 99 44 M80 28 Q66 27 58 46 M80 28 Q94 27 102 46"
+          />
+        </>
+      );
+    case 'hs-hime':
+      return (
+        <>
+          <Pair>
+            <Mass d={HIME_LOCK} {...paint} />
+          </Pair>
+          <Mass d={`${CAP_EDGE} L100 51 ${FRINGE_TO}`} {...paint} />
+          <Strands colour={colour} d="M68 30 Q66 38 66 43 M80 28 Q80 38 80 44 M92 30 Q94 38 94 43" />
+        </>
+      );
+    case 'hs-halfup':
+      return (
+        <>
+          <Pair>
+            <Mass d={SIDE_PANEL} {...paint} />
+          </Pair>
+          <Mass
+            d={BUN_TOP.replace('M72 20', 'M73 20')
+              .replace('a8 8', 'a7 7')
+              .replace('16 0', '14 0')
+              .replace('-16', '-14')}
+            {...paint}
+          />
+          <Mass
+            d={`${CAP_EDGE} L100 51 C100 44 97.5 39.5 92 40 Q84 38 80 31 Q76 38 68 40 C62.5 39.5 60 44 60 51 Z`}
+            {...paint}
+          />
+          <Strands colour={colour} d="M80 30 Q70 28 62 38 M80 30 Q90 28 98 38" />
+        </>
+      );
+    case 'hs-messybun':
+      return (
+        <>
+          <Mass d={CAP} edge={CAP_EDGE} {...paint} />
+          <Strands colour={colour} d="M64 39 Q72 29 94 30 M70 35 Q80 28 96 31 M60 46 Q62 36 70 30" />
+          <Mass d="M69 27 C65 17 73 9 82 11 C92 9 99 17 93 27 C88 23 76 23 69 27 Z" {...paint} />
+          <Strands colour={colour} d="M72 21 Q78 14 86 16 M78 25 Q86 19 92 21" />
+          <path
+            d="M62 44 Q58 54 60 62 M98 44 Q102 54 100 62"
+            stroke={colour}
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            fill="none"
+          />
+        </>
+      );
+    case 'hs-sideswept':
+      return (
+        <>
+          <Mass
+            d="M57.8 51 C54 33 62 22 76 21 C92 19 106 28 102.2 51 L100 51 C100 42 96 36 88 35 C80 40 70 38 62 44 L60 51 Z"
+            {...paint}
+          />
+          <Strands colour={colour} d="M62 42 Q74 36 90 32 M66 36 Q78 28 96 30 M72 28 Q84 22 98 28" />
+        </>
+      );
+    case 'hs-curlyfade':
+      return (
+        <>
+          <Fade {...paint} />
+          <Cloud puffs={FADE_CURLS} {...paint} />
+        </>
+      );
+    case 'hs-dreadtop':
+      return (
+        <>
+          <Fade {...paint} />
+          <Mass
+            d="M62 38 C62 30 70 27 80 27 C90 27 98 30 98 38 C92 33 88 35 80 34 C72 35 68 33 62 38 Z"
+            {...paint}
+          />
+          <Ropes paths={DREAD_TOPS} colour={shade(colour, -0.04)} width={4.4} dash="0.8 3" />
+        </>
+      );
+    case 'hs-pixie':
+      return (
+        <>
+          <Mass
+            d="M57.8 58 C53 40 60 24 76 21.5 C94 19 107 30 102.2 58 L100.4 52 C99.4 44 96 40 90 40 C84 38 76 41 68 44 C64 46 61 49 59.6 52 Z"
+            {...paint}
+          />
+          <Strands colour={colour} d="M62 42 Q74 36 90 33 M66 35 Q78 27 96 30 M59 52 Q58 55 58 58" />
+        </>
+      );
+    case 'hs-lob':
+      return (
+        <>
+          <Pair>
+            <Mass d="M58 50 C56.4 62 56.2 74 60 86 L66 84 C62 74 62 62 60.4 51 Z" {...paint} />
+          </Pair>
+          <Mass
+            d={`${CAP_EDGE} L100 51 C99 46 96 42.5 90 41 Q82 39 80 33 Q78 39 70 41 C64 42.5 61 46 60 51 Z`}
+            {...paint}
+          />
+          <Strands colour={colour} d="M80 32 Q68 31 61 44 M80 32 Q92 31 99 44" />
+        </>
+      );
+    case 'hs-longwaves':
+      return (
+        <>
+          <Pair>
+            <Mass d={WAVY_PANEL} {...paint} />
+          </Pair>
+          <Mass
+            d={`${CAP_EDGE} L100 51 C99 46 96 42.5 90 41 Q82 39 80 33 Q78 39 70 41 C64 42.5 61 46 60 51 Z`}
+            {...paint}
+          />
+          <Strands
+            colour={colour}
+            d="M80 32 Q68 31 61 44 M80 32 Q92 31 99 44 M60 62 Q56 72 60 82 M100 62 Q104 72 100 82"
+          />
+        </>
+      );
+    case 'hs-horseshoe':
+      return (
+        <Pair>
+          <Mass d="M58.2 52 C57.6 44 59 38.5 62.4 35.5 C63.4 41 63 47 62.2 54 Z" {...paint} />
+        </Pair>
+      );
+    case 'hs-bantu':
+      return (
+        <>
+          <Fade {...paint} />
+          <Cloud puffs={BANTU} {...paint} />
+        </>
+      );
+    case 'hs-afrofade':
+      return (
+        <>
+          <Fade {...paint} />
+          <Cloud puffs={FADE_AFRO} {...paint} />
+        </>
+      );
+    case 'hs-lineup':
+      return (
+        <>
+          <Mass
+            d={`${SCALP_EDGE} L100 51 C100 44 99 40 96 37 C90 34.5 70 34.5 64 37 C61 40 60 44 60 51 Z`}
+            {...paint}
+          />
+          <Strands colour={colour} d="M64 37 Q80 33 96 37" />
+        </>
+      );
+    default:
+      return null;
+  }
+};
+
+const EXTRA_BACK = (style: string, paint: Paint): ReactNode => {
+  const { colour } = paint;
+  switch (style) {
+    case 'hs-bangs':
+      return (
+        <>
+          <Mass d={LONG_BACK} {...paint} />
+          <Strands colour={colour} d="M57 58 Q58 80 52 104 M63 72 Q65 90 60 108 M103 58 Q102 80 108 104" />
+        </>
+      );
+    case 'hs-blunt':
+      return (
+        <>
+          <Mass d={BLUNT_BACK} {...paint} />
+          <Strands colour={colour} d="M57 58 Q56 80 56 96 M63 62 Q62 80 62 96 M103 58 Q104 80 104 96" />
+        </>
+      );
+    case 'hs-pigtails':
+      return (
+        <>
+          <Pair>
+            <Mass d={PIGTAIL} {...paint} />
+          </Pair>
+          <Strands colour={colour} d="M52 56 Q48 72 50 88 M108 56 Q112 72 110 88" />
+        </>
+      );
+    case 'hs-highpony':
+      return (
+        <>
+          <Mass d="M72 25 C62 13 74 3 88 5 C102 8 108 20 98 30 C94 26 88 25 82 25 Z" {...paint} />
+          <Strands colour={colour} d="M76 20 Q80 10 90 9 M84 24 Q94 18 99 22" />
+        </>
+      );
+    case 'hs-curlylong':
+      return <Cloud puffs={CURLY_SIDES} {...paint} />;
+    default:
+      return EXTRA_BACK2(style, paint);
+  }
+};
+
+const EXTRA_FRONT = (style: string, paint: Paint): ReactNode => {
+  const { colour, uid } = paint;
+  switch (style) {
+    case 'hs-crop':
+      return (
+        <>
+          <Mass
+            d="M57.8 51 C55.5 33 65.5 24.5 80 24.5 C94.5 24.5 104.5 33 102.2 51 L100 51 C100 45 99 42 96 40.5 L92 43.5 L88 39.5 L83.5 43.5 L79 39.5 L74.5 43.5 L70 39.5 L65.5 43.5 C62 44.5 60.5 46.5 60 51 Z"
+            {...paint}
+          />
+          <Strands colour={colour} d="M66 34 Q80 27 95 34 M64 39 Q70 32 78 30 M84 30 Q92 31 98 37" />
+        </>
+      );
+    case 'hs-slick':
+      return (
+        <>
+          <Mass
+            d={`${CAP_EDGE} L100 51 C100 44 98.5 40 95.5 37.5 C90 34 70 34 64.5 37.5 C61.5 40 60 44 60 51 Z`}
+            {...paint}
+          />
+          <Strands colour={colour} d="M64 38 Q80 24 98 38 M62 43 Q80 29 99 43 M70 33 Q80 27 90 33" />
+        </>
+      );
+    case 'hs-fringe':
+      return (
+        <>
+          <Mass
+            d={`${CAP_EDGE} L100 51 C100 47 100 45 99 44 Q80 47.5 61 44 C60 45 60 47 60 51 Z`}
+            {...paint}
+          />
+          <Strands
+            colour={colour}
+            d="M68 30 Q66 38 66 44 M76 28 Q75 37 75 45 M84 28 Q85 37 85 45 M92 30 Q94 38 94 44"
+          />
+        </>
+      );
+    case 'hs-parted':
+      return (
+        <>
+          <Mass
+            d={`${CAP_EDGE} L100 51 C100 44 97.5 39.5 92 40 Q84 38 80 31 Q76 38 68 40 C62.5 39.5 60 44 60 51 Z`}
+            {...paint}
+          />
+          <Strands
+            colour={colour}
+            d="M80 30 Q70 28 62 38 M80 30 Q90 28 98 38 M80 27 Q68 25 59 40 M80 27 Q92 25 101 40"
+          />
+        </>
+      );
+    case 'hs-receding':
+      return (
+        <>
+          <Pair>
+            <Mass
+              d="M57.8 51 C55.8 38 60 28.5 70 25.5 C66 31 63.5 38 63.2 45 C61.5 46.5 60.2 48.5 60 51 Z"
+              {...paint}
+            />
+          </Pair>
+          <Mass d="M69 26 C75 22 85 22 91 26 C87 32 73 32 69 26 Z" {...paint} />
+        </>
+      );
+    case 'hs-messy':
+      return (
+        <>
+          <Mass
+            d="M57.8 51 C54 38 58 28 64 24 L67 28 L71 20 L76 26 L81 18 L86 26 L91 20 L94 28 L98 24 C104 30 106 40 102.2 51 L100 51 C100 44 98 40 94 38 C88 35 72 35 66 38 C62 40 60 45 60 51 Z"
+            {...paint}
+          />
+          <Strands colour={colour} d="M68 33 Q70 26 74 24 M80 32 Q82 24 85 22 M90 33 Q93 27 96 26" />
+        </>
+      );
+    case 'hs-bowl':
+      return (
+        <>
+          <Mass
+            d="M57 51 C54 32 64 23 80 23 C96 23 106 32 103 51 L100.4 51 C100 42 97 38.5 92 38 Q80 40.5 68 38 C63 38.5 60 42 59.6 51 Z"
+            {...paint}
+          />
+          <Strands colour={colour} d="M66 32 Q80 26 94 32 M64 37 Q80 31 96 37" />
+        </>
+      );
+    case 'hs-bangs':
+      return (
+        <>
+          <Pair>
+            <Mass d={SIDE_PANEL} {...paint} />
+          </Pair>
+          <Mass d={`${CAP_EDGE} L100 51 ${FRINGE_TO}`} {...paint} />
+          <Strands
+            colour={colour}
+            d="M66 30 Q64 38 63 43 M74 28 Q73 38 72 44 M86 28 Q87 38 88 44 M94 30 Q96 38 97 43"
+          />
+        </>
+      );
+    case 'hs-blunt':
+      return (
+        <>
+          <Pair>
+            <Mass d={STRAIGHT_PANEL} {...paint} />
+          </Pair>
+          <Mass d={`${CAP_EDGE} L100 51 ${FRINGE_TO}`} {...paint} />
+          <Strands colour={colour} d="M68 30 Q66 38 66 43 M80 28 Q80 38 80 44 M92 30 Q94 38 94 43" />
+        </>
+      );
+    case 'hs-pigtails':
+      return (
+        <>
+          <Mass d={CAP} edge={CAP_EDGE} {...paint} />
+          <Strands colour={colour} d="M64 39 Q72 29 94 30 M70 35 Q80 28 96 31 M60 46 Q62 36 70 30" />
+          <Pair>
+            <circle cx="58.5" cy="47" r="3.4" fill="#d62828" stroke={INK} strokeWidth="1" />
+          </Pair>
+        </>
+      );
+    case 'hs-sidebraid':
+      return (
+        <>
+          <Mass
+            d="M57.8 51 C54 35 60 24 72 22.5 C90 14.5 108 28 102.2 51 L100 51 C100 43 98 39.5 94 37.5 C87 32 77 35 69 38.5 C63 41 60 45 60 51 Z"
+            {...paint}
+          />
+          <Strands colour={colour} d="M71 36 Q82 25 97 36 M74 27 Q87 17 97 27 M65 39 Q61 43 60 49" />
+          <Rope
+            d="M98 44 C107 56 105 70 101 82 C99 92 103 100 99 110"
+            colour={shade(colour, -0.08)}
+            width={5.4}
+            dash="1.2 2"
+          />
+          <circle cx="99" cy="110" r="2.6" fill="#f5b700" stroke={INK} strokeWidth="1" />
+        </>
+      );
+    case 'hs-highpony':
+      return (
+        <>
+          <Mass d={CAP} edge={CAP_EDGE} {...paint} />
+          <Strands colour={colour} d="M64 39 Q72 29 94 30 M70 35 Q80 28 96 31 M60 46 Q62 36 70 30" />
+          <circle cx="86" cy="25" r="3.6" fill="#f5b700" stroke={INK} strokeWidth="1" />
+        </>
+      );
+    case 'hs-curlylong':
+      return <Cloud puffs={CURLS} colour={colour} uid={uid} />;
+    case 'hs-shag':
+      return (
+        <>
+          <Mass
+            d="M57.8 51 C54 32 64 22 80 22 C96 22 106 32 102.2 51 C104 60 106 70 103 78 L99 72 L99.5 82 L95 74 L100 51 C99 44 97 39 92 38 Q84 42 76 38 Q66 40 62 44 L61 51 L65 74 L60.5 82 L61 72 L57 78 C54 70 56 60 57.8 51 Z"
+            {...paint}
+          />
+          <Strands
+            colour={colour}
+            d="M62 36 Q80 24 98 36 M60 56 Q58 66 58 74 M100 56 Q102 66 102 74 M70 33 Q76 29 84 30"
+          />
+        </>
+      );
+    default:
+      return EXTRA_FRONT2(style, paint);
+  }
+};
+
 export const HairBack = ({ style, colour, uid }: Paint & { readonly style: string }) => {
   const paint = { colour, uid };
   switch (style) {
@@ -420,7 +1006,7 @@ export const HairBack = ({ style, colour, uid }: Paint & { readonly style: strin
     case 'hs-boxbraids':
       return <Ropes paths={BOX_BEHIND} colour={shade(colour, -0.1)} width={4.8} />;
     default:
-      return null;
+      return EXTRA_BACK(style, paint);
   }
 };
 
@@ -845,6 +1431,8 @@ export const HairFront = ({ style, colour, uid }: Paint & { readonly style: stri
         </>
       );
     default:
-      return <ellipse cx="72" cy="34" rx="6" ry="2.4" fill="#ffffff" opacity="0.22" />;
+      return (
+        EXTRA_FRONT(style, paint) ?? <ellipse cx="72" cy="34" rx="6" ry="2.4" fill="#ffffff" opacity="0.22" />
+      );
   }
 };

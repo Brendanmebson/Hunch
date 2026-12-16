@@ -13,6 +13,7 @@ const source = (stored: Record<string, unknown> = {}) =>
     storage: createMemoryStorage({ [SEED_STATE_KEY]: JSON.stringify(stored) }),
     now: () => new Date('2026-11-29T09:00:00Z'),
     replyDelayMs: null,
+    roll: () => 0,
   });
 
 describe('seed profile', () => {

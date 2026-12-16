@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { missionRows, MISSIONS, weekStartOf, type MissionCounts } from '../src';
+import { GAME_IDS, GAME_RULES, gameQuestsFor, missionRows, MISSIONS, weekStartOf, type MissionCounts } from '../src';
 
 const NOTHING: MissionCounts = {
   today: { matchesPicked: 0, messagesSent: 0, gamesPlayed: 0 },
@@ -48,6 +48,34 @@ describe('missions', () => {
       today: '2026-12-13',
     });
     expect(first?.status).toBe('claimed');
+  });
+
+  it('asks for two different random games a day, the same for everyone, and varies by day', () => {
+    const seen = new Set<string>();
+    for (let day = 1; day <= 40; day++) {
+      const date = new Date(Date.UTC(2026, 11, day)).toISOString().slice(0, 10);
+      const [first, second] = gameQuestsFor(date);
+      expect(gameQuestsFor(date)).toEqual([first, second]);
+      expect(first).not.toBe(second);
+      seen.add(`${first}`);
+      seen.add(`${second}`);
+    }
+    expect(seen.size).toBeGreaterThan(GAME_IDS.length / 2);
+  });
+
+  it('shows game quests only where the day’s scores are known, and pays them once the target is reached', () => {
+    expect(missionRows({ counts: NOTHING, claimedIds: [], today: '2026-12-16' }).filter((row) => row.claimId.includes(':d-game-'))).toEqual([]);
+    const [game] = gameQuestsFor('2026-12-16');
+    if (!game) throw new Error('no quest');
+    const rows = missionRows({
+      counts: { ...NOTHING, today: { ...NOTHING.today, gameBests: { [game]: GAME_RULES[game].coinTarget } } },
+      claimedIds: [],
+      today: '2026-12-16',
+    });
+    const quests = rows.filter((row) => row.claimId.includes(':d-game-'));
+    expect(quests).toHaveLength(2);
+    expect(quests.find((row) => row.claimId === `mission:d-game-${game}:2026-12-16`)?.status).toBe('available');
+    expect(quests.filter((row) => row.status === 'in_progress')).toHaveLength(1);
   });
 
   it('matches the targets and amounts in the database', () => {

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Crest, LeagueLogo } from '@/components/crest';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
+import { leagueLogoFor } from '@/lib/football-logos';
 import { useLeagueTableQuery } from '@/lib/data/queries';
 import { PageHeader } from '@/components/page-header';
 import { COMPETITION_GROUPS, cupStageLabel, type Cup } from './competitions';
@@ -206,7 +207,7 @@ export const LeaguesScreen = () => {
   const league = group?.leagueId ? realLeagueById(group.leagueId) : undefined;
 
   return (
-    <section aria-label="Leagues and cups">
+    <section aria-label="Leagues and cups" className="mx-auto max-w-[760px] px-4 pt-8 pb-24 sm:px-6 lg:max-w-[1320px]">
       <PageHeader title="Leagues & Cups">
         The real tables, plus the cups and international games, and how far each has got. Form is each
         club’s last five, newest on the right.
@@ -267,9 +268,13 @@ const SNIPPET_CUPS = 3;
 
 const CupStageRow = ({ cup }: { readonly cup: Cup }) => {
   const view = useCupView(cup);
+  const logo = leagueLogoFor(cup.league);
   return (
-    <span className="flex items-baseline justify-between gap-3">
-      <span className="truncate font-semibold">{cup.name}</span>
+    <span className="flex items-center justify-between gap-3">
+      <span className="flex min-w-0 items-center gap-2">
+        {logo ? <LeagueLogo src={logo} className="size-6" /> : null}
+        <span className="truncate font-semibold">{cup.name}</span>
+      </span>
       <span className="shrink-0 text-mute">{view.isLoading ? '…' : cupStageLabel(view.cup)}</span>
     </span>
   );

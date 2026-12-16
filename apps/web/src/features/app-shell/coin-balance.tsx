@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { CoinIcon } from '@/components/coin-icon';
 import { cn } from '@/lib/cn';
 import { useCoinBalanceQuery } from '@/lib/data/queries';
@@ -12,6 +13,15 @@ const coinFormat = new Intl.NumberFormat('en-NG');
 export const CoinBalance = () => {
   const { data: balance } = useCoinBalanceQuery();
   const inShop = usePathname().startsWith('/shop');
+  const previous = useRef<number | undefined>(undefined);
+  const [pops, setPops] = useState(0);
+
+  // The coin pops when the balance goes up, so a reward is felt even without the reveal.
+  useEffect(() => {
+    if (balance === undefined) return;
+    if (previous.current !== undefined && balance > previous.current) setPops((count) => count + 1);
+    previous.current = balance;
+  }, [balance]);
 
   return (
     <Link
@@ -26,7 +36,9 @@ export const CoinBalance = () => {
         inShop ? 'border-referee-deep' : 'border-line',
       )}
     >
-      <CoinIcon />
+      <span key={pops} className={cn('inline-flex', pops > 0 && 'animate-flame-light')}>
+        <CoinIcon />
+      </span>
       {balance === undefined ? (
         <span className="h-4 w-8 animate-pulse rounded bg-soft" />
       ) : (

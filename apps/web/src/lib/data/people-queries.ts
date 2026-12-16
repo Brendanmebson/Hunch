@@ -67,7 +67,14 @@ export const usePeopleMutation = () => {
   return useMutation({
     mutationFn: (action: (source: PeopleSource) => Promise<void>) => action(people),
     onSuccess: () => {
-      for (const queryKey of [queryKeys.people, queryKeys.coinBalance, queryKeys.groups, ['messages']]) {
+      for (const queryKey of [
+        queryKeys.people,
+        queryKeys.coinBalance,
+        queryKeys.groups,
+        queryKeys.memberOutfits,
+        queryKeys.memberPictures,
+        ['messages'],
+      ]) {
         void queryClient.invalidateQueries({ queryKey });
       }
     },

@@ -6,6 +6,7 @@ import {
   createApiFootballClient,
   createFootballDataClient,
   createFootballFeed,
+  createHybridClient,
   createTtlCache,
   prefixedStore,
   withRecording,
@@ -29,12 +30,12 @@ const supabaseServerKeys = () => {
  * Where API answers are kept between requests and restarts: the Supabase
  * football_cache table once the project is set up, a local folder until then.
  */
-const cacheStore = (provider: Provider): CacheStore => {
+const cacheStore = (provider: Provider, hybrid: boolean): CacheStore => {
   const keys = supabaseServerKeys();
   const store = keys
     ? createSupabaseCacheStore(keys.url, keys.serviceRoleKey)
     : createFileCacheStore(path.join(process.cwd(), '.football-cache'));
-  return prefixedStore(store, cacheKeyPrefix(provider.name));
+  return prefixedStore(store, cacheKeyPrefix(hybrid ? 'hybrid' : provider.name));
 };
 
 type Provider = { readonly name: 'football-data' | 'api-football'; readonly apiKey: string };
@@ -70,6 +71,16 @@ const footballClient = (provider: Provider): FootballClient => {
   });
 };
 
+/**
+ * With both keys set, football-data.org serves the leagues it covers and API-Football
+ * the cups and internationals its plan lacks. Null when either key is missing.
+ */
+const cupsClient = (provider: Provider): FootballClient | null => {
+  if (provider.name !== 'football-data') return null;
+  const apiFootballKey = process.env.FOOTBALL_API_KEY?.trim();
+  return apiFootballKey ? createApiFootballClient({ apiKey: apiFootballKey }) : null;
+};
+
 /** One feed per server process, so its memory cache is shared by every request. */
 let feed: FootballFeed | null = null;
 
@@ -77,10 +88,12 @@ const serverFeed = (): FootballFeed | null => {
   if (!appConfig.features.footballApi) return null;
   const provider = configuredProvider();
   if (!provider) return null;
+  const cups = cupsClient(provider);
+  const leagues = footballClient(provider);
   feed ??= createFootballFeed({
-    client: footballClient(provider),
+    client: cups ? createHybridClient(leagues, cups) : leagues,
     timeZone: SEED_TIME_ZONE,
-    cache: createTtlCache(Date.now, cacheStore(provider)),
+    cache: createTtlCache(Date.now, cacheStore(provider, cups !== null)),
   });
   return feed;
 };

@@ -16,6 +16,7 @@ import type {
   ScoringRules,
   SeasonPassView,
   HeadToHeadRecord,
+  BrokenStreak,
 } from '@hunch/scoring';
 import type {
   ChatMessage,
@@ -171,8 +172,14 @@ export type HunchDataSource = {
   readonly recordGamePlay: (game: GameId, score: number) => Promise<number>;
   /** A group's leaderboard and recent scores for one mini game, this week or all time. */
   readonly getGameBoard: (groupId: string, game: GameId, range: GameRange) => Promise<GameBoard>;
-  /** Pays a reward that is available. Returns the coins paid. */
+  /** Pays a reward that is available. Returns the coins paid, including any surprise bonus. */
   readonly claimReward: (rewardId: string) => Promise<number>;
+  /** The streak that broke recently and can still be won back for STREAK_REPAIR_PRICE coins, or null. */
+  readonly getRepairableStreak: () => Promise<BrokenStreak | null>;
+  /** Pays to win back the broken streak. Raises InsufficientCoinsError when short. Returns the restored streak. */
+  readonly repairStreak: () => Promise<number>;
+  /** Spends GAME_HINT_PRICE coins on one hint in a mini game. Raises InsufficientCoinsError when short. */
+  readonly buyGameHint: (game: GameId) => Promise<void>;
   /** Buys a shop item with coins. Group perks need the private group they're for. */
   readonly buyItem: (itemId: string, groupId: string | null) => Promise<void>;
   /** Wears an owned look, or takes it off if it's already worn. */
@@ -191,6 +198,11 @@ export type HunchDataSource = {
    * shows nobody else's, so strangers in Global don't see each other's uploads.
    */
   readonly getMemberPictures: () => Promise<Readonly<Record<string, string>>>;
+  /**
+   * The characters chosen by people you share a private group with, by player name. Anyone who
+   * hasn't saved one, or whom the database won't show you, is missing and gets a made-up look.
+   */
+  readonly getMemberOutfits: () => Promise<Readonly<Record<string, Outfit>>>;
   /** Sets the club the player supports: one of CLUBS. */
   readonly setFavouriteClub: (club: string) => Promise<void>;
   /** Buys a paid piece of clothing with coins. It isn't worn until the outfit is saved. */

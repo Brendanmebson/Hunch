@@ -1,6 +1,7 @@
 import { settlePicks } from '@hunch/markets';
 import {
   coinPackById,
+  bonusFor,
   COIN_REWARDS,
   countsForStreak,
   GAME_IDS,
@@ -17,10 +18,13 @@ import {
   passRewardAt,
   passXp,
   seasonPassView,
+  type BrokenStreak,
   type PassReward,
   type PassTrack,
   type SeasonPassView,
   STARTING_COINS,
+  STREAK_REPAIR_PRICE,
+  repairableStreak,
   rewardRows,
   shopItemById,
   shopItemsIn,
@@ -39,6 +43,8 @@ type ShopDeps = {
   readonly memberGroups: () => readonly Group[];
   /** The Lagos date of a moment, YYYY-MM-DD. */
   readonly dateOf: (moment: string) => string;
+  /** A number from 0 up to (not including) 1 that decides the surprise bonus. The server rolls it for real. */
+  readonly roll: () => number;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -71,6 +77,7 @@ export const createSeedShop = ({
   outcomeOf,
   memberGroups,
   dateOf,
+  roll,
 }: ShopDeps) => {
   const entitlements = (): Entitlements => {
     const state = readState();
@@ -139,12 +146,14 @@ export const createSeedShop = ({
       shields: state.streakShields,
     });
     const doubled = state.doubleCheckIns > 0;
+    const broke = streakDays === 1 && state.streakDays > 1 && !usedShield;
     return {
       ...withLedger(state, doubled ? COIN_REWARDS.dailyCheckIn * 2 : COIN_REWARDS.dailyCheckIn),
       streakDays,
       lastCheckInDate: date,
       checkIns: state.checkIns + 1,
       streakShields: usedShield ? state.streakShields - 1 : state.streakShields,
+      brokenStreak: broke ? { days: state.streakDays, brokenOn: date } : state.brokenStreak,
       doubleCheckIns: doubled ? state.doubleCheckIns - 1 : state.doubleCheckIns,
     };
   };
@@ -177,6 +186,9 @@ export const createSeedShop = ({
             .flat()
             .filter((message) => message.author === YOU && dateOf(message.sentAt) === date).length,
           gamesPlayed: plays.filter((play) => play.day === date).length,
+          gameBests: Object.fromEntries(
+            plays.filter((play) => play.day === date).map((play) => [play.game, play.best]),
+          ),
         },
         week: {
           matchesPicked: pickDates.filter(isThisWeek).length,
@@ -205,8 +217,9 @@ export const createSeedShop = ({
       throw new ShopRuleError('That score can’t be saved');
     const key = `${today()}|${game}`;
     const rewardId = `game:${key}`;
-    const earned =
+    const base =
       score >= coinTarget && !readState().claimedRewardIds.includes(rewardId) ? GAME_REWARD_COINS : 0;
+    const earned = base + (base ? bonusFor(base, roll()).bonus : 0);
     writeState((state) => {
       const next = {
         ...state,
@@ -224,22 +237,40 @@ export const createSeedShop = ({
   const claimMission = (claimId: string): number => {
     const row = missions().find((candidate) => candidate.claimId === claimId);
     if (!row || row.status !== 'available') throw new ShopRuleError('That reward isn’t ready to claim');
+    const paid = row.coins + bonusFor(row.coins, roll()).bonus;
     writeState((state) => ({
-      ...withLedger(state, row.coins),
+      ...withLedger(state, paid),
       claimedRewardIds: [...state.claimedRewardIds, claimId],
     }));
-    return row.coins;
+    return paid;
   };
 
   const claimReward = async (rewardId: string): Promise<number> => {
     if (rewardId.startsWith(MISSION_PREFIX)) return claimMission(rewardId);
     const row = rewards().rows.find((candidate) => candidate.id === rewardId);
     if (!row || row.status !== 'available') throw new ShopRuleError('That reward isn’t ready to claim');
+    const paid = row.coins + bonusFor(row.coins, roll()).bonus;
     writeState((state) => ({
-      ...withLedger(state, row.coins),
+      ...withLedger(state, paid),
       claimedRewardIds: [...state.claimedRewardIds, rewardId],
     }));
-    return row.coins;
+    return paid;
+  };
+
+  const getRepairableStreak = async (): Promise<BrokenStreak | null> =>
+    repairableStreak(readState().brokenStreak, today());
+
+  /** Wins back a streak that broke today or yesterday: the old run plus the day it broke on. */
+  const repairStreak = async (): Promise<number> => {
+    const broken = repairableStreak(readState().brokenStreak, today());
+    if (!broken) throw new ShopRuleError('There’s no streak to repair');
+    const restored = broken.days + 1;
+    writeState((state) => ({
+      ...withLedger(state, -STREAK_REPAIR_PRICE),
+      streakDays: restored,
+      brokenStreak: null,
+    }));
+    return restored;
   };
 
   const seasonPass = (): SeasonPassView => {
@@ -398,6 +429,8 @@ export const createSeedShop = ({
     getSeasonPass: async () => seasonPass(),
     claimPassReward,
     claimReward,
+    getRepairableStreak,
+    repairStreak,
     getMissions: async () => missions(),
     recordGamePlay,
     withAutoCheckIn,

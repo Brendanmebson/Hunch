@@ -122,7 +122,7 @@ export const DressUpEditor = ({
         >
           <Dialog.Title className="sr-only">Dress up</Dialog.Title>
           <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-            <div className="relative flex h-[40dvh] shrink-0 items-end justify-center bg-gradient-to-b from-[#2a2a2a] to-[#161616] px-4 pt-[max(4.5rem,calc(env(safe-area-inset-top)+3.75rem))] pb-3 sm:h-auto sm:w-[22rem] sm:pt-16">
+            <div className="relative flex h-[40dvh] shrink-0 items-center justify-center bg-gradient-to-b from-[#2a2a2a] to-[#161616] px-4 pt-[max(4.5rem,calc(env(safe-area-inset-top)+3.75rem))] pb-3 sm:h-auto sm:w-[22rem] sm:shrink-0 sm:px-6 sm:pt-16 sm:pb-16">
               <Dialog.Close
                 aria-label="Close"
                 className="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 grid size-11 place-items-center rounded-full bg-black/50 hover:bg-black/70"
@@ -132,7 +132,7 @@ export const DressUpEditor = ({
               <div className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 flex gap-2 sm:hidden">
                 {saveControl}
               </div>
-              <div className="aspect-[4/5] h-full max-h-full overflow-hidden rounded-2xl bg-pitch ring-1 ring-chalk/15 sm:h-auto sm:max-h-[60%] sm:w-full">
+              <div className="aspect-[4/5] h-full max-h-full max-w-full overflow-hidden rounded-2xl bg-pitch ring-1 ring-chalk/15 sm:aspect-auto sm:size-full">
                 <AvatarFigure
                   outfit={outfit}
                   clubColour={clubColour}

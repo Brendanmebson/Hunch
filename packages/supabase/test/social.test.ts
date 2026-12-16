@@ -51,6 +51,7 @@ describe('season picks', () => {
       storage: createMemoryStorage(),
       now: () => new Date('2027-02-01T00:00:00Z'),
       replyDelayMs: null,
+    roll: () => 0,
     });
     expect(await late.saveSeasonPicks('Ligue 1', EMPTY_SEASON_PICKS)).toEqual({ status: 'closed' });
   });

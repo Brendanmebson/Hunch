@@ -12,6 +12,15 @@ export const GAME_IDS = [
   'free-kick',
   'dribble',
   'crossbar',
+  'mystery-player',
+  'football-word',
+  'higher-lower',
+  'career-path',
+  'crest-match',
+  'whistle',
+  'offside',
+  'var',
+  'scrambled',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
@@ -25,17 +34,63 @@ type GameRule = {
 };
 
 export const GAME_RULES: Readonly<Record<GameId, GameRule>> = {
-  quiz: { max: 5, coinTarget: 3, streakMin: 0 },
+  quiz: { max: 10, coinTarget: 6, streakMin: 0 },
   penalties: { max: 5, coinTarget: 3, streakMin: 0 },
   'keepy-ups': { max: 1000, coinTarget: 10, streakMin: 5 },
   saves: { max: 10, coinTarget: 6, streakMin: 3 },
   'free-kick': { max: 5, coinTarget: 3, streakMin: 0 },
   dribble: { max: 1000, coinTarget: 15, streakMin: 5 },
   crossbar: { max: 5, coinTarget: 2, streakMin: 0 },
+  // Eight guesses: the sooner it's found the more it scores.
+  'mystery-player': { max: 8, coinTarget: 5, streakMin: 0 },
+  // Six tries at a five letter word, scored the same way.
+  'football-word': { max: 6, coinTarget: 3, streakMin: 0 },
+  'higher-lower': { max: 1000, coinTarget: 8, streakMin: 3 },
+  'career-path': { max: 5, coinTarget: 3, streakMin: 0 },
+  'crest-match': { max: 10, coinTarget: 6, streakMin: 0 },
+  whistle: { max: 5, coinTarget: 3, streakMin: 0 },
+  offside: { max: 10, coinTarget: 6, streakMin: 0 },
+  // Ten replays, five seconds each: a call missed in time is a call lost.
+  var: { max: 10, coinTarget: 6, streakMin: 0 },
+  scrambled: { max: 5, coinTarget: 3, streakMin: 0 },
 };
 
 /** Coins for reaching a game's target, once per game per day. */
 export const GAME_REWARD_COINS = 2;
+
+/** What each game is called in a quest. */
+export const GAME_LABELS: Readonly<Record<GameId, string>> = {
+  quiz: 'the daily quiz',
+  penalties: 'Penalty shootout',
+  'keepy-ups': 'Keepy-ups',
+  saves: 'Goalkeeper',
+  'free-kick': 'Free kick',
+  dribble: 'Dribble run',
+  crossbar: 'Crossbar challenge',
+  'mystery-player': 'Mystery player',
+  'football-word': 'Football word',
+  'higher-lower': 'Higher or lower',
+  'career-path': 'Career path',
+  'crest-match': 'Crest match',
+  whistle: 'Whistle',
+  offside: 'Offside',
+  var: 'VAR',
+  scrambled: 'Scrambled',
+};
+
+/** Games in a day's quests. */
+export const DAILY_GAME_QUESTS = 2;
+export const GAME_QUEST_COINS = 5;
+export const GAME_QUEST_PREFIX = 'd-game-';
+
+/** The games a date's quests ask for: the same for everyone, and never the same two days running. */
+export const gameQuestsFor = (date: string): GameId[] => {
+  const day = Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
+  const count = GAME_IDS.length;
+  const first = (day * 7 + 3) % count;
+  const second = (first + 1 + ((day * 5) % (count - 1))) % count;
+  return [GAME_IDS[first], GAME_IDS[second]].filter((game): game is GameId => game !== undefined);
+};
 
 /** Whether a finished game is enough to unlock the day's check-in. */
 export const countsForStreak = (game: GameId, score: number): boolean => score >= GAME_RULES[game].streakMin;
@@ -47,6 +102,8 @@ export type MissionCounts = {
     readonly matchesPicked: number;
     readonly messagesSent: number;
     readonly gamesPlayed: number;
+    /** The best score in each game today. Left out where it can't be told, which hides the game quests. */
+    readonly gameBests?: Readonly<Partial<Record<GameId, number>>>;
   };
   readonly week: {
     readonly matchesPicked: number;
@@ -213,13 +270,40 @@ export const weekStartOf = (date: string): string => {
 const periodOf = (kind: MissionKind, today: string): string =>
   kind === 'daily' ? today : kind === 'weekly' ? weekStartOf(today) : 'once';
 
+/** Today's quests from random games: reach a game's coin target. They change every day. */
+const gameQuestRows = (input: {
+  readonly bests: Readonly<Partial<Record<GameId, number>>>;
+  readonly claimedIds: readonly string[];
+  readonly today: string;
+}): MissionRow[] =>
+  gameQuestsFor(input.today).map((game) => {
+    const target = GAME_RULES[game].coinTarget;
+    const claimId = `${MISSION_PREFIX}${GAME_QUEST_PREFIX}${game}:${input.today}`;
+    const measured = input.bests[game] ?? 0;
+    const status: MissionStatus = input.claimedIds.includes(claimId)
+      ? 'claimed'
+      : measured >= target
+        ? 'available'
+        : 'in_progress';
+    return {
+      claimId,
+      kind: 'daily',
+      title: `Score ${target} in ${GAME_LABELS[game]}`,
+      href: game === 'quiz' ? '/quiz' : `/games/${game}`,
+      target,
+      coins: GAME_QUEST_COINS,
+      status,
+      progress: status === 'claimed' ? target : Math.min(measured, target),
+    };
+  });
+
 export const missionRows = (input: {
   readonly counts: MissionCounts;
   readonly claimedIds: readonly string[];
   /** Today's date in Lagos, YYYY-MM-DD. */
   readonly today: string;
-}): MissionRow[] =>
-  MISSIONS.map(({ id, kind, title, href, target, coins, measure }) => {
+}): MissionRow[] => [
+  ...MISSIONS.map(({ id, kind, title, href, target, coins, measure }) => {
     const claimId = `${MISSION_PREFIX}${id}:${periodOf(kind, input.today)}`;
     const measured = measure(input.counts);
     const status: MissionStatus = input.claimedIds.includes(claimId)
@@ -237,4 +321,8 @@ export const missionRows = (input: {
       status,
       progress: status === 'claimed' ? target : Math.min(measured, target),
     };
-  });
+  }),
+  ...(input.counts.today.gameBests
+    ? gameQuestRows({ bests: input.counts.today.gameBests, claimedIds: input.claimedIds, today: input.today })
+    : []),
+];

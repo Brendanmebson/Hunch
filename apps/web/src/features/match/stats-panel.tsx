@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Fragment } from 'react';
 import { toast } from 'sonner';
 import { CoinIcon } from '@/components/coin-icon';
+import { Crest } from '@/components/crest';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import {
@@ -181,7 +182,12 @@ const LeagueTable = ({ fixture, stats }: { readonly fixture: Fixture; readonly s
                     )}
                   >
                     <td className="text-right tabular-nums">{row.position}</td>
-                    <td className="break-words">{row.club}</td>
+                    <td className="break-words">
+                      <span className="flex items-center gap-2">
+                        <Crest teamName={row.club} colour="#334155" className="size-6 text-micro" />
+                        {row.club}
+                      </span>
+                    </td>
                     {[row.played, row.won, row.drawn, row.lost].map((value, column) => (
                       <td key={column} className="text-right tabular-nums">
                         {value}

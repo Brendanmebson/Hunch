@@ -11,7 +11,7 @@ import { CheckInStreak } from '@/components/check-in-streak';
 import { CoinIcon } from '@/components/coin-icon';
 import { DivisionLadder } from '@/components/division-ladder';
 import { CalledItIcon, HeadToHeadIcon, StreakIcon, ZoneMarker } from '@/components/progress-icons';
-import { BadgeMedal } from '@/components/shop-art';
+import { BadgeArt } from '@/components/shop-art';
 import { previewOf } from '@/features/chat/message-preview';
 import { PlayerName } from '@/features/looks/player-name';
 import { useGroupTable } from '@/features/table/use-table';
@@ -19,7 +19,9 @@ import { InviteActions } from '@/features/groups/invite-actions';
 import { scoreLabel } from '@/features/fixtures/fixture-status';
 import { useBadges } from '@/features/badges/use-badges';
 import { coinCount } from '@/features/shop/shop-copy';
-import { SeasonPredictions, useSeasonPrompt } from './season-predictions';
+import { StreakRepairCard } from '@/features/rewards/streak-repair-card';
+import { TodayHero } from '@/features/rewards/today-hero';
+import { SeasonTile } from './season-tile';
 import { WeekRecap } from './week-recap';
 import { GroupCrestBadge } from '@/components/group-crest';
 import { cn } from '@/lib/cn';
@@ -29,7 +31,6 @@ import {
   useHeadToHeadQuery,
   useFixturesQuery,
   useMessagesQuery,
-  useMissionsQuery,
   useMyPicksQuery,
   useProgressQuery,
   useRewardsQuery,
@@ -43,7 +44,7 @@ const SNIPPET_ROWS = 3;
 /** Finished matches shown on the recent results card. */
 const RECENT_RESULTS = 3;
 /** Earned badge medals shown on the badges card. */
-const MEDALS_SHOWN = 6;
+const BADGES_SHOWN = 6;
 
 type CardProps = {
   readonly href: string;
@@ -84,24 +85,6 @@ const Placeholder = ({ lines = 3 }: { readonly lines?: number }) => (
     ))}
   </span>
 );
-
-const MissionsSnippet = () => {
-  const { data: missions } = useMissionsQuery();
-  if (!missions) return <Placeholder lines={2} />;
-  const daily = missions.filter((mission) => mission.kind === 'daily');
-  const done = daily.filter((mission) => mission.status !== 'in_progress').length;
-  const ready = missions.filter((mission) => mission.status === 'available').length;
-  return (
-    <span className="grid gap-1 text-small">
-      <span className="font-display text-heading font-bold">
-        {done} of {daily.length} done today
-      </span>
-      <span className="text-mute">
-        {ready ? `${plural(ready, 'reward')} ready to claim.` : 'Side quests, penalties and keepy-ups.'}
-      </span>
-    </span>
-  );
-};
 
 const Quiet = ({ children }: { readonly children: ReactNode }) => (
   <span className="text-small text-mute">{children}</span>
@@ -145,8 +128,8 @@ const BadgesSnippet = ({ badges }: { readonly badges: readonly Badge[] }) => {
       </span>
       {earned.length ? (
         <span className="flex flex-wrap gap-1.5">
-          {earned.slice(0, MEDALS_SHOWN).map((badge) => (
-            <BadgeMedal key={badge.id} badgeId={badge.id} isEarned className="size-9" />
+          {earned.slice(0, BADGES_SHOWN).map((badge) => (
+            <BadgeArt key={badge.id} badgeId={badge.id} isEarned className="size-9" />
           ))}
         </span>
       ) : (
@@ -355,21 +338,6 @@ const ChatSnippet = ({ group }: { readonly group: Group }) => {
   );
 };
 
-// Season predictions, once they're no longer at the top ----------------------------------
-
-const SeasonSnippet = ({ season }: { readonly season: NonNullable<ReturnType<typeof useSeasonPrompt>> }) => (
-  <span className="grid gap-1 text-small">
-    <span className="font-display text-heading font-bold">
-      {season.status.isClosed ? 'Predictions are in' : `${plural(season.status.daysLeft, 'day')} left`}
-    </span>
-    <span className="text-mute">
-      {season.status.isClosed
-        ? 'See what your group called.'
-        : `${season.predicted} of ${plural(season.leagueCount, 'league')} predicted. Worth up to ${season.maxPoints.toLocaleString('en-GB')} points.`}
-    </span>
-  </span>
-);
-
 // Today ---------------------------------------------------------------------------------
 
 const TodaySnippet = () => {
@@ -406,7 +374,6 @@ export const HomeScreen = () => {
   const { data: rewards } = useRewardsQuery();
   const { data: balance } = useCoinBalanceQuery();
   const badges = useBadges();
-  const season = useSeasonPrompt();
 
   if (!group) return <div className="mx-auto mt-8 h-96 max-w-[1320px] animate-pulse rounded-xl bg-surface" />;
   const isPrivate = group.kind === 'private';
@@ -432,21 +399,17 @@ export const HomeScreen = () => {
         </Link>
       </header>
 
-      {isPrivate ? <WeekRecap group={group} /> : null}
-
-      {season?.isUpFront ? (
-        <div data-tour="season">
-          <SeasonPredictions groupId={group.id} />
-        </div>
-      ) : null}
+      <StreakRepairCard />
+      <div className={cn('mb-3 grid gap-3', isPrivate && 'lg:grid-cols-2')}>
+        <TodayHero group={group} />
+        {isPrivate ? <WeekRecap group={group} /> : null}
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <SeasonTile groupId={group.id} />
+
         <SnippetCard href="/today" tourId="today" title="Today">
           <TodaySnippet />
-        </SnippetCard>
-
-        <SnippetCard href="/missions" tourId="missions" title="Missions and games">
-          <MissionsSnippet />
         </SnippetCard>
 
         <SnippetCard href="/shop" tourId="check-in" title="Daily check-in">
@@ -494,13 +457,6 @@ export const HomeScreen = () => {
           <RecentResultsSnippet />
         </SnippetCard>
 
-        <SnippetCard href="/quiz" tourId="quiz" title="Daily quiz">
-          <span className="grid gap-1 text-small">
-            <span className="font-display text-heading font-bold">5 questions</span>
-            <span className="text-mute">Something to argue about when nothing is on.</span>
-          </span>
-        </SnippetCard>
-
         <SnippetCard href="/leagues" title="Leagues & Cups">
           <LeaguesSnippet />
         </SnippetCard>
@@ -513,11 +469,6 @@ export const HomeScreen = () => {
           <ChatSnippet group={group} />
         </SnippetCard>
 
-        {season && !season.isUpFront ? (
-          <SnippetCard href="/season" tourId="season" title="Season predictions">
-            <SeasonSnippet season={season} />
-          </SnippetCard>
-        ) : null}
       </div>
 
     </section>

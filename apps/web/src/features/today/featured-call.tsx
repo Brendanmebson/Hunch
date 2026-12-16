@@ -23,7 +23,7 @@ export const FeaturedCall = ({ fixture, call, groupName }: FeaturedCallProps) =>
         href={`/match/${fixture.id}`}
         className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 rounded-md after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-referee"
       >
-        <span className="flex min-w-0 items-center gap-2.5">
+        <span className="flex min-w-0 flex-col items-center gap-2 text-center sm:flex-row sm:gap-2.5 sm:text-left">
           <Crest
             teamName={fixture.home.name}
             logoUrl={fixture.home.logoUrl}
@@ -33,7 +33,7 @@ export const FeaturedCall = ({ fixture, call, groupName }: FeaturedCallProps) =>
           <span className="min-w-0 break-words">{fixture.home.name}</span>
         </span>
         <span className="font-display text-heading">vs</span>
-        <span className="flex min-w-0 flex-row-reverse items-center gap-2.5 text-right">
+        <span className="flex min-w-0 flex-col items-center gap-2 text-center sm:flex-row-reverse sm:gap-2.5 sm:text-right">
           <Crest
             teamName={fixture.away.name}
             logoUrl={fixture.away.logoUrl}

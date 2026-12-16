@@ -7,7 +7,9 @@ import { CharacterLine } from './characters';
 import { Flash, PowerMeter, Ripple, Scoreboard } from './effects';
 import { arrivalScale, FieldBall, FieldScene, FieldShooter, GOAL_BOX, makeLens } from './field';
 import { RUN_UP_MS, type Pose } from './figures';
+import { Lives, ModeSwitch, useLives } from './endless';
 import { GameOver } from './game-over';
+import { useGameStore } from './game-store';
 import { GameControls, GameShell } from './game-shell';
 import { buzz, sounds } from './sound';
 import { useFinishGame } from './use-finish-game';
@@ -19,6 +21,9 @@ const SHOTS = 5;
 const SWEET = 70;
 const FIRST_MARGIN = 9;
 const PERIOD_MS = 1600;
+/** Endless keeps getting harder, but never past what can be hit. */
+const MIN_MARGIN = 3;
+const MIN_PERIOD_MS = 900;
 
 /** A shot from 16 m, seen from a camera 36 m behind the goal line. */
 const BALL_Z = 16;
@@ -32,15 +37,20 @@ export const CrossbarGame = () => {
   /** The power stopped on while you run up to the ball. */
   const [runUp, setRunUp] = useState<number | null>(null);
   const later = useLater();
+  const [isEndless, setEndless] = useState(false);
+  const lives = useLives();
   const finish = useFinishGame('crossbar');
-  const margin = (index: number) => FIRST_MARGIN - index;
+  const margin = (index: number) => Math.max(MIN_MARGIN, FIRST_MARGIN - index);
   const isHit = (power: number, index: number) => Math.abs(power - SWEET) <= margin(index);
   const hits = shots.filter(isHit).length;
-  const isOver = shots.length >= SHOTS;
-  const sweep = useSweep(isAiming && !isOver && runUp === null, PERIOD_MS - shots.length * 120);
+  const isOver = isEndless ? lives.isOut : shots.length >= SHOTS;
+  const sweep = useSweep(
+    isAiming && !isOver && runUp === null,
+    Math.max(MIN_PERIOD_MS, PERIOD_MS - shots.length * 120),
+  );
   const last = isAiming && !isOver ? undefined : shots.at(-1);
   const lastHit = last !== undefined && isHit(last, shots.length - 1);
-  const target = Math.min(shots.length, SHOTS - 1);
+  const target = isEndless ? shots.length : Math.min(shots.length, SHOTS - 1);
 
   const strike = (power: number) => {
     const next = [...shots, power];
@@ -54,7 +64,12 @@ export const CrossbarGame = () => {
     setShots(next);
     setRunUp(null);
     setAiming(false);
-    if (next.length === SHOTS) finish(next.filter(isHit).length);
+    if (isEndless) {
+      if (!hit) {
+        lives.lose();
+        if (lives.isLast) useGameStore.getState().recordEndlessRun('crossbar', hits);
+      }
+    } else if (next.length === SHOTS) finish(next.filter(isHit).length);
   };
 
   const act = () => {
@@ -87,13 +102,20 @@ export const CrossbarGame = () => {
     <GameShell
       game="crossbar"
       title="Crossbar challenge"
-      note="Five shots at the bar."
+      note={isEndless ? 'Endless: three misses and you’re out.' : 'Five shots at the bar.'}
       steps={[
         'Press Shoot while the power is on the white mark.',
         'The mark gets narrower and the bar moves faster with each shot.',
       ]}
     >
       <CharacterLine who="kaka" line={line} />
+      <ModeSwitch
+        game="crossbar"
+        isEndless={isEndless}
+        isLocked={shots.length > 0}
+        onChange={setEndless}
+        endlessNote="Three lives: every miss costs one."
+      />
       <FieldScene lens={LENS}>
         <motion.div
           key={`bar-${shots.length}-${lastHit}`}
@@ -147,23 +169,29 @@ export const CrossbarGame = () => {
         message={
           last === undefined ? `Shot ${Math.min(shots.length + 1, SHOTS)}` : lastHit ? 'Crossbar!' : 'Missed.'
         }
-        detail={`${hits} hits · ${shots.length} of ${SHOTS} taken`}
-        results={shots.map(isHit)}
+        detail={isEndless ? `${hits} hits · ${lives.left} lives left` : `${hits} hits · ${shots.length} of ${SHOTS} taken`}
+        results={shots.map(isHit).slice(-SHOTS)}
         total={SHOTS}
       />
       {isOver ? (
         <GameOver
-          headline={`I hit the bar ${hits} of ${SHOTS} times`}
+          headline={isEndless ? `I hit the bar ${hits} times on endless` : `I hit the bar ${hits} of ${SHOTS} times`}
           game="crossbar challenge"
           gameId="crossbar"
           score={hits}
           onReplay={() => {
             setShots([]);
+            lives.reset();
             setAiming(true);
           }}
         />
       ) : (
         <GameControls>
+          {isEndless ? (
+            <p className="mb-2">
+              <Lives left={lives.left} />
+            </p>
+          ) : null}
           <Button size="lg" className="w-full" disabled={runUp !== null} onClick={act}>
             {isAiming ? 'Shoot' : 'Next shot'}
           </Button>

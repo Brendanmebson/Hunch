@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { GAMES } from '@/features/games/catalogue';
 import { GameIcon } from '@/features/games/game-icon';
+import { useRevealReward } from '@/features/rewards/reward-reveal-store';
 import { shopErrorMessage } from '@/features/shop/shop-copy';
 import { useClaimRewardMutation, useMissionsQuery } from '@/lib/data/queries';
 
@@ -20,6 +21,7 @@ const SECTIONS: readonly { readonly kind: MissionKind; readonly title: string; r
 
 const Mission = ({ mission }: { readonly mission: MissionRow }) => {
   const claim = useClaimRewardMutation();
+  const reveal = useRevealReward();
   return (
     <li className="flex items-center gap-3 p-4">
       <div className="min-w-0 flex-1">
@@ -46,7 +48,7 @@ const Mission = ({ mission }: { readonly mission: MissionRow }) => {
           disabled={claim.isPending}
           onClick={() =>
             claim.mutate(mission.claimId, {
-              onSuccess: (coins) => toast.success(`+${coins} coins`),
+              onSuccess: (coins) => reveal({ title: mission.title, base: mission.coins, total: coins }),
               onError: (error) => toast.error(shopErrorMessage(error)),
             })
           }

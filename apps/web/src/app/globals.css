@@ -399,3 +399,76 @@ html[data-splash='on'] .splash[data-leaving='true'] {
     transform: translateY(10px);
   }
 }
+
+/* Rewards: the flame, the daily ring and the reward cards. Reduced motion leaves them still. */
+@keyframes flame-flicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  30% {
+    transform: scale(1.12, 1.18) rotate(-4deg);
+  }
+  60% {
+    transform: scale(0.96, 1.05) rotate(3deg);
+  }
+}
+@keyframes flame-light {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes ring-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--brand-referee, #ffd23f) 70%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 18px transparent;
+  }
+}
+@keyframes coach-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-8px) rotate(-3deg);
+  }
+  70% {
+    transform: translateY(0) rotate(2deg);
+  }
+}
+@keyframes coach-idle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .animate-flame-flicker {
+    transform-origin: 50% 90%;
+    animation: flame-flicker 1.6s ease-in-out infinite;
+  }
+  .animate-flame-light {
+    transform-origin: 50% 90%;
+    animation: flame-light 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+  .animate-ring-pulse {
+    animation: ring-pulse 1.2s ease-out 2;
+  }
+  .animate-coach-hop {
+    animation: coach-hop 0.9s ease-out 2;
+  }
+  .animate-coach-idle {
+    animation: coach-idle 3s ease-in-out infinite;
+  }
+}

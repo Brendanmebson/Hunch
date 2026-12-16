@@ -130,6 +130,8 @@ export const LEAGUE_LOGOS = {
   'Copa del Rey': '/leagues/copa-del-rey.png',
   'Coppa Italia': '/leagues/coppa-italia.png',
   International: '/leagues/international.png',
+  'European Championship': '/leagues/international.png',
+  'World Cup': '/leagues/international.png',
   'FIFA Intercontinental Cup': '/leagues/fifa-intercontinental-cup.png',
 } as const;
 

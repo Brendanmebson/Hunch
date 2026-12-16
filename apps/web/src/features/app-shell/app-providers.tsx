@@ -8,6 +8,8 @@ import { useSlipStore } from '@/features/slip/slip-store';
 import { useActiveGroupStore } from '@/stores/active-group-store';
 import { useSeasonPromptStore } from '@/features/season/season-prompt-store';
 import { useChatReadStore } from '@/stores/chat-read-store';
+import { RewardRevealHost } from '@/features/rewards/reward-reveal';
+import { useKudosStore } from '@/features/kudos/kudos-store';
 import { MotionProvider } from '@/components/motion-provider';
 import { DataSourceProvider } from '@/lib/data/data-source-context';
 
@@ -35,12 +37,14 @@ export const AppProviders = ({ children }: { readonly children: ReactNode }) => 
     void useSlipStore.persist.rehydrate();
     void useChatReadStore.persist.rehydrate();
     void useSeasonPromptStore.persist.rehydrate();
+    void useKudosStore.persist.rehydrate();
   }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <DataSourceProvider>
         <LooksOnRoot />
         <MotionProvider>{children}</MotionProvider>
+        <RewardRevealHost />
         <Toaster position="top-center" richColors={false} toastOptions={{ className: 'font-sans' }} />
       </DataSourceProvider>
     </QueryClientProvider>

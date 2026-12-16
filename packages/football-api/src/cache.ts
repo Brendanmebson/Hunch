@@ -85,6 +85,9 @@ export const prefixedStore = (store: CacheStore, prefix: string): CacheStore => 
   write: (key, entry) => store.write(`${prefix}${key}`, entry),
 });
 
-/** API-Football keeps the bare keys it has always used; other providers get a prefix. */
-export const cacheKeyPrefix = (provider: 'api-football' | 'football-data'): string =>
+/**
+ * API-Football keeps the bare keys it has always used; other providers get a prefix.
+ * 'hybrid' (football-data plus API-Football) has its own, since its day lists hold more.
+ */
+export const cacheKeyPrefix = (provider: 'api-football' | 'football-data' | 'hybrid'): string =>
   provider === 'api-football' ? '' : `${provider}:`;

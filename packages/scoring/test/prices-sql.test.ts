@@ -6,11 +6,14 @@ import { GAME_IDS, GAME_RULES, GIFTS, HAIR_STYLES, SHOP_ITEMS, WARDROBE } from '
 /** The database charges with its own copy of prices and game rules. This fails if they drift. */
 const migration = (name: string) =>
   readFileSync(new URL(`../../../supabase/migrations/${name}.sql`, import.meta.url), 'utf8');
-const sql = migration('20261214000000_games_and_prices');
+const sql = migration('20261214000000_games_and_prices') + migration('20270101000000_more_games');
 /** Sticker packs added later carry their price in their own row. */
 const chatSql = migration('20261217000000_chat_and_stickers');
 /** As do later looks and wardrobe pieces. */
-const looksSql = migration('20261224000000_more_looks') + migration('20261229000000_character_features');
+const looksSql =
+  migration('20261224000000_more_looks') +
+  migration('20261229000000_character_features') +
+  migration('20261231000000_character_beard');
 
 describe('games and prices migration', () => {
   it('charges what the catalogue shows', () => {

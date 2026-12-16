@@ -37,7 +37,10 @@ export const StreakBadge = () => {
           : 'border-line bg-surface text-mute hover:bg-soft',
       )}
     >
-      <Flame aria-hidden="true" className={cn('size-5', isLit && 'fill-referee text-[#e8590c]')} />
+      <Flame
+        aria-hidden="true"
+        className={cn('size-5', isLit && 'animate-flame-flicker fill-referee text-[#e8590c]')}
+      />
       {rewards ? rewards.streakDays : <span className="h-4 w-3 animate-pulse rounded bg-soft" />}
     </Link>
   );

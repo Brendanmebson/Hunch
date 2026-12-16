@@ -15,6 +15,12 @@ export const apiFixtureIdOf = (fixtureId: string): number | null => {
   return Number.isInteger(id) && id > 0 ? id : null;
 };
 
+/** "Spain U20", "England U-21": youth sides, which Hunch doesn't offer. */
+const YOUTH_SIDE = /\bU-?\d{2}\b/i;
+
+export const isYouthMatch = (item: ApiFixtureItem): boolean =>
+  YOUTH_SIDE.test(item.teams.home.name) || YOUTH_SIDE.test(item.teams.away.name);
+
 const SCHEDULED = new Set(['TBD', 'NS']);
 const LIVE = new Set(['1H', 'HT', '2H', 'ET', 'BT', 'P', 'SUSP', 'INT', 'LIVE']);
 const FINISHED = new Set(['FT', 'AET', 'PEN']);

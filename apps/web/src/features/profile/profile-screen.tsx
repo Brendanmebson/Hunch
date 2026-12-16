@@ -2,7 +2,8 @@
 
 import { badgesFor, clubByName, type Outfit } from '@hunch/scoring';
 import { YOU, type PlayerProfile } from '@hunch/supabase';
-import { Shirt } from 'lucide-react';
+import { Shirt, X } from 'lucide-react';
+import { Dialog } from 'radix-ui';
 import { useId, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Crest } from '@/components/crest';
@@ -26,6 +27,7 @@ import {
   useProgressQuery,
   useRewardsQuery,
   useSeasonPassQuery,
+  useSaveOutfitMutation,
   useSetFavouriteClubMutation,
 } from '@/lib/data/queries';
 import { AvatarFigure } from './avatar-figure';
@@ -178,24 +180,36 @@ const ProfileHero = ({ profile, outfit, clubColour, name, onDressUp }: HeroProps
             <Button
               variant="ghost"
               className="border-chalk/40 text-chalk hover:bg-chalk/10"
-              aria-expanded={isPickingClub}
-              onClick={() => setIsPickingClub((open) => !open)}
+              aria-haspopup="dialog"
+              onClick={() => setIsPickingClub(true)}
             >
-              {isPickingClub ? 'Close clubs' : club ? 'Change club' : 'Choose your club'}
+              {club ? 'Change club' : 'Choose your club'}
             </Button>
           </div>
 
-          {isPickingClub ? (
-            <ClubPanel
-              current={profile.favouriteClub}
-              outfit={outfit}
-              onPreview={setPreviewClub}
-              onDone={() => {
-                setIsPickingClub(false);
-                setPreviewClub(null);
-              }}
-            />
-          ) : null}
+          <Dialog.Root
+            open={isPickingClub}
+            onOpenChange={(open) => {
+              setIsPickingClub(open);
+              if (!open) setPreviewClub(null);
+            }}
+          >
+            <Dialog.Portal>
+              <Dialog.Overlay className="fixed inset-0 z-50 bg-pitch-night/55" />
+              <Dialog.Content className="fixed inset-0 z-50 flex flex-col bg-surface text-ink shadow-float sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[85dvh] sm:w-[28rem] sm:-translate-1/2 sm:rounded-xl">
+                <ClubPanel
+                  current={profile.favouriteClub}
+                  hasClub={club !== null}
+                  outfit={outfit}
+                  onPreview={setPreviewClub}
+                  onDone={() => {
+                    setIsPickingClub(false);
+                    setPreviewClub(null);
+                  }}
+                />
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
         </div>
       </div>
     </section>
@@ -216,48 +230,102 @@ const FanCounts = () => {
 
 type ClubPanelProps = {
   readonly current: string | null;
+  readonly hasClub: boolean;
   readonly outfit: Outfit;
   /** Called with the club being looked at, so the big character can wear it before saving. */
   readonly onPreview: (club: string) => void;
   readonly onDone: () => void;
 };
 
-const ClubPanel = ({ current, outfit, onPreview, onDone }: ClubPanelProps) => {
+type KitWear = 'keep' | 'top' | 'full';
+
+const KIT_WEAR_OPTIONS: readonly { readonly id: KitWear; readonly label: string }[] = [
+  { id: 'keep', label: 'Keep my look' },
+  { id: 'top', label: 'Jersey only' },
+  { id: 'full', label: 'Full kit' },
+];
+
+/** The outfit with the club's jersey, and for the full kit its shorts, put on. */
+const wearKit = (outfit: Outfit, wear: KitWear): Outfit => {
+  if (wear === 'keep') return outfit;
+  return wear === 'top' ? { ...outfit, top: 'top-club' } : { ...outfit, top: 'top-club', bottom: 'bot-club' };
+};
+
+const ClubPanel = ({ current, hasClub, outfit, onPreview, onDone }: ClubPanelProps) => {
   const setClub = useSetFavouriteClubMutation();
+  const saveOutfit = useSaveOutfitMutation();
   const [choice, setChoice] = useState<string | null>(current);
+  const [wear, setWear] = useState<KitWear>('keep');
+  const isPending = setClub.isPending || saveOutfit.isPending;
+  const finish = (club: string) => {
+    toast.success(`You support ${club}. Your club kit now wears their colours.`);
+    onDone();
+  };
   const save = () => {
     if (!choice) return;
     setClub.mutate(choice, {
       onSuccess: () => {
-        toast.success(`You support ${choice}. Your club kit now wears their colours.`);
-        onDone();
+        if (wear === 'keep') return finish(choice);
+        saveOutfit.mutate(wearKit(outfit, wear), { onSuccess: () => finish(choice), onError });
       },
       onError,
     });
   };
   return (
-    <div className="mt-5 max-w-[36rem] rounded-xl bg-surface lg:max-w-none p-3.5 text-left text-ink shadow-card sm:p-4">
-      <p className="font-display text-title font-bold">
-        {current ? 'Change your club' : 'Who do you support?'}
-      </p>
-      <p className="mb-3 text-small text-mute">Your free club kit wears their colours.</p>
-      <ClubKitPreview outfit={outfit} club={choice} />
-      <ClubPicker
-        value={choice}
-        onChange={(club) => {
-          setChoice(club);
-          onPreview(club);
-        }}
-        disabled={setClub.isPending}
-      />
-      <Button
-        className="mt-3 w-full"
-        disabled={!choice || choice === current || setClub.isPending}
-        onClick={save}
-      >
-        {setClub.isPending ? 'Saving…' : 'Save club'}
-      </Button>
-    </div>
+    <>
+      <header className="flex items-center gap-2 border-b border-line px-2 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <Dialog.Close
+          aria-label="Close"
+          className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-soft"
+        >
+          <X aria-hidden="true" className="size-5" />
+        </Dialog.Close>
+        <div className="min-w-0 flex-1 text-center">
+          <Dialog.Title className="truncate font-display text-title font-bold">
+            {hasClub ? 'Change your club' : 'Who do you support?'}
+          </Dialog.Title>
+          <Dialog.Description className="sr-only">Your free club kit wears their colours.</Dialog.Description>
+        </div>
+        <Button
+          size="sm"
+          disabled={!choice || (choice === current && wear === 'keep') || isPending}
+          onClick={save}
+        >
+          {isPending ? 'Saving…' : 'Save'}
+        </Button>
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-left">
+        <ClubKitPreview outfit={wearKit(outfit, wear)} club={choice} />
+        <div role="radiogroup" aria-label="Wear it now" className="mb-4 grid grid-cols-3 gap-1.5">
+          {KIT_WEAR_OPTIONS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              role="radio"
+              aria-checked={wear === option.id}
+              disabled={isPending}
+              onClick={() => setWear(option.id)}
+              className={cn(
+                'min-h-11 rounded-lg border px-2 text-caption font-semibold transition-colors',
+                wear === option.id
+                  ? 'border-contrast bg-contrast text-contrast-ink'
+                  : 'border-line bg-surface text-ink hover:border-pick',
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <ClubPicker
+          value={choice}
+          onChange={(club) => {
+            setChoice(club);
+            onPreview(club);
+          }}
+          disabled={isPending}
+        />
+      </div>
+    </>
   );
 };
 

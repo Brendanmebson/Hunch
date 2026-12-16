@@ -39,15 +39,29 @@ export type Candidate = { readonly item: ApiFixtureItem; readonly interest: numb
 const byInterest = (a: Candidate, b: Candidate): number =>
   b.interest - a.interest || a.item.fixture.id - b.item.fixture.id;
 
+/** The Champions League counts as a main competition; every other cup only fills spare places. */
+const CHAMPIONS_LEAGUE_ID = 2;
+
+const isFiller = (candidate: Candidate): boolean =>
+  candidate.item.league.id !== CHAMPIONS_LEAGUE_ID && hunchLeagueOf(candidate.item.league.id)?.isCup === true;
+
 /**
- * Picks the matchweek's matches. Rounds go league by league, so every league
- * gets its best match before any league gets a second, until the limits are hit.
- * Returns API-Football fixture ids.
+ * Picks the matchweek's matches: the main leagues (and the Champions League) first,
+ * then cups and internationals into whatever places are left, so they show up when
+ * the leagues aren't playing. Returns API-Football fixture ids.
  */
 export const selectMatches = (
   candidates: readonly Candidate[],
   limits: SelectionLimits = SELECTION_LIMITS,
 ): readonly number[] => {
+  const main = pickByRound(candidates.filter((candidate) => !isFiller(candidate)), limits);
+  const spare = { ...limits, total: limits.total - main.length };
+  const fillers = spare.total > 0 ? pickByRound(candidates.filter(isFiller), spare) : [];
+  return [...main, ...fillers].map((candidate) => candidate.item.fixture.id);
+};
+
+/** Rounds go league by league, so every league gets its best match before any gets a second. */
+const pickByRound = (candidates: readonly Candidate[], limits: SelectionLimits): readonly Candidate[] => {
   const byLeague = new Map<number, Candidate[]>();
   for (const candidate of candidates) {
     const leagueId = candidate.item.league.id;
@@ -60,5 +74,5 @@ export const selectMatches = (
     const roundPicks = queues.flatMap((queue) => queue[round] ?? []).toSorted(byInterest);
     chosen.push(...roundPicks.slice(0, limits.total - chosen.length));
   }
-  return chosen.map((candidate) => candidate.item.fixture.id);
+  return chosen;
 };

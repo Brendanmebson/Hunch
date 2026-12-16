@@ -42,7 +42,7 @@ import { orThrow, toDomainError } from './errors';
 import { toGroupHeadToHead, toPlayerProgress, toPlayerRuns } from './progress';
 import { FIXTURE_SELECT, isMessageBody, isOutcome, toFixture, type FixtureRow } from './rows';
 import { votersFromTallies, type TallyRow } from './tallies';
-import { unavailablePeople } from './unavailable-people';
+import { createRemotePeople } from './remote-people';
 
 const TIME_ZONE = 'Africa/Lagos';
 /** Today's list runs from this long ago (finished matches) to this far ahead (the matchweek). */
@@ -223,7 +223,7 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
   };
 
   return {
-    people: unavailablePeople,
+    people: createRemotePeople(supabase),
     now: () => new Date(),
 
     listFixtures: async () => {
@@ -607,6 +607,11 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
           ? await supabase.rpc('claim_mission', { p_claim_id: rewardId })
           : await supabase.rpc('claim_reward', { p_reward_id: rewardId }),
       ),
+    // Streak repair is seed-only until the server has a rule for it.
+    getRepairableStreak: async () => null,
+    repairStreak: async () => {
+      throw new ShopRuleError('Streak repair isn’t available yet');
+    },
     getGameBoard: async (groupId, game, range) => {
       const me = await myId();
       type Named = { user_id: string; display_name: string };
@@ -651,6 +656,9 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
       await myId();
       return orThrow(await supabase.rpc('record_game_play', { p_game: game, p_score: score })) ?? 0;
     },
+    buyGameHint: async (game) => {
+      orThrow(await supabase.rpc('buy_game_hint', { p_game: game }));
+    },
     buyItem: async (itemId, groupId) => {
       orThrow(await supabase.rpc('buy_item', { p_item_id: itemId, p_group_id: groupId }));
     },
@@ -683,6 +691,17 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
             .not('photo', 'is', null),
         ) ?? [];
       return Object.fromEntries(rows.map((row) => [row.display_name, row.photo]));
+    },
+    getMemberOutfits: async () => {
+      const me = await myId();
+      // Row level security returns only yourself and the people in your private groups.
+      const rows: { display_name: string; avatar: unknown }[] =
+        orThrow(await supabase.from('profiles').select('display_name, avatar').neq('id', me)) ?? [];
+      return Object.fromEntries(
+        rows
+          .filter((row) => row.avatar && Object.keys(row.avatar as object).length > 0)
+          .map((row) => [row.display_name, parseOutfit(row.avatar)]),
+      );
     },
     getWeekRecap: async (groupId) => {
       const me = await myId();

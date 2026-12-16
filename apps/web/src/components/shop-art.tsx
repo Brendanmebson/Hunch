@@ -431,138 +431,205 @@ export const CoinStackArt = ({ packId, className }: ArtProps & { readonly packId
 
 // Badges -------------------------------------------------------------------------
 
-const MEDAL = { cx: 24, cy: 30.5 } as const;
-
 /*
- * Emblems are drawn around (0, 0) and placed at the medal's centre, and each stays
- * inside radius ~6.5 so nothing reaches the inner ring (r 8.8) of the medal.
+ * Each achievement is its own piece of football kit or ground, drawn full size:
+ * a boot for "On a run", a trophy for the season pass, a ticket for the season ticket.
  */
-const BADGE_EMBLEMS: Readonly<Record<string, ReactNode>> = {
-  // First slip: a saved Hunch Slip.
+const Ball = ({ cx, cy, r }: { readonly cx: number; readonly cy: number; readonly r: number }) => (
+  <g>
+    <circle cx={cx} cy={cy} r={r} className="fill-chalk stroke-pitch-deep" strokeWidth="1.6" />
+    <path d={pentagon(cx, cy, r * 0.42)} className="fill-pitch-deep" />
+    <path
+      d={`M${cx} ${cy - r * 0.42}V${cy - r}M${cx + r * 0.4} ${cy - r * 0.13}L${cx + r * 0.95} ${cy - r * 0.3}M${cx - r * 0.4} ${cy - r * 0.13}L${cx - r * 0.95} ${cy - r * 0.3}M${cx + r * 0.25} ${cy + r * 0.34}L${cx + r * 0.58} ${cy + r * 0.8}M${cx - r * 0.25} ${cy + r * 0.34}L${cx - r * 0.58} ${cy + r * 0.8}`}
+      fill="none"
+      className="stroke-pitch-deep"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+    />
+  </g>
+);
+
+const BADGE_ART: Readonly<Record<string, ReactNode>> = {
+  // First slip: the team sheet on a manager's clipboard.
   'first-slip': (
-    <g className="stroke-referee-ink" fill="none" strokeWidth="1.5" strokeLinecap="round">
-      <rect x="-3.5" y="-4.5" width="7" height="9" rx="1.2" />
-      <path d="M-2 -1.5h4M-2 1.5h3" />
+    <g>
+      <rect x="9" y="7" width="30" height="36" rx="3.5" className="fill-pitch-deep" />
+      <rect x="12.5" y="12" width="23" height="28" rx="1.5" className="fill-chalk" />
+      <rect x="17.5" y="4.5" width="13" height="7" rx="2" className="fill-referee stroke-referee-deep" strokeWidth="1.4" />
+      <circle cx="17" cy="19" r="1.7" className="fill-pitch" />
+      <circle cx="17" cy="25.5" r="1.7" className="fill-pitch" />
+      <circle cx="17" cy="32" r="1.7" className="fill-pitch" />
+      <path d="M21.5 19h10M21.5 25.5h10M21.5 32h7" className="stroke-pitch-deep" strokeWidth="1.8" strokeLinecap="round" />
     </g>
   ),
-  // Regular: a ball, for a run of matchdays.
+  // Regular: the matchday ball.
   regular: (
     <g>
-      <circle r="4.6" fill="none" className="stroke-referee-ink" strokeWidth="1.4" />
-      <path d={pentagon(0, 0, 2.2)} className="fill-referee-ink" />
+      <ellipse cx="24" cy="43" rx="12" ry="2.4" className="fill-pitch-deep/30" />
+      <Ball cx={24} cy={23} r={17} />
     </g>
   ),
-  // On a run: chevrons climbing.
+  // On a run: a boot in full stride, with speed lines.
   'on-a-run': (
-    <path
-      d="M-4 -0.5 0 -4.5 4 -0.5M-4 4.5 0 0.5 4 4.5"
-      fill="none"
-      className="stroke-referee-ink"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
+    <g>
+      <path d="M3 15h8M1 22h9M4 29h7" className="stroke-pitch" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M16 8h10l1 14c5 1 11 3.5 15 7 1.4 1.3 1.6 3.4 0 4.6-.6.5-1.4.8-2.2.8H15c-1.7 0-3-1.3-3-3V12c0-2.2 1.8-4 4-4Z"
+        className="fill-pitch stroke-pitch-deep"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M14 34.5h28v3.2c0 .9-.7 1.6-1.6 1.6H15.6c-.9 0-1.6-.7-1.6-1.6Z" className="fill-pitch-deep" />
+      <path d="M18 39.3v3M25 39.3v3M32 39.3v3M38.5 39.3v3" className="stroke-pitch-deep" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M17 14.5h7M17.5 19h7.5" className="stroke-chalk" strokeWidth="1.8" strokeLinecap="round" />
+    </g>
   ),
-  // Collector: a star.
-  collector: <path d={star(0, 0, 5)} className="fill-referee-ink" />,
-  // Season ticket: a matchday ticket with a notch either side.
-  'season-ticket': (
+  // Collector: a pair of keeper's gloves.
+  collector: (
     <g>
       <path
-        d="M-5 0.8a1.6 1.6 0 0 0 0-3.2v-1.6h10v1.6a1.6 1.6 0 0 0 0 3.2v3.2h-10Z"
-        className="fill-referee-ink"
+        d="M8 26V13a2.4 2.4 0 0 1 4.8 0v7h1.2V9a2.4 2.4 0 0 1 4.8 0v11h1.2V10.5a2.4 2.4 0 0 1 4.8 0V22l4-4.5a2.6 2.6 0 0 1 3.9 3.4L24.5 32.5V40H12v-4Z"
+        className="fill-referee stroke-referee-deep"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
       />
-      <path d="M0 -3v6.4" className="stroke-referee" strokeWidth="1" strokeDasharray="1.3 1.3" />
+      <rect x="11" y="33.5" width="15" height="8" rx="1.8" className="fill-pitch stroke-pitch-deep" strokeWidth="1.4" />
+      <path d="M15 37.5h7" className="stroke-chalk" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M37 9l1.4 3.2 3.2 1.4-3.2 1.4L37 18.2l-1.4-3.2-3.2-1.4 3.2-1.4Z" className="fill-referee" />
     </g>
   ),
-  // Streak master: a crown.
+  // Season ticket: a matchday ticket with a notch either side and a stub.
+  'season-ticket': (
+    <g transform="rotate(-8 24 24)">
+      <path
+        d="M4 14a3 3 0 0 1 3-3h34a3 3 0 0 1 3 3v6a4 4 0 0 0 0 8v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a4 4 0 0 0 0-8Z"
+        className="fill-referee stroke-referee-deep"
+        strokeWidth="1.6"
+      />
+      <path d="M33 13v22" className="stroke-referee-deep" strokeWidth="1.4" strokeDasharray="2 2.4" />
+      <path d="M10 18h16M10 24h12M10 30h9" className="stroke-referee-ink" strokeWidth="2.4" strokeLinecap="round" />
+      <path d={star(38.5, 24, 3.6)} className="fill-referee-ink" />
+    </g>
+  ),
+  // Streak master: the captain's armband.
   'streak-master': (
-    <path d="M-4.5 3.5h9l1-7-3.5 3L0-4l-2 3.5-3.5-3Z" className="fill-referee-ink" strokeLinejoin="round" />
+    <g>
+      <path d="M7 14c5-4 29-4 34 0v22c-5 4-29 4-34 0Z" className="fill-referee stroke-referee-deep" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M7 19.5c5 3 29 3 34 0M7 30.5c5 3 29 3 34 0" fill="none" className="stroke-referee-deep" strokeWidth="1.3" />
+      <text x="24" y="31" textAnchor="middle" className="fill-referee-ink" fontSize="15" fontWeight="800" fontFamily="system-ui, sans-serif">C</text>
+    </g>
   ),
-  // Wardrobe: a shirt.
+  // Wardrobe: a match shirt with a number on the back.
   wardrobe: (
-    <path
-      d="M-3.4 -1.7 0 -3.8 3.4 -1.7 5.1 0 3.4 1.9 2.4 1.2V4.3h-4.8V1.2L-3.4 1.9-5.1 0Z"
-      className="fill-referee-ink"
-      strokeLinejoin="round"
-    />
+    <g>
+      <path
+        d="M17 5c1.4 2.6 3.7 3.8 7 3.8S29.6 7.6 31 5l13 5.5-4 10-5-1.8V43H13V18.7l-5 1.8-4-10Z"
+        className="fill-pitch stroke-pitch-deep"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M17 5c1.4 2.6 3.7 3.8 7 3.8S29.6 7.6 31 5" fill="none" className="stroke-chalk" strokeWidth="2.2" strokeLinecap="round" />
+      <text x="24" y="33" textAnchor="middle" className="fill-chalk" fontSize="15" fontWeight="800" fontFamily="system-ui, sans-serif">10</text>
+    </g>
   ),
-  // Hot hand: a flame.
+  // Hot hand: a ball on fire.
   'hot-hand': (
-    <path
-      d="M0-4.5C2.4-2 3.4-0.2 3 1.8 2.7 3.4 1.5 4.4 0 4.4-1.7 4.4-3 3.1-3 1.5-3-0.1-2.1-1.1-1.6-2.4-0.9-1-0.2-1.4 0-4.5Z"
-      className="fill-referee-ink"
-      strokeLinejoin="round"
-    />
+    <g>
+      <path
+        d="M24 2c1 5 6 8 8 13 .9 2 1 4 .6 6-1.6-1.6-3-2-4.2-2.2C29.5 12 26 10 24 2Zm-9 11c-.6 3-3 5.5-3.8 9-.7 3.5.4 6.3 2.4 8.4C13.4 26 17 22 15 13Z"
+        className="fill-referee stroke-referee-deep"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      <path d="M24 9c.6 3.4 3 5 3.6 8-1.2-.8-2.2-.9-3-.7C24.6 14 24 12 24 9Z" className="fill-danger" />
+      <Ball cx={24} cy={30} r={13} />
+    </g>
   ),
-  // Unbeaten: a shield.
+  // Unbeaten: a ball in the back of the net.
   unbeaten: (
-    <path d="M-4.2-4.2H4.2V0.4C4.2 3.2 2.2 4.6 0 5.4-2.2 4.6-4.2 3.2-4.2 0.4Z" className="fill-referee-ink" />
+    <g>
+      <path d="M4 7h40v34H4Z" className="fill-pitch/15" />
+      <path
+        d="M4 7h40M4 14.5h40M4 22h40M4 29.5h40M4 37h40M10 7v34M18 7v34M26 7v34M34 7v34M42 7v34"
+        fill="none"
+        className="stroke-pitch-deep/55"
+        strokeWidth="1"
+      />
+      <path d="M4 41V7h40v34" fill="none" className="stroke-chalk" strokeWidth="3.4" strokeLinejoin="round" />
+      <path d="M4 41V7h40v34" fill="none" className="stroke-pitch-deep" strokeWidth="1.2" strokeLinejoin="round" />
+      <Ball cx={25} cy={27} r={9} />
+    </g>
   ),
-  // Streak legend: a calendar with binder rings.
+  // Streak legend: stadium floodlights, lit.
   'streak-legend': (
     <g>
-      <rect x="-4.2" y="-3.6" width="8.4" height="8.2" rx="1.2" className="fill-referee-ink" />
-      <path d="M-4.2-0.8H4.2" className="stroke-referee" strokeWidth="1" />
+      <path d="M22.5 22h3v22h-3Z" className="fill-pitch-deep" />
+      <path d="M17 44h14" className="stroke-pitch-deep" strokeWidth="3" strokeLinecap="round" />
+      <path d="M14 4h20a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" className="fill-pitch-deep" />
+      <circle cx="18.5" cy="9.5" r="2.6" className="fill-referee" />
+      <circle cx="29.5" cy="9.5" r="2.6" className="fill-referee" />
+      <circle cx="18.5" cy="16.5" r="2.6" className="fill-referee" />
+      <circle cx="29.5" cy="16.5" r="2.6" className="fill-referee" />
+      <path d="M6 5 2 2M42 5l4-3M5 13H1M43 13h4" className="stroke-referee" strokeWidth="2" strokeLinecap="round" />
+    </g>
+  ),
+  // Halfway there: the halfway line and centre circle, seen from above.
+  halfway: (
+    <g>
+      <rect x="4" y="8" width="40" height="32" rx="3" className="fill-pitch stroke-pitch-deep" strokeWidth="1.6" />
+      <path d="M24 8v32" className="stroke-chalk" strokeWidth="2" />
+      <circle cx="24" cy="24" r="8" fill="none" className="stroke-chalk" strokeWidth="2" />
+      <circle cx="24" cy="24" r="1.8" className="fill-chalk" />
+      <path d="M24 24 40 24" className="stroke-referee" strokeWidth="0" />
+    </g>
+  ),
+  // Pass champion: the trophy.
+  'pass-champion': (
+    <g>
       <path
-        d="M-2-4.8v2.4M2-4.8v2.4"
-        className="stroke-referee-ink"
+        d="M14 6h20v12c0 6-4.5 10-10 10s-10-4-10-10Z"
+        className="fill-referee stroke-referee-deep"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M14 9H8c0 7 2.5 10.5 7.5 11.5M34 9h6c0 7-2.5 10.5-7.5 11.5"
+        fill="none"
+        className="stroke-referee-deep"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <path d="M21.5 27h5v7h-5Z" className="fill-referee-deep" />
+      <path d="M14 34h20l2 7H12Z" className="fill-pitch stroke-pitch-deep" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M19 10v8" className="stroke-chalk/70" strokeWidth="2" strokeLinecap="round" />
+    </g>
+  ),
+  // Pro member: the golden ball on its plinth.
+  'pro-member': (
+    <g>
+      <circle cx="24" cy="19" r="15" className="fill-referee stroke-referee-deep" strokeWidth="1.8" />
+      <path d={pentagon(24, 19, 6.5)} className="fill-referee-deep" />
+      <path
+        d="M24 12.5V4.5M30.2 17l7.8-2.6M17.8 17l-7.8-2.6M27.8 24.5l4.8 6.4M20.2 24.5l-4.8 6.4"
+        fill="none"
+        className="stroke-referee-deep"
         strokeWidth="1.5"
         strokeLinecap="round"
       />
-    </g>
-  ),
-  // Halfway there: a half-filled circle.
-  halfway: (
-    <g>
-      <circle r="4.4" fill="none" className="stroke-referee-ink" strokeWidth="1.4" />
-      <path d="M0-4.4A4.4 4.4 0 0 1 0 4.4Z" className="fill-referee-ink" />
-    </g>
-  ),
-  // Pass champion: a trophy.
-  'pass-champion': (
-    <g>
-      <path d="M-3.2-4H3.2V-0.6A3.2 3.2 0 0 1-3.2-0.6Z" className="fill-referee-ink" />
-      <path
-        d="M-3.2-3H-4.6c0 2 0.8 2.9 2.2 3M3.2-3H4.6c0 2-0.8 2.9-2.2 3"
-        fill="none"
-        className="stroke-referee-ink"
-        strokeWidth="1.2"
-      />
-      <path d="M-1 2.4H1V3.8H-1Z" className="fill-referee-ink" />
-      <rect x="-2.6" y="3.8" width="5.2" height="1.4" rx="0.5" className="fill-referee-ink" />
-    </g>
-  ),
-  // Pro member: a gem.
-  'pro-member': (
-    <g>
-      <path d="M-2.6-4H2.6L4.6-1.4 0 4.6-4.6-1.4Z" className="fill-referee-ink" strokeLinejoin="round" />
-      <path d="M-4.6-1.4H4.6" className="stroke-referee" strokeWidth="1" />
+      <path d="M13 44h22l-2.5-7h-17Z" className="fill-pitch stroke-pitch-deep" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M19 40.5h10" className="stroke-referee" strokeWidth="1.6" strokeLinecap="round" />
     </g>
   ),
 };
 
-/** A medal on a pitch-and-yellow ribbon. Badges not yet earned are greyed out. */
-export const BadgeMedal = ({
+/** The football piece that stands for one achievement. Ones not yet earned are greyed out. */
+export const BadgeArt = ({
   badgeId,
   isEarned,
   className,
 }: ArtProps & { readonly badgeId: string; readonly isEarned: boolean }) => (
   <Art className={cn(!isEarned && 'opacity-45 grayscale', className)}>
-    <path d="M14 3h7.5l5 15H19Z" className="fill-pitch" />
-    <path d="M34 3h-7.5l-5 15H29Z" className="fill-referee-deep" />
-    <circle cx={MEDAL.cx} cy={MEDAL.cy} r="12" className="fill-referee stroke-referee-deep" strokeWidth="2" />
-    <circle
-      cx={MEDAL.cx}
-      cy={MEDAL.cy}
-      r="8.8"
-      fill="none"
-      className="stroke-referee-deep/60"
-      strokeWidth="1"
-    />
-    <g transform={`translate(${MEDAL.cx} ${MEDAL.cy})`}>
-      {BADGE_EMBLEMS[badgeId] ?? BADGE_EMBLEMS.collector}
-    </g>
+    {BADGE_ART[badgeId] ?? BADGE_ART.regular}
   </Art>
 );
 

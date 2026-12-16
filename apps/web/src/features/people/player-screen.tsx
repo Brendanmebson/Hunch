@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { Crest } from '@/components/crest';
 import { Button } from '@/components/ui/button';
 import { getAuthService } from '@/features/auth/get-auth-service';
-import { PlayerAvatar } from '@/features/profile/player-avatar';
+import { PlayerCharacter } from '@/features/profile/player-avatar';
 import { usePeopleAvailable, usePeopleMutation, usePlayerQuery } from '@/lib/data/people-queries';
 import { queryKeys } from '@/lib/data/queries';
 import { useHydratedQuery } from '@/lib/data/use-hydrated-query';
@@ -75,28 +75,35 @@ export const PlayerScreen = ({ username }: { readonly username: string }) => {
   return (
     <>
       <section className="bg-pitch px-4 py-8 text-chalk sm:px-6">
-        <div className="mx-auto flex max-w-[760px] flex-wrap items-center gap-5">
-          <PlayerAvatar name={player.name} className="size-24 ring-4 ring-referee" />
-          <div className="min-w-0 flex-1">
-            <h1 className="font-hero text-page leading-none font-extrabold break-words italic">
-              @{player.username}
-            </h1>
-            <p className="mt-2 text-small">
-              #{player.rank} in {player.division} · {player.points} points this week
+        <div className="mx-auto grid max-w-[760px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 sm:gap-x-6">
+          <h1 className="col-span-2 font-hero text-3xl leading-none font-extrabold break-words italic sm:text-page">
+            @{player.username}
+          </h1>
+          <PlayerCharacter
+            name={player.name}
+            club={player.favouriteClub}
+            className="h-40 w-32 ring-4 ring-referee sm:h-52 sm:w-40"
+          />
+          <div className="grid min-w-0 gap-2">
+            <p className="text-small">
+              <b>{player.rank ? `#${player.rank} in ${player.division}` : player.division}</b>
+              <span className="block opacity-80">{player.points} points this week</span>
             </p>
-            <p className="mt-1 text-small">
+            <p className="text-small">
               <b className="tabular-nums">{player.fans.followers.length}</b> followers ·{' '}
               <b className="tabular-nums">{player.fans.following.length}</b> following
-              {player.followsYou ? ' · follows you' : ''}
+              {player.followsYou ? <span className="block">Follows you</span> : null}
             </p>
             {club ? (
-              <p className="mt-2 inline-flex items-center gap-2 text-small">
-                <Crest teamName={club.name} colour={club.colour} className="size-6" />
-                Supports <b>{club.name}</b>
+              <p className="flex items-center gap-2 text-small">
+                <Crest teamName={club.name} colour={club.colour} className="size-6 shrink-0" />
+                <span className="min-w-0">
+                  Supports <b>{club.name}</b>
+                </span>
               </p>
             ) : null}
             {player.proUntil ? (
-              <p className="mt-1 text-small font-semibold">
+              <p className="text-small font-semibold">
                 Pro until {dayFormat.format(new Date(player.proUntil))}
               </p>
             ) : null}

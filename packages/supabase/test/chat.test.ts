@@ -5,7 +5,7 @@ const GROUP = 'bab';
 
 describe('chat', () => {
   let storage = createMemoryStorage();
-  const source = () => createSeedDataSource({ storage, replyDelayMs: null });
+  const source = () => createSeedDataSource({ storage, replyDelayMs: null, roll: () => 0 });
   beforeEach(() => {
     storage = createMemoryStorage();
   });

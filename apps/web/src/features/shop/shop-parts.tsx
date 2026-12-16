@@ -3,7 +3,7 @@
 import type { Badge, RewardRow, ShopItem } from '@hunch/scoring';
 import { useId, type ReactNode } from 'react';
 import { CoinIcon } from '@/components/coin-icon';
-import { BadgeMedal, ItemArt, LookArt } from '@/components/shop-art';
+import { BadgeArt, ItemArt, LookArt } from '@/components/shop-art';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 
@@ -118,7 +118,7 @@ export const EarnList = ({ rows, isClaiming, onClaim }: EarnListProps) => (
   </ul>
 );
 
-/** A row of large badge tiles, scrolled sideways: medal on top, name in bold, what it's for underneath. */
+/** A row of large badge tiles, scrolled sideways: football piece on top, name in bold, what it's for underneath. */
 export const BadgeList = ({ badges }: { readonly badges: readonly Badge[] }) => (
   <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0">
     {badges.map((badge) => (
@@ -135,7 +135,7 @@ export const BadgeList = ({ badges }: { readonly badges: readonly Badge[] }) => 
             badge.isEarned ? 'bg-referee/20' : 'bg-soft',
           )}
         >
-          <BadgeMedal badgeId={badge.id} isEarned={badge.isEarned} className="size-24 sm:size-28" />
+          <BadgeArt badgeId={badge.id} isEarned={badge.isEarned} className="size-24 sm:size-28" />
           <span
             className={cn(
               'absolute top-2.5 right-2.5 rounded-full px-2 py-0.5 text-caption font-semibold',

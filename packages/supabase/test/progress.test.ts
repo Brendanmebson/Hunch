@@ -4,7 +4,7 @@ import { createMemoryStorage, createSeedDataSource, YOU } from '../src';
 const NOW = new Date('2026-12-02T10:00:00Z');
 
 describe('seed progress', () => {
-  const data = createSeedDataSource({ storage: createMemoryStorage(), now: () => NOW, replyDelayMs: null });
+  const data = createSeedDataSource({ storage: createMemoryStorage(), now: () => NOW, replyDelayMs: null, roll: () => 0 });
 
   it('puts the player in a full Non-League division for this week', async () => {
     const { division } = await data.getProgress();
@@ -34,7 +34,7 @@ describe('seed progress', () => {
 });
 
 describe('seed head-to-head and runs', () => {
-  const data = createSeedDataSource({ storage: createMemoryStorage(), now: () => NOW, replyDelayMs: null });
+  const data = createSeedDataSource({ storage: createMemoryStorage(), now: () => NOW, replyDelayMs: null, roll: () => 0 });
 
   it('gives the player one opponent from their division, with both totals', async () => {
     const { headToHead, division } = await data.getProgress();

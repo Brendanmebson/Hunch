@@ -17,11 +17,14 @@ type GameOverProps = {
   readonly gameId?: GameId;
   /** The score this go, to compare with the coin target. */
   readonly score?: number;
-  readonly onReplay: () => void;
+  /** Left out for a daily game, which can only be played once a day. */
+  readonly onReplay?: () => void;
+  /** A line under the headline, such as when the next one arrives. */
+  readonly note?: string;
 };
 
 /** The score, another go, and a dare to send the group. */
-export const GameOver = ({ headline, game, gameId, score, onReplay }: GameOverProps) => {
+export const GameOver = ({ headline, game, gameId, score, onReplay, note }: GameOverProps) => {
   const best = useGameStore((state) => (gameId ? state.best[gameId] : undefined));
   const target = gameId ? GAME_RULES[gameId].coinTarget : null;
   const share = () => {
@@ -40,6 +43,7 @@ export const GameOver = ({ headline, game, gameId, score, onReplay }: GameOverPr
         <Trophy aria-hidden="true" className="size-7 shrink-0 text-referee" />
         {headline}
       </p>
+      {note ? <p className="mt-1 text-small text-chalk/80">{note}</p> : null}
       {gameId && target !== null ? (
         <p className="mt-1 text-small text-chalk/80">
           {score !== undefined && score >= target
@@ -53,9 +57,11 @@ export const GameOver = ({ headline, game, gameId, score, onReplay }: GameOverPr
           <MessageCircle aria-hidden="true" />
           Challenge the group
         </Button>
-        <Button size="sm" className="bg-white/10 text-chalk hover:bg-white/20" onClick={onReplay}>
-          Play again
-        </Button>
+        {onReplay ? (
+          <Button size="sm" className="bg-white/10 text-chalk hover:bg-white/20" onClick={onReplay}>
+            Play again
+          </Button>
+        ) : null}
         <Link href="/missions" className="ml-auto text-small font-semibold underline underline-offset-2">
           Missions
         </Link>

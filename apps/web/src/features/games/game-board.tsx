@@ -16,6 +16,15 @@ const GAMES: readonly { readonly id: GameId; readonly label: string }[] = [
   { id: 'free-kick', label: 'Free kick' },
   { id: 'dribble', label: 'Dribble run' },
   { id: 'crossbar', label: 'Crossbar' },
+  { id: 'mystery-player', label: 'Mystery player' },
+  { id: 'football-word', label: 'Football word' },
+  { id: 'higher-lower', label: 'Higher or lower' },
+  { id: 'career-path', label: 'Career path' },
+  { id: 'crest-match', label: 'Crest match' },
+  { id: 'whistle', label: 'Whistle' },
+  { id: 'offside', label: 'Offside' },
+  { id: 'var', label: 'VAR' },
+  { id: 'scrambled', label: 'Scrambled' },
   { id: 'quiz', label: 'Daily quiz' },
 ];
 

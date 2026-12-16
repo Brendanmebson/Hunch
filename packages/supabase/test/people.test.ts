@@ -13,7 +13,8 @@ const RICH = 5000;
 describe('people', () => {
   let storage = createMemoryStorage();
   let clock = new Date('2026-12-14T12:00:00+01:00');
-  const source = () => createSeedDataSource({ storage, replyDelayMs: null, now: () => clock });
+  const source = () => createSeedDataSource({ storage, replyDelayMs: null,
+    roll: () => 0, now: () => clock });
   const people = () => source().people;
   beforeEach(() => {
     storage = createMemoryStorage();

@@ -5,6 +5,7 @@ const source = createSeedDataSource({
   storage: createMemoryStorage(),
   now: () => new Date('2026-11-29T09:00:00Z'),
   replyDelayMs: null,
+    roll: () => 0,
 });
 
 describe('week recap', () => {

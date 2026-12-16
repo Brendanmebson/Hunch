@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import { useGroupCalls } from '@/features/calls/use-group-calls';
+import { LeagueLogo } from '@/components/crest';
 import { cn } from '@/lib/cn';
+import { leagueLogoFor } from '@/lib/football-logos';
 import { isDemoMode } from '@/lib/config';
 import { useDataSource } from '@/lib/data/data-source-context';
 import { useFixturesQuery, useMyPicksQuery } from '@/lib/data/queries';
@@ -24,9 +26,14 @@ const SORTS: readonly { readonly value: TodaySort; readonly label: string }[] = 
   { value: 'kickoff', label: 'Kick-off' },
 ];
 
+const LeagueChipLogo = ({ league }: { readonly league: string }) => {
+  const logo = leagueLogoFor(league);
+  return logo ? <LeagueLogo src={logo} className="-ml-1.5 size-7" /> : null;
+};
+
 const chipClasses = (isOn: boolean) =>
   cn(
-    'inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-small font-medium transition-colors',
+    'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-small font-medium transition-colors',
     isOn ? 'border-pick bg-pick text-pick-ink' : 'border-line bg-surface text-ink hover:border-pick',
   );
 
@@ -81,14 +88,19 @@ export const TodayScreen = () => {
             <h1 className="font-hero text-page leading-none font-extrabold tracking-[-0.015em] italic">
               {isMatchweek ? 'This week’s calls' : 'Today’s calls'}
             </h1>
-            <p className="mt-3 opacity-85">
+            <p className="mt-3 text-pretty opacity-85">
               {[
                 firstKickoff && lastKickoff ? formatMatchdays(firstKickoff, lastKickoff) : null,
                 group?.name,
                 today ? plural(today.matchCount, 'match', 'matches') : null,
               ]
-                .filter(Boolean)
-                .join(' · ')}
+                .filter((part): part is string => Boolean(part))
+                .map((part, index) => (
+                  <span key={part}>
+                    {index ? ' · ' : ''}
+                    <span className="whitespace-nowrap">{part}</span>
+                  </span>
+                ))}
             </p>
             {deadline ? (
               <p className="mt-3 inline-block rounded-md bg-white/10 px-2.5 py-1.5 font-semibold">
@@ -144,6 +156,7 @@ export const TodayScreen = () => {
                 onClick={() => setParam('league', value, ALL_LEAGUES)}
                 className={chipClasses(league === value)}
               >
+                {value === ALL_LEAGUES ? null : <LeagueChipLogo league={value} />}
                 {value === ALL_LEAGUES ? 'All football' : value}
               </button>
             ))}

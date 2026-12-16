@@ -44,6 +44,9 @@ export const createSeedProfile = ({ readState, writeState }: ProfileDeps) => {
   /** The demo's other players are made up, so none of them has chosen a picture. */
   const getMemberPictures = async (): Promise<Readonly<Record<string, string>>> => ({});
 
+  /** The demo's other players are made up, so none of them has saved a character. */
+  const getMemberOutfits = async (): Promise<Readonly<Record<string, Outfit>>> => ({});
+
   const saveOutfit = async (outfit: Outfit): Promise<void> => {
     const problem = outfitProblem(outfit, readState().ownedItemIds);
     if (problem === 'not_owned') throw new NotOwnedError('Buy the pieces before wearing them');
@@ -105,6 +108,7 @@ export const createSeedProfile = ({ readState, writeState }: ProfileDeps) => {
     saveOutfit,
     setProfilePhoto,
     getMemberPictures,
+    getMemberOutfits,
     setFavouriteClub,
     buyWear,
     getReminders,

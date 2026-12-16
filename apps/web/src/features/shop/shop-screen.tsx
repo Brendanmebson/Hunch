@@ -17,6 +17,7 @@ import { activePerks, type DemoPurchase } from '@hunch/supabase';
 import type { Entitlements, Group } from '@hunch/types';
 import { Check } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
+import { useRevealReward } from '@/features/rewards/reward-reveal-store';
 import { toast } from 'sonner';
 import { ConfirmButton } from '@/components/ui/confirm-button';
 import { CoinIcon } from '@/components/coin-icon';
@@ -249,6 +250,7 @@ export const ShopScreen = () => {
   const { data: pass } = useSeasonPassQuery();
   const purchase = usePurchaseMutation();
   const claim = useClaimRewardMutation();
+  const reveal = useRevealReward();
   const badges = useBadges();
   /** Set once the browser is heading to Paystack, so a second tap can't start a second checkout. */
   const [isLeaving, setIsLeaving] = useState(false);
@@ -276,7 +278,10 @@ export const ShopScreen = () => {
     });
 
   const claimReward = (row: RewardRow) =>
-    claim.mutate(row.id, { onSuccess: (coins) => toast.success(`+${coins} coins`), onError });
+    claim.mutate(row.id, {
+      onSuccess: (coins) => reveal({ title: row.title, base: row.coins, total: coins }),
+      onError,
+    });
 
   const section = (category: ShopItem['category'], title: string, note: string) => (
     <ShopSection title={title} note={note}>

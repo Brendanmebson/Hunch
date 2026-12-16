@@ -1,5 +1,37 @@
--- The male character can grow a beard: save_outfit now accepts the 'beard' key.
--- Otherwise unchanged from the character pose migration.
+-- The male character can grow a beard, and there are more hairstyles.
+-- save_outfit now accepts the 'beard' key; otherwise unchanged from the character pose migration.
+-- Prices match packages/scoring: avatar.ts. Change them together.
+
+insert into hunch.shop_items (id, category, name, price, slot) values
+  ('hs-fringe', 'wear', 'Heavy fringe', 800, null),
+  ('hs-parted', 'wear', 'Centre part', 800, null),
+  ('hs-bowl', 'wear', 'Bowl cut', 900, null),
+  ('hs-messy', 'wear', 'Messy top', 1000, null),
+  ('hs-receding', 'wear', 'Receding', 1000, null),
+  ('hs-blunt', 'wear', 'Blunt cut', 1200, null),
+  ('hs-shag', 'wear', 'Shag', 1400, null),
+  ('hs-highpony', 'wear', 'High ponytail', 1500, null),
+  ('hs-sidebraid', 'wear', 'Side braid', 1700, null),
+  ('hs-curlylong', 'wear', 'Long curls', 2000, null),
+  ('hs-pixie', 'wear', 'Pixie', 700, null),
+  ('hs-horseshoe', 'wear', 'Horseshoe', 700, null),
+  ('hs-lob', 'wear', 'Long bob', 900, null),
+  ('hs-curtain', 'wear', 'Curtain bangs', 1000, null),
+  ('hs-hime', 'wear', 'Hime cut', 1100, null),
+  ('hs-curlyfade', 'wear', 'Curly fade', 1200, null),
+  ('hs-bantu', 'wear', 'Bantu knots', 1300, null),
+  ('hs-afrofade', 'wear', 'Afro fade', 1300, null),
+  ('hs-lowtail', 'wear', 'Low ponytail', 1400, null),
+  ('hs-halfup', 'wear', 'Half up', 1500, null),
+  ('hs-braidpair', 'wear', 'Twin braids', 1600, null),
+  ('hs-messybun', 'wear', 'Messy bun', 1600, null),
+  ('hs-wolf', 'wear', 'Wolf cut', 1800, null),
+  ('hs-longwaves', 'wear', 'Long waves', 1900, null),
+  ('hs-undercutbun', 'wear', 'Undercut bun', 2000, null),
+  ('hs-dreadtop', 'wear', 'Dread top', 2200, null),
+  ('hs-pomp', 'wear', 'Pompadour', 2400, null)
+on conflict (id) do nothing;
+
 create or replace function hunch.save_outfit(p_outfit jsonb) returns void
 language plpgsql volatile security definer set search_path = '' as $$
 declare
