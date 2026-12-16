@@ -16,8 +16,30 @@ export const GET = (request: NextRequest) => {
         padding: 72,
         background: '#0d5c3a',
         color: '#f7f5ee',
+        position: 'relative',
       }}
     >
+      <div
+        style={{
+          position: 'absolute',
+          right: -170,
+          top: 115,
+          width: 400,
+          height: 400,
+          borderRadius: 9999,
+          border: '8px solid rgba(247,245,238,0.14)',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          right: 30,
+          top: 0,
+          width: 8,
+          height: 630,
+          background: 'rgba(247,245,238,0.14)',
+        }}
+      />
       <div style={{ display: 'flex', fontSize: 36, fontWeight: 800, color: '#ffd23f', letterSpacing: 4 }}>
         HUNCH
       </div>
@@ -45,7 +67,9 @@ export const GET = (request: NextRequest) => {
           <div style={{ display: 'flex', marginTop: 20, fontSize: 38, opacity: 0.85 }}>{card.sub}</div>
         ) : null}
       </div>
-      <div style={{ display: 'flex', fontSize: 28, opacity: 0.7 }}>Call every match with your group</div>
+      <div style={{ display: 'flex', fontSize: 28, opacity: 0.7 }}>
+        Call every match with your group. No odds, no stakes.
+      </div>
     </div>,
     { width: 1200, height: 630 },
   );

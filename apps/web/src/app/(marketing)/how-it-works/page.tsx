@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/features/share/page-metadata';
 import {
   ClosingCta,
   Games,
@@ -9,10 +10,10 @@ import {
   ShareInvite,
 } from '@/features/landing';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'How it works',
   description: 'Make your calls before kick-off, score at full time, and settle the table with your group.',
-};
+});
 
 const HowItWorksPage = () => (
   <>

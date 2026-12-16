@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/features/share/page-metadata';
 import { ClosingCta, Fixtures, Markets, PageHero, PAGE_HERO } from '@/features/landing';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Markets',
   description:
     'Result, goals, scorers, corners and cards. Five picks a match, with no stakes.',
-};
+});
 
 const MarketsPage = () => (
   <>

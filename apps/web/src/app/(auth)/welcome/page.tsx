@@ -1,11 +1,16 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/features/share/page-metadata';
 import Link from 'next/link';
 import { HunchWordmark } from '@/components/hunch-mark';
 import { LoginFlow } from '@/features/auth/login-flow';
 import { safeNextPath } from '@/features/auth/next-path';
 import { isDemoMode } from '@/lib/config';
 
-export const metadata: Metadata = { title: 'Pick a username' };
+export const metadata: Metadata = pageMetadata({
+  title: 'Pick a username',
+  description: 'Choose the name your group will see.',
+  index: false,
+});
 
 type WelcomePageProps = { readonly searchParams: Promise<{ next?: string }> };
 

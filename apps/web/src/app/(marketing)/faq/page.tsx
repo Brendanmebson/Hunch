@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/features/share/page-metadata';
 import { ClosingCta, Faq, PageHero, PAGE_HERO } from '@/features/landing';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'FAQ',
   description: 'Answers about picks, locks, groups, coins and Pro.',
-};
+});
 
 const FaqPage = () => (
   <>

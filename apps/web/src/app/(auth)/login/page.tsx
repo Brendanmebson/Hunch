@@ -1,11 +1,16 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/features/share/page-metadata';
 import Link from 'next/link';
 import { HunchWordmark } from '@/components/hunch-mark';
 import { LoginFlow } from '@/features/auth/login-flow';
 import { safeNextPath } from '@/features/auth/next-path';
 import { isDemoMode } from '@/lib/config';
 
-export const metadata: Metadata = { title: 'Sign in' };
+export const metadata: Metadata = pageMetadata({
+  title: 'Sign in',
+  description: 'Sign in to call every match with your group.',
+  index: false,
+});
 
 type LoginPageProps = { readonly searchParams: Promise<{ next?: string; error?: string }> };
 

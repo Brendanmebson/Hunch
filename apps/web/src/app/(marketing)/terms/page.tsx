@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/features/share/page-metadata';
 import { ClosingCta, LegalPage, TERMS } from '@/features/landing';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Terms of use',
   description: 'The rules of the game, in plain words.',
-};
+});
 
 const TermsPage = () => (
   <>
