@@ -201,6 +201,7 @@ export type Outfit = {
   readonly brows: string;
   readonly nose: string;
   readonly mouth: string;
+  readonly beard: string;
   readonly ears: string;
   readonly earrings: string;
   readonly sleeves: string;
@@ -236,6 +237,7 @@ export const OUTFIT_KEYS = [
   'brows',
   'nose',
   'mouth',
+  'beard',
   'ears',
   'earrings',
   'sleeves',

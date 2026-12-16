@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  badgesFor,
-  clubByName,
-  type Outfit,
-} from '@hunch/scoring';
+import { badgesFor, clubByName, type Outfit } from '@hunch/scoring';
 import { YOU, type PlayerProfile } from '@hunch/supabase';
 import { Shirt } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';

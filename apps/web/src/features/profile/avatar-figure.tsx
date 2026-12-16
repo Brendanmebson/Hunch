@@ -1549,6 +1549,9 @@ const Waistband = ({ colour, isFemale }: { readonly colour: string; readonly isF
   );
 };
 
+const MANNEQUIN_SKIN = '#ececec';
+const MANNEQUIN_HAIR = '#2b2b2d';
+
 // Figure ----------------------------------------------------------------------------
 
 type AvatarFigureProps = {
@@ -1562,6 +1565,10 @@ type AvatarFigureProps = {
   readonly view?: 'front' | 'back';
   /** A description for screen readers; without one the drawing is decorative. */
   readonly label?: string;
+  /** A plain grey model with no backdrop, so one part (a hairstyle, a nose) is easy to compare. */
+  readonly isMannequin?: boolean;
+  /** No backdrop or floor shadow, so the character sits on whatever is behind the picture. */
+  readonly isBare?: boolean;
   readonly className?: string;
 };
 
@@ -1572,6 +1579,8 @@ export const AvatarFigure = ({
   crop = 'full',
   view = 'front',
   label,
+  isMannequin = false,
+  isBare = false,
   className,
 }: AvatarFigureProps) => {
   const isBack = view === 'back';
@@ -1580,9 +1589,13 @@ export const AvatarFigure = ({
   const arms = poseFor(outfit.pose);
   const torso = isFemale ? FEMALE_TORSO : TORSO;
   const headShape = headPath(outfit.face, isFemale);
-  const skin = SKIN_TONES.find((tone) => tone.id === outfit.skin)?.colour ?? '#c98a5e';
+  const skin = isMannequin
+    ? MANNEQUIN_SKIN
+    : (SKIN_TONES.find((tone) => tone.id === outfit.skin)?.colour ?? '#c98a5e');
   const skinShade = shade(skin, -0.16);
-  const hair = HAIR_COLOURS.find((colour) => colour.id === outfit.hairColour)?.colour ?? '#1a1412';
+  const hair = isMannequin
+    ? MANNEQUIN_HAIR
+    : (HAIR_COLOURS.find((colour) => colour.id === outfit.hairColour)?.colour ?? '#1a1412');
   const styled = topStyle(outfit.top, clubColour);
   const club = clubName ? clubByName(clubName) : undefined;
   const sponsor = club?.sponsor;
@@ -1651,8 +1664,10 @@ export const AvatarFigure = ({
           <stop offset="1" stopColor="#5a1e00" stopOpacity="0.22" />
         </radialGradient>
       </defs>
-      <Backdrop id={outfit.backdrop} uid={uid} />
-      <ellipse cx="80" cy="196" rx="34" ry="4" fill="#000000" opacity="0.22" />
+      {isMannequin || isBare ? null : <Backdrop id={outfit.backdrop} uid={uid} />}
+      {isMannequin || isBare ? null : (
+        <ellipse cx="80" cy="196" rx="34" ry="4" fill="#000000" opacity="0.22" />
+      )}
 
       {/* The cape hangs from the shoulders to the calves. */}
       <g transform={back === 'ex-cape' ? 'translate(0 -13)' : BODY_PLACE}>
@@ -1814,7 +1829,9 @@ export const AvatarFigure = ({
         <path d={headShape} fill={isBack && outfit.hair !== 'hs-bald' ? hair : skin} />
         <path d={headShape} fill={`url(#${uid}-face)`} stroke={INK} strokeWidth="1.2" />
         {isFemale ? <Earrings id={outfit.earrings} ears={outfit.ears} /> : null}
-        {isBack ? null : <Face outfit={outfit} skin={skin} brow={brow} isFemale={isFemale} uid={uid} />}
+        {isBack ? null : (
+          <Face outfit={outfit} skin={skin} brow={brow} hair={hair} isFemale={isFemale} uid={uid} />
+        )}
         {isBack ? null : <FaceExtra id={face} />}
         {/* A soft shadow under the hairline, so hair grows from the head. */}
         {outfit.hair === 'hs-bald' || outfit.hair === 'hs-tuft' ? null : (

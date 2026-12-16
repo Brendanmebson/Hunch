@@ -518,17 +518,89 @@ const Mouth = ({ id, skin, isFemale }: MouthProps) => {
   );
 };
 
+// Beard -----------------------------------------------------------------------------
+
+const MIRROR = 'matrix(-1 0 0 1 160 0)';
+
+/** Moustache ends and lower-face hair, drawn in the hair colour. Only the male character wears one. */
+const Beard = ({ id, colour }: { readonly id: string; readonly colour: string }) => {
+  const stroke = { stroke: colour, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' } as const;
+  const SHORT =
+    'M60.5 52 C61 70 66 81 80 82 C94 81 99 70 99.5 52 C97 60 94 63 88 64 Q80 62 72 64 C66 63 63 60 60.5 52 Z';
+  const MOUSTACHE =
+    'M70.5 63.8 Q75.5 61.4 80 63.4 Q84.5 61.4 89.5 63.8 Q87 67.4 80 65.8 Q73 67.4 70.5 63.8 Z';
+  switch (id) {
+    case 'bz-stubble':
+      return <path d={SHORT} fill={colour} opacity="0.3" />;
+    case 'bz-moustache':
+      return <path d={MOUSTACHE} fill={colour} />;
+    case 'bz-handlebar':
+      return (
+        <g {...stroke} strokeWidth="2.4">
+          {[undefined, MIRROR].map((transform) => (
+            <path
+              key={transform ?? 'right'}
+              d="M80 64 Q75 61.8 71.5 64.4 Q68.6 66.4 67.6 62.8"
+              transform={transform}
+            />
+          ))}
+        </g>
+      );
+    case 'bz-soulpatch':
+      return (
+        <path d="M77.6 72.4 Q80 71.6 82.4 72.4 Q82.8 76.4 80 77.6 Q77.2 76.4 77.6 72.4 Z" fill={colour} />
+      );
+    case 'bz-goatee':
+      return (
+        <>
+          <path d={MOUSTACHE} fill={colour} />
+          <path d="M73.6 72 Q80 70.4 86.4 72 Q87.6 80.4 80 82.4 Q72.4 80.4 73.6 72 Z" fill={colour} />
+        </>
+      );
+    case 'bz-circle':
+      return (
+        <path
+          d="M71.5 64.4 Q75.8 62.6 80 64 Q84.2 62.6 88.5 64.4 Q91.4 70.4 88 75.6 Q84.4 80.4 80 80.4 Q75.6 80.4 72 75.6 Q68.6 70.4 71.5 64.4 Z"
+          {...stroke}
+          strokeWidth="2.6"
+        />
+      );
+    case 'bz-chinstrap':
+      return <path d="M61 52 C61.4 70 66 81 80 82.4 C94 81 98.6 70 99 52" {...stroke} strokeWidth="2.4" />;
+    case 'bz-short':
+      return <path d={SHORT} fill={colour} />;
+    case 'bz-full':
+      return (
+        <path
+          d="M60 50 C60 74 66 90 80 92 C94 90 100 74 100 50 C97 60 94 63 88 64 Q80 62 72 64 C66 63 63 60 60 50 Z"
+          fill={colour}
+        />
+      );
+    case 'bz-long':
+      return (
+        <path
+          d="M60 50 C59 80 68 106 80 112 C92 106 101 80 100 50 C97 60 94 63 88 64 Q80 62 72 64 C66 63 63 60 60 50 Z"
+          fill={colour}
+        />
+      );
+    default:
+      return null;
+  }
+};
+
 // Face ------------------------------------------------------------------------------
 
 type FaceProps = {
   readonly outfit: Outfit;
   readonly skin: string;
   readonly brow: string;
+  /** The hair colour, which a beard grows in. */
+  readonly hair: string;
   readonly isFemale: boolean;
   readonly uid: string;
 };
 
-export const Face = ({ outfit, skin, brow, isFemale, uid }: FaceProps) => {
+export const Face = ({ outfit, skin, brow, hair, isFemale, uid }: FaceProps) => {
   const shape = EYE_SHAPES[outfit.eyes] ?? EYE_SHAPES['ey-almond'];
   const iris = EYE_COLOURS[outfit.eyeColour] ?? '#6b4024';
   return (
@@ -539,6 +611,7 @@ export const Face = ({ outfit, skin, brow, isFemale, uid }: FaceProps) => {
             <Eye key={side} side={side} shape={shape} iris={iris} skin={skin} isFemale={isFemale} uid={uid} />
           ))
         : null}
+      {isFemale ? null : <Beard id={outfit.beard} colour={shade(hair, -0.1)} />}
       <Nose id={outfit.nose} line={shade(skin, -0.42)} isFemale={isFemale} />
       <Mouth id={outfit.mouth} skin={skin} isFemale={isFemale} />
       <ellipse cx="66" cy="61" rx="4.2" ry="2.8" fill="#ff6f61" opacity={isFemale ? 0.2 : 0.12} />

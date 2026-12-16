@@ -88,6 +88,20 @@ export const CHARACTER_FEATURES = {
     { id: 'ea-out', name: 'Sticking out' },
     { id: 'ea-pointed', name: 'Pointed' },
   ],
+  /** Drawn on the male character only. The first is clean shaven. */
+  beard: [
+    { id: 'bz-none', name: 'Clean shaven' },
+    { id: 'bz-stubble', name: 'Stubble' },
+    { id: 'bz-moustache', name: 'Moustache' },
+    { id: 'bz-handlebar', name: 'Handlebar' },
+    { id: 'bz-soulpatch', name: 'Soul patch' },
+    { id: 'bz-goatee', name: 'Goatee' },
+    { id: 'bz-circle', name: 'Circle beard' },
+    { id: 'bz-chinstrap', name: 'Chin strap' },
+    { id: 'bz-short', name: 'Short beard' },
+    { id: 'bz-full', name: 'Full beard' },
+    { id: 'bz-long', name: 'Long beard' },
+  ],
   /** Drawn on the female character only. */
   earrings: [
     { id: 'er-studs', name: 'Gold studs' },

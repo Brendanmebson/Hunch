@@ -14,39 +14,92 @@ import {
   type WearSlot,
 } from '@hunch/scoring';
 import {
-  Check,
   Crown,
   Ear,
   Eye,
   Footprints,
-  Laugh,
-  Scissors,
-  Wind,
+  Heart,
   Image as ImageIcon,
-  Lock,
+  Laugh,
   PanelBottom,
+  Scissors,
   Shirt,
   Smile,
   User,
-  type LucideIcon,
+  UserPen,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState } from 'react';
+import type { ComponentType, ReactNode, SVGProps } from 'react';
 import { CoinIcon } from '@/components/coin-icon';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/cn';
 import { AvatarFigure, type AvatarCrop } from './avatar-figure';
 
-const SLOT_TABS: readonly {
-  readonly slot: WearSlot;
-  readonly label: string;
-  readonly crop: AvatarCrop;
-  readonly icon: LucideIcon;
-}[] = [
-  { slot: 'top', label: 'Tops', crop: 'top', icon: Shirt },
-  { slot: 'bottom', label: 'Bottoms', crop: 'bottom', icon: PanelBottom },
-  { slot: 'boots', label: 'Boots', crop: 'feet', icon: Footprints },
-  { slot: 'extra', label: 'Extras', crop: 'upper', icon: Crown },
-  { slot: 'backdrop', label: 'Backdrops', crop: 'full', icon: ImageIcon },
+type TabIcon = ComponentType<SVGProps<SVGSVGElement>>;
+
+/** Lucide has no nose, so this one is drawn to match: same 24px grid, 2px round stroke. */
+const NoseIcon = (props: SVGProps<SVGSVGElement>) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <path d="M9.5 3.5c.2 4.5.4 7.5-.8 10.7" />
+    <path d="M14.5 3.5c-.2 4.5-.4 7.5.8 10.7" />
+    <path d="M8.7 14.2C6.8 14.8 6 16 6.3 17.3c.3 1.4 1.9 2.2 3.4 1.6.8-.3 1.4-.9 2.3-.9s1.5.6 2.3.9c1.5.6 3.1-.2 3.4-1.6.3-1.3-.5-2.5-2.4-3.1" />
+    <path d="M10 16.8h.01M14 16.8h.01" />
+  </svg>
+);
+
+/** A moustache over a chin beard, for the Beard tab. */
+const BeardIcon = (props: SVGProps<SVGSVGElement>) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <path d="M12 9.5c-1.6-1.4-3.4-1.8-5.2-1-1.4.7-2.4.2-3.2-.7.2 2.6 2 4.6 4.4 4.6 1.6 0 3-.6 4-1.9" />
+    <path d="M12 9.5c1.6-1.4 3.4-1.8 5.2-1 1.4.7 2.4.2 3.2-.7-.2 2.6-2 4.6-4.4 4.6-1.6 0-3-.6-4-1.9" />
+    <path d="M10.4 15.6c.4 2.6 1 4.4 1.6 5.4.6-1 1.2-2.8 1.6-5.4" />
+  </svg>
+);
+
+type Mode = 'closet' | 'avatar';
+
+type Section = { readonly id: string; readonly label: string; readonly icon: TabIcon };
+
+const MODES: readonly { readonly id: Mode; readonly label: string; readonly icon: TabIcon }[] = [
+  { id: 'closet', label: 'Closet', icon: Heart },
+  { id: 'avatar', label: 'Avatar', icon: UserPen },
+];
+
+type ClosetSectionDef = Section & { readonly slot: WearSlot; readonly crop: AvatarCrop };
+
+const CLOSET_SECTIONS: readonly ClosetSectionDef[] = [
+  { id: 'top', slot: 'top', label: 'Tops', crop: 'top', icon: Shirt },
+  { id: 'bottom', slot: 'bottom', label: 'Bottoms', crop: 'bottom', icon: PanelBottom },
+  { id: 'boots', slot: 'boots', label: 'Boots', crop: 'feet', icon: Footprints },
+  { id: 'extra', slot: 'extra', label: 'Extras', crop: 'upper', icon: Crown },
+  { id: 'backdrop', slot: 'backdrop', label: 'Backdrops', crop: 'full', icon: ImageIcon },
+];
+
+const AVATAR_SECTIONS: readonly Section[] = [
+  { id: 'gender', label: 'Gender', icon: User },
+  { id: 'hair', label: 'Hair', icon: Scissors },
+  { id: 'beard', label: 'Beard', icon: BeardIcon },
+  { id: 'face', label: 'Face', icon: Smile },
+  { id: 'eyes', label: 'Eyes', icon: Eye },
+  { id: 'nose', label: 'Nose', icon: NoseIcon },
+  { id: 'mouth', label: 'Mouth', icon: Laugh },
+  { id: 'ears', label: 'Ears', icon: Ear },
 ];
 
 type FeatureSection = {
@@ -55,31 +108,21 @@ type FeatureSection = {
   readonly crop: AvatarCrop;
 };
 
-const section = (key: FeatureKey, title: string, crop: AvatarCrop): FeatureSection => ({ key, title, crop });
-
-/** Each part of the face gets its own tab, like Snapchat's avatar editor. */
-const FACE_TABS: readonly {
-  readonly value: string;
-  readonly label: string;
-  readonly icon: LucideIcon;
-  readonly sections: readonly FeatureSection[];
-}[] = [
-  { value: 'face', label: 'Face', icon: Smile, sections: [section('face', 'Face shape', 'head')] },
-  {
-    value: 'eyes',
-    label: 'Eyes',
-    icon: Eye,
-    sections: [section('eyes', 'Eyes', 'face'), section('brows', 'Eyebrows', 'face')],
-  },
-  { value: 'nose', label: 'Nose', icon: Wind, sections: [section('nose', 'Nose', 'face')] },
-  { value: 'mouth', label: 'Mouth', icon: Laugh, sections: [section('mouth', 'Mouth', 'face')] },
-  {
-    value: 'ears',
-    label: 'Ears',
-    icon: Ear,
-    sections: [section('ears', 'Ears', 'head'), section('earrings', 'Earrings', 'head')],
-  },
-];
+/** What each part of the avatar offers, besides colours. A title is shown only where a tab holds several. */
+const AVATAR_FEATURES: Readonly<Record<string, readonly FeatureSection[]>> = {
+  beard: [{ key: 'beard', title: '', crop: 'head' }],
+  face: [{ key: 'face', title: '', crop: 'head' }],
+  eyes: [
+    { key: 'eyes', title: 'Eyes', crop: 'face' },
+    { key: 'brows', title: 'Eyebrows', crop: 'face' },
+  ],
+  nose: [{ key: 'nose', title: '', crop: 'face' }],
+  mouth: [{ key: 'mouth', title: '', crop: 'face' }],
+  ears: [
+    { key: 'ears', title: 'Ears', crop: 'head' },
+    { key: 'earrings', title: 'Earrings', crop: 'head' },
+  ],
+};
 
 const POSE_SECTION: FeatureSection = { key: 'pose', title: 'Pose', crop: 'full' };
 
@@ -94,75 +137,203 @@ const EYE_SWATCHES = CHARACTER_FEATURES.eyeColour.map((option, index) => ({
   colour: ['#6b4024', '#2f1b10', '#8a6a2c', '#c07a1a', '#3f7f4c', '#3b72ad', '#728390'][index] ?? '#6b4024',
 }));
 
+/** The plain model avatar tiles are drawn on: no hair, beard or accessories unless that's the part shown. */
+const modelOutfit = (outfit: Outfit, patch: Partial<Outfit>): Outfit => ({
+  ...outfit,
+  hair: 'hs-bald',
+  beard: 'bz-none',
+  extras: [],
+  ...patch,
+});
+
 type WardrobeProps = {
   readonly outfit: Outfit;
   readonly ownedItemIds: readonly string[];
   readonly clubColour: string;
   readonly onTry: (key: OutfitChoiceKey, value: string) => void;
   readonly onToggleExtra: (id: string) => void;
-  /** Shown at the top of the You section, e.g. the favourite number. */
+  /** Shown at the top of the Gender section, e.g. the favourite number. */
   readonly extraTop?: ReactNode;
 };
 
 /**
- * The dressing room. Every tile shows the player's own character wearing that
- * piece. Paid pieces can be tried on freely; they're bought when the look is saved.
+ * The dressing room, laid out like Snapchat's: Closet (what you wear) and Avatar
+ * (who you are) up top, a row of icon sections under them, and a grid of choices.
+ * Paid pieces can be tried on freely; they're bought when the look is saved.
  */
-export const Wardrobe = ({
+export const Wardrobe = (props: WardrobeProps) => {
+  const [mode, setMode] = useState<Mode>('closet');
+  const [closetSection, setClosetSection] = useState('top');
+  const [avatarSection, setAvatarSection] = useState('gender');
+  const isFemale = props.outfit.body === 'bd-female';
+  const avatarSections = AVATAR_SECTIONS.filter((section) => section.id !== 'beard' || !isFemale);
+  const shownAvatarSection = avatarSections.some((section) => section.id === avatarSection)
+    ? avatarSection
+    : 'gender';
+
+  return (
+    <Tabs value={mode} onValueChange={(value) => setMode(value as Mode)}>
+      <TabsList aria-label="Closet or avatar" className="grid grid-cols-2 gap-0 border-b border-chalk/15">
+        {MODES.map(({ id, label, icon: Icon }) => (
+          <TabsTrigger
+            key={id}
+            value={id}
+            className="min-h-16 flex-col justify-center gap-1 rounded-none border-0 bg-transparent text-small text-chalk/55 hover:text-chalk data-[state=active]:bg-transparent data-[state=active]:text-chalk"
+          >
+            <Icon aria-hidden="true" className="size-6" />
+            {label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+
+      <TabsContent value="closet" className="mt-0">
+        <Tabs value={closetSection} onValueChange={setClosetSection}>
+          <SectionBar sections={CLOSET_SECTIONS} label="Closet" />
+          {CLOSET_SECTIONS.map((section) => (
+            <TabsContent key={section.id} value={section.id} className="mt-4">
+              <ClosetSection {...props} section={section} />
+            </TabsContent>
+          ))}
+        </Tabs>
+      </TabsContent>
+
+      <TabsContent value="avatar" className="mt-0">
+        <Tabs value={shownAvatarSection} onValueChange={setAvatarSection}>
+          <SectionBar sections={avatarSections} label="Avatar" />
+          {avatarSections.map((section) => (
+            <TabsContent key={section.id} value={section.id} className="mt-4 grid gap-6">
+              <AvatarSection {...props} sectionId={section.id} />
+            </TabsContent>
+          ))}
+        </Tabs>
+      </TabsContent>
+    </Tabs>
+  );
+};
+
+// Closet ----------------------------------------------------------------------------
+
+const ClosetSection = ({
+  section,
   outfit,
   ownedItemIds,
   clubColour,
   onTry,
   onToggleExtra,
-  extraTop,
-}: WardrobeProps) => (
-  <Tabs defaultValue="body">
-    <TabsList
-      aria-label="Wardrobe"
-      className="sticky top-0 z-10 -mx-4 flex-nowrap gap-0 overflow-x-auto border-b border-chalk/15 bg-[#121212] px-2 sm:-mx-5 sm:px-3"
-    >
-      <SectionTab value="body" label="You" icon={User} />
-      <SectionTab value="hair" label="Hair" icon={Scissors} />
-      {FACE_TABS.map((tab) => (
-        <SectionTab key={tab.value} value={tab.value} label={tab.label} icon={tab.icon} />
-      ))}
-      {SLOT_TABS.map((tab) => (
-        <SectionTab key={tab.slot} value={tab.slot} label={tab.label} icon={tab.icon} />
-      ))}
-    </TabsList>
-
-    <TabsContent value="body" className="mt-5 grid gap-6">
-      {extraTop}
-      <div>
-        <h3 className="text-small font-semibold">Character</h3>
-        <TileGrid>
-          {BODIES.map((body) => (
+}: WardrobeProps & { readonly section: ClosetSectionDef }) => {
+  const { slot } = section;
+  return (
+    <div className="grid gap-6">
+      {slot === 'top'
+        ? FIT_SECTIONS.map((fit) => (
+            <FeatureTiles
+              key={fit.key}
+              section={fit}
+              outfit={outfit}
+              clubColour={clubColour}
+              onTry={onTry}
+              isOnPlayer
+            />
+          ))
+        : null}
+      {slot === 'extra' ? (
+        <p className="text-caption text-chalk/60">
+          Wear as many as you like, one per spot. Picking a hat swaps out a headband, and so on.
+        </p>
+      ) : null}
+      <TileGrid columns={3}>
+        {wearPiecesIn(slot).map((piece) => {
+          const isOwned = ownedItemIds.includes(piece.id);
+          const preview =
+            slot === 'extra'
+              ? { ...outfit, extras: toggleExtra(outfit.extras, piece.id) }
+              : { ...outfit, [slot]: piece.id };
+          return (
             <Tile
-              key={body.id}
-              isWorn={outfit.body === body.id}
-              title={body.name}
-              note="Free"
-              onClick={() => onTry('body', body.id)}
+              key={piece.id}
+              isWorn={slot === 'extra' ? outfit.extras.includes(piece.id) : outfit[slot] === piece.id}
+              title={piece.name}
+              price={isOwned ? 0 : piece.price}
+              onClick={() => (slot === 'extra' ? onToggleExtra(piece.id) : onTry(slot, piece.id))}
               art={
-                <AvatarFigure outfit={{ ...outfit, body: body.id }} clubColour={clubColour} crop="upper" />
+                <AvatarFigure
+                  outfit={preview}
+                  clubColour={clubColour}
+                  isBare={slot !== 'backdrop'}
+                  // Capes, wings and trophies are only worth seeing whole.
+                  crop={piece.zone === 'hand' || piece.zone === 'back' ? 'full' : section.crop}
+                />
               }
             />
-          ))}
-        </TileGrid>
-      </div>
-      <FeatureTiles section={POSE_SECTION} outfit={outfit} clubColour={clubColour} onTry={onTry} />
-      <SwatchRow
-        title="Skin tone"
-        options={SKIN_TONES}
-        value={outfit.skin}
-        onPick={(id) => onTry('skin', id)}
-      />
-    </TabsContent>
+          );
+        })}
+      </TileGrid>
+    </div>
+  );
+};
 
-    <TabsContent value="hair" className="mt-5 grid gap-6">
-      <div>
-        <h3 className="text-small font-semibold">Hair</h3>
-        <TileGrid>
+// Avatar ----------------------------------------------------------------------------
+
+const AvatarSection = ({
+  sectionId,
+  outfit,
+  ownedItemIds,
+  clubColour,
+  onTry,
+  extraTop,
+}: WardrobeProps & { readonly sectionId: string }) => {
+  if (sectionId === 'gender') {
+    return (
+      <>
+        {extraTop}
+        <div>
+          <SectionTitle>Character</SectionTitle>
+          <TileGrid columns={4}>
+            {BODIES.map((body) => (
+              <Tile
+                key={body.id}
+                isWorn={outfit.body === body.id}
+                title={body.name}
+                onClick={() => onTry('body', body.id)}
+                art={
+                  <AvatarFigure
+                    isMannequin
+                    outfit={modelOutfit({ ...outfit, body: body.id }, {})}
+                    clubColour={clubColour}
+                    crop="upper"
+                  />
+                }
+              />
+            ))}
+          </TileGrid>
+        </div>
+        <SwatchRow
+          title="Skin tone"
+          options={SKIN_TONES}
+          value={outfit.skin}
+          onPick={(id) => onTry('skin', id)}
+        />
+        <FeatureTiles
+          section={POSE_SECTION}
+          outfit={outfit}
+          clubColour={clubColour}
+          onTry={onTry}
+          isOnPlayer
+        />
+      </>
+    );
+  }
+
+  if (sectionId === 'hair') {
+    return (
+      <>
+        <SwatchRow
+          title="Hair colour"
+          options={HAIR_COLOURS}
+          value={outfit.hairColour}
+          onPick={(id) => onTry('hairColour', id)}
+        />
+        <TileGrid columns={4}>
           {HAIR_STYLES.map((style) => {
             const isOwned = ownedItemIds.includes(style.id);
             return (
@@ -170,214 +341,156 @@ export const Wardrobe = ({
                 key={style.id}
                 isWorn={outfit.hair === style.id}
                 title={style.name}
-                note={<PriceNote price={style.price} isOwned={isOwned} />}
-                isLocked={style.price > 0 && !isOwned}
+                price={isOwned ? 0 : style.price}
                 onClick={() => onTry('hair', style.id)}
                 art={
-                  <AvatarFigure outfit={{ ...outfit, hair: style.id }} clubColour={clubColour} crop="head" />
-                }
-              />
-            );
-          })}
-        </TileGrid>
-      </div>
-      <SwatchRow
-        title="Hair colour"
-        options={HAIR_COLOURS}
-        value={outfit.hairColour}
-        onPick={(id) => onTry('hairColour', id)}
-      />
-    </TabsContent>
-
-    {FACE_TABS.map((tab) => (
-      <TabsContent key={tab.value} value={tab.value} className="mt-5 grid gap-6">
-        {tab.value === 'eyes' ? (
-          <SwatchRow
-            title="Eye colour"
-            options={EYE_SWATCHES}
-            value={outfit.eyeColour}
-            onPick={(id) => onTry('eyeColour', id)}
-          />
-        ) : null}
-        {tab.sections
-          .filter((section) => section.key !== 'earrings' || outfit.body === 'bd-female')
-          .map((section) => (
-            <FeatureTiles
-              key={section.key}
-              section={section}
-              outfit={outfit}
-              clubColour={clubColour}
-              onTry={onTry}
-            />
-          ))}
-      </TabsContent>
-    ))}
-
-    {SLOT_TABS.map((tab) => (
-      <TabsContent key={tab.slot} value={tab.slot} className="mt-5">
-        {tab.slot === 'top' ? (
-          <div className="mb-6 grid gap-6">
-            {FIT_SECTIONS.map((section) => (
-              <FeatureTiles
-                key={section.key}
-                section={section}
-                outfit={outfit}
-                clubColour={clubColour}
-                onTry={onTry}
-              />
-            ))}
-          </div>
-        ) : null}
-        {tab.slot === 'extra' ? (
-          <p className="mb-1 text-caption text-chalk/60">
-            Wear as many as you like, one per spot. Picking a hat swaps out a headband, and so on.
-          </p>
-        ) : null}
-        <TileGrid>
-          {wearPiecesIn(tab.slot).map((piece) => {
-            const isOwned = ownedItemIds.includes(piece.id);
-            const isWorn = isWearing(outfit, tab.slot, piece.id);
-            const preview =
-              tab.slot === 'extra'
-                ? { ...outfit, extras: toggleExtra(outfit.extras, piece.id) }
-                : { ...outfit, [tab.slot]: piece.id };
-            return (
-              <Tile
-                key={piece.id}
-                isWorn={isWorn}
-                title={piece.name}
-                note={<PriceNote price={piece.price} isOwned={isOwned} />}
-                isLocked={piece.price > 0 && !isOwned}
-                onClick={() => (tab.slot === 'extra' ? onToggleExtra(piece.id) : onTry(tab.slot, piece.id))}
-                art={
                   <AvatarFigure
-                    outfit={preview}
+                    isMannequin
+                    outfit={modelOutfit(outfit, { hair: style.id })}
                     clubColour={clubColour}
-                    // Capes, wings and trophies are only worth seeing whole.
-                    crop={piece.zone === 'hand' || piece.zone === 'back' ? 'full' : tab.crop}
+                    crop="head"
                   />
                 }
               />
             );
           })}
         </TileGrid>
-      </TabsContent>
-    ))}
-  </Tabs>
-);
+      </>
+    );
+  }
 
-/** An icon over a short label; the active section gets an underline, like a tab bar. */
-const SectionTab = ({
-  value,
+  return (
+    <>
+      {sectionId === 'beard' ? (
+        <p className="text-caption text-chalk/60">A beard grows in your hair colour.</p>
+      ) : null}
+      {sectionId === 'eyes' ? (
+        <SwatchRow
+          title="Eye colour"
+          options={EYE_SWATCHES}
+          value={outfit.eyeColour}
+          onPick={(id) => onTry('eyeColour', id)}
+        />
+      ) : null}
+      {(AVATAR_FEATURES[sectionId] ?? [])
+        .filter((section) => section.key !== 'earrings' || outfit.body === 'bd-female')
+        .map((section) => (
+          <FeatureTiles
+            key={section.key}
+            section={section}
+            outfit={outfit}
+            clubColour={clubColour}
+            onTry={onTry}
+          />
+        ))}
+    </>
+  );
+};
+
+// Pieces ----------------------------------------------------------------------------
+
+/** Icons across the top of a mode; the row scrolls sideways, the grid below only up and down. */
+const SectionBar = ({
+  sections,
   label,
-  icon: Icon,
 }: {
-  readonly value: string;
+  readonly sections: readonly Section[];
   readonly label: string;
-  readonly icon: LucideIcon;
 }) => (
-  <TabsTrigger
-    value={value}
-    className="min-h-14 min-w-[4.5rem] shrink-0 flex-col justify-center gap-1 rounded-none border-0 border-b-[3px] border-transparent bg-transparent px-3 py-2 text-caption text-chalk/55 hover:text-chalk data-[state=active]:border-chalk data-[state=active]:bg-transparent data-[state=active]:text-chalk"
+  <TabsList
+    aria-label={label}
+    className="sticky top-0 z-10 -mx-4 flex-nowrap gap-0 overflow-x-auto border-b border-chalk/15 bg-[#121212] px-2 sm:-mx-5 sm:px-3"
   >
-    <Icon aria-hidden="true" className="size-6" />
-    {label}
-  </TabsTrigger>
+    {sections.map(({ id, label: text, icon: Icon }) => (
+      <TabsTrigger
+        key={id}
+        value={id}
+        className="min-h-14 min-w-[4.25rem] shrink-0 flex-col justify-center gap-1 rounded-none border-0 border-b-[3px] border-transparent bg-transparent px-3 py-2 text-caption text-chalk/55 hover:text-chalk data-[state=active]:border-chalk data-[state=active]:bg-transparent data-[state=active]:text-chalk"
+      >
+        <Icon aria-hidden="true" className="size-6" />
+        {text}
+      </TabsTrigger>
+    ))}
+  </TabsList>
 );
 
-/** One free choice about the face or the fit, each option shown on the player's own character. */
-const FeatureTiles = ({
-  section,
-  outfit,
-  clubColour,
-  onTry,
-}: {
+const SectionTitle = ({ children }: { readonly children: ReactNode }) => (
+  <h3 className="text-small font-semibold">{children}</h3>
+);
+
+type FeatureTilesProps = {
   readonly section: FeatureSection;
   readonly outfit: Outfit;
   readonly clubColour: string;
   readonly onTry: WardrobeProps['onTry'];
-}) => (
+  /** Drawn on the player's own character (the fit, the pose) rather than the grey model. */
+  readonly isOnPlayer?: boolean;
+};
+
+/** One free choice about the face, the fit or the pose, every option pictured. */
+const FeatureTiles = ({ section, outfit, clubColour, onTry, isOnPlayer = false }: FeatureTilesProps) => (
   <div>
-    <h3 className="text-small font-semibold">{section.title}</h3>
-    <TileGrid>
-      {CHARACTER_FEATURES[section.key].map((option) => (
-        <Tile
-          key={option.id}
-          isWorn={outfit[section.key] === option.id}
-          title={option.name}
-          note="Free"
-          onClick={() => onTry(section.key, option.id)}
-          art={
-            <AvatarFigure
-              outfit={{ ...outfit, [section.key]: option.id }}
-              clubColour={clubColour}
-              crop={section.crop}
-            />
-          }
-        />
-      ))}
+    {section.title ? <SectionTitle>{section.title}</SectionTitle> : null}
+    <TileGrid columns={isOnPlayer ? 3 : 4}>
+      {CHARACTER_FEATURES[section.key].map((option) => {
+        const tried = { ...outfit, [section.key]: option.id };
+        return (
+          <Tile
+            key={option.id}
+            isWorn={outfit[section.key] === option.id}
+            title={option.name}
+            onClick={() => onTry(section.key, option.id)}
+            art={
+              isOnPlayer ? (
+                <AvatarFigure isBare outfit={tried} clubColour={clubColour} crop={section.crop} />
+              ) : (
+                <AvatarFigure
+                  isMannequin
+                  outfit={modelOutfit(tried, section.key === 'beard' ? { beard: option.id } : {})}
+                  clubColour={clubColour}
+                  crop={section.crop}
+                />
+              )
+            }
+          />
+        );
+      })}
     </TileGrid>
   </div>
 );
 
-/** Whether the piece is on the character right now, whatever its slot. */
-const isWearing = (outfit: Outfit, slot: WearSlot, id: string): boolean =>
-  slot === 'extra' ? outfit.extras.includes(id) : outfit[slot] === id;
-
-const PriceNote = ({ price, isOwned }: { readonly price: number; readonly isOwned: boolean }) => {
-  if (price === 0) return 'Free';
-  if (isOwned) return 'Owned';
-  return (
-    <span className="inline-flex items-center gap-1 font-semibold text-ink tabular-nums">
-      <CoinIcon className="size-4" />
-      {price}
-    </span>
-  );
-};
-
-const TileGrid = ({ children }: { readonly children: ReactNode }) => (
-  <div className="mt-2 grid grid-cols-3 gap-2 sm:gap-3">{children}</div>
+const TileGrid = ({ children, columns }: { readonly children: ReactNode; readonly columns: 3 | 4 }) => (
+  <div className={cn('mt-2 grid gap-2', columns === 3 ? 'grid-cols-3' : 'grid-cols-4')}>{children}</div>
 );
 
 type TileProps = {
   readonly isWorn: boolean;
   readonly title: string;
-  readonly note: ReactNode;
   readonly art: ReactNode;
-  readonly isLocked?: boolean;
+  /** Coins it costs; 0 or left out for free or already owned. */
+  readonly price?: number;
   readonly onClick: () => void;
 };
 
-/** A big picture of the piece on the character, its name in bold, and what it costs underneath. */
-const Tile = ({ isWorn, title, note, art, isLocked = false, onClick }: TileProps) => (
+/** A picture on a dark tile, like Snapchat's: no caption, a blue outline when worn, a price tag when paid. */
+const Tile = ({ isWorn, title, art, price = 0, onClick }: TileProps) => (
   <button
     type="button"
     aria-pressed={isWorn}
+    aria-label={title}
     onClick={onClick}
     className={cn(
-      'group flex flex-col overflow-hidden rounded-xl border-2 bg-surface text-left text-ink transition-[border-color,transform,box-shadow] duration-150 active:scale-[0.97]',
-      isWorn ? 'border-chalk shadow-card' : 'border-transparent hover:border-chalk/40',
+      'relative block aspect-[7/8] overflow-hidden rounded-xl border-2 bg-[#2f3033] transition-[border-color,transform] duration-150 active:scale-[0.96]',
+      isWorn ? 'border-[#1a9bff]' : 'border-transparent hover:border-chalk/30',
     )}
   >
-    <span className="relative block aspect-square overflow-hidden bg-soft">
-      <span className="block size-full transition-transform duration-200 group-hover:scale-[1.04] [&>svg]:size-full">
-        {art}
+    <span className="block size-full [&>svg]:size-full">{art}</span>
+    {price > 0 ? (
+      <span className="absolute right-1 bottom-1 inline-flex items-center gap-0.5 rounded-full bg-black/70 px-1.5 py-0.5 text-micro font-semibold text-chalk tabular-nums">
+        <CoinIcon className="size-3.5" />
+        {price}
       </span>
-      {isWorn ? (
-        <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-pick text-pick-ink">
-          <Check aria-hidden="true" className="size-4" strokeWidth={3} />
-        </span>
-      ) : isLocked ? (
-        <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-contrast/75 text-contrast-ink">
-          <Lock aria-hidden="true" className="size-3.5" />
-          <span className="sr-only">Not owned yet</span>
-        </span>
-      ) : null}
-    </span>
-    <span className="block px-2.5 pt-2 pb-2.5 sm:px-3 sm:pt-2.5 sm:pb-3">
-      <span className="block text-caption leading-tight font-bold sm:text-small">{title}</span>
-      <span className="mt-0.5 block text-caption text-mute">{note}</span>
-    </span>
+    ) : null}
   </button>
 );
 
@@ -390,7 +503,7 @@ type SwatchRowProps = {
 
 export const SwatchRow = ({ title, options, value, onPick }: SwatchRowProps) => (
   <div>
-    <h3 className="text-small font-semibold">{title}</h3>
+    <SectionTitle>{title}</SectionTitle>
     <div role="radiogroup" aria-label={title} className="mt-2 flex flex-wrap gap-2.5">
       {options.map((option, index) => (
         <button
@@ -406,7 +519,7 @@ export const SwatchRow = ({ title, options, value, onPick }: SwatchRowProps) => 
           )}
         >
           <span
-            className="block size-8 rounded-full ring-1 ring-black/10"
+            className="block size-8 rounded-full ring-1 ring-white/20"
             style={{ backgroundColor: option.colour }}
           />
         </button>
