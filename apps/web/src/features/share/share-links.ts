@@ -7,6 +7,8 @@ export type ShareCard = {
   readonly kind?: string;
   /** Kit colours of the two teams, as #rrggbb, for match cards. */
   readonly colours?: readonly [string, string];
+  /** File name (no folder or extension) of a cartoon in public/avatars/cartoons, for player cards. */
+  readonly picture?: string;
 };
 
 export const SHARE_LIMITS = { headline: 48, sub: 64, badge: 28 } as const;
@@ -19,12 +21,14 @@ export const clip = (text: string, max: number): string => {
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const KIND = /^[a-z-]{1,24}$/;
+const PICTURE = /^[a-z0-9-]{1,48}$/;
 
 export const cleanCard = (card: ShareCard): ShareCard => ({
   headline: clip(card.headline, SHARE_LIMITS.headline),
   sub: clip(card.sub, SHARE_LIMITS.sub),
   badge: clip(card.badge, SHARE_LIMITS.badge),
   ...(card.kind && KIND.test(card.kind) ? { kind: card.kind } : {}),
+  ...(card.picture && PICTURE.test(card.picture) ? { picture: card.picture } : {}),
   ...(card.colours && card.colours.every((colour) => HEX.test(colour)) ? { colours: card.colours } : {}),
 });
 
@@ -32,6 +36,7 @@ const cardParams = (card: ShareCard): URLSearchParams => {
   const clean = cleanCard(card);
   const params = new URLSearchParams({ h: clean.headline, s: clean.sub, b: clean.badge });
   if (clean.kind) params.set('k', clean.kind);
+  if (clean.picture) params.set('p', clean.picture);
   if (clean.colours) {
     params.set('a', clean.colours[0].slice(1));
     params.set('z', clean.colours[1].slice(1));
@@ -50,6 +55,7 @@ export const cardFromParams = (
     sub: first(params.s),
     badge: first(params.b),
     kind: first(params.k),
+    picture: first(params.p),
     colours: [home, away],
   });
 };

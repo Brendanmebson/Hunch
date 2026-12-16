@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { crestSrc } from './og-crests';
+import { crestSrc, pictureSrc } from './og-crests';
 import type { ShareCard } from './share-links';
 
 /**
@@ -882,6 +882,28 @@ const MatchScene = ({ card }: { readonly card: ShareCard }) => {
 
 const clipName = (name: string): string => (name.length > 13 ? `${name.slice(0, 12)}…` : name);
 
+/** The player's profile picture in a yellow ring, or their initial when there's no picture to show. */
+const ProfilePicture = ({ picture, name, size }: { readonly picture: string | undefined; readonly name: string; readonly size: number }) => {
+  const src = pictureSrc(picture);
+  if (!src) return <Disc size={size} colour={C.pitch} label={initials(name)} ring={C.yellow} />;
+  return (
+    <div
+      style={{
+        display: 'flex',
+        width: size,
+        height: size,
+        borderRadius: 9999,
+        overflow: 'hidden',
+        background: C.chalk,
+        border: `${size * 0.045}px solid ${C.yellow}`,
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- the image generator draws plain <img>, not next/image */}
+      <img src={src} width={size} height={size} style={{ objectFit: 'cover' }} />
+    </div>
+  );
+};
+
 const PlayerScene = ({ card }: { readonly card: ShareCard }) => (
   <div
     style={{
@@ -896,7 +918,7 @@ const PlayerScene = ({ card }: { readonly card: ShareCard }) => (
       boxShadow: '0 30px 60px rgba(0,0,0,0.22)',
     }}
   >
-    <Disc size={190} colour={C.pitch} label={initials(card.headline)} ring={C.yellow} />
+    <ProfilePicture picture={card.picture} name={card.headline} size={190} />
     <div style={{ display: 'flex', marginTop: 18, fontSize: 42, fontWeight: 800, fontStyle: 'italic', color: C.ink }}>
       {clipName(card.headline)}
     </div>

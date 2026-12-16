@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { PROFILE_PICTURES } from '@/features/profile/sample-pictures';
 import { clubLogoFor } from '@/lib/football-logos';
 
 /** Crest files read once and kept as data URIs, so the image route draws the real badge without a network trip. */
@@ -31,3 +32,22 @@ export const crestSrc = (name: string): string | null => cache.get(name) ?? null
 
 /** The clubs the scenes draw as examples, so they can be loaded with the card's own teams. */
 export const SAMPLE_CLUBS = ['Chelsea', 'Aston Villa', 'Arsenal', 'Tottenham', 'Everton', 'Leeds United'] as const;
+
+const pictures = new Map<string, string | null>();
+
+/** A cartoon avatar from public/avatars/cartoons as a data URI. Only names in the app's own picture list load. */
+export const loadPicture = async (slug: string | undefined): Promise<void> => {
+  if (!slug || pictures.has(slug)) return;
+  if (!PROFILE_PICTURES.some((known) => known === `/avatars/cartoons/${slug}.svg`)) {
+    pictures.set(slug, null);
+    return;
+  }
+  try {
+    const file = await readFile(path.join(process.cwd(), 'public/avatars/cartoons', `${slug}.svg`));
+    pictures.set(slug, `data:image/svg+xml;base64,${file.toString('base64')}`);
+  } catch {
+    pictures.set(slug, null);
+  }
+};
+
+export const pictureSrc = (slug: string | undefined): string | null => (slug ? (pictures.get(slug) ?? null) : null);
