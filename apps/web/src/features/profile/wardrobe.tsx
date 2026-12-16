@@ -16,7 +16,12 @@ import {
 import {
   Check,
   Crown,
+  Ear,
+  Eye,
   Footprints,
+  Laugh,
+  Scissors,
+  Wind,
   Image as ImageIcon,
   Lock,
   PanelBottom,
@@ -50,14 +55,30 @@ type FeatureSection = {
   readonly crop: AvatarCrop;
 };
 
-const FACE_SECTIONS: readonly FeatureSection[] = [
-  { key: 'face', title: 'Face shape', crop: 'head' },
-  { key: 'eyes', title: 'Eyes', crop: 'face' },
-  { key: 'brows', title: 'Eyebrows', crop: 'face' },
-  { key: 'nose', title: 'Nose', crop: 'face' },
-  { key: 'mouth', title: 'Mouth', crop: 'face' },
-  { key: 'ears', title: 'Ears', crop: 'head' },
-  { key: 'earrings', title: 'Earrings', crop: 'head' },
+const section = (key: FeatureKey, title: string, crop: AvatarCrop): FeatureSection => ({ key, title, crop });
+
+/** Each part of the face gets its own tab, like Snapchat's avatar editor. */
+const FACE_TABS: readonly {
+  readonly value: string;
+  readonly label: string;
+  readonly icon: LucideIcon;
+  readonly sections: readonly FeatureSection[];
+}[] = [
+  { value: 'face', label: 'Face', icon: Smile, sections: [section('face', 'Face shape', 'head')] },
+  {
+    value: 'eyes',
+    label: 'Eyes',
+    icon: Eye,
+    sections: [section('eyes', 'Eyes', 'face'), section('brows', 'Eyebrows', 'face')],
+  },
+  { value: 'nose', label: 'Nose', icon: Wind, sections: [section('nose', 'Nose', 'face')] },
+  { value: 'mouth', label: 'Mouth', icon: Laugh, sections: [section('mouth', 'Mouth', 'face')] },
+  {
+    value: 'ears',
+    label: 'Ears',
+    icon: Ear,
+    sections: [section('ears', 'Ears', 'head'), section('earrings', 'Earrings', 'head')],
+  },
 ];
 
 const POSE_SECTION: FeatureSection = { key: 'pose', title: 'Pose', crop: 'full' };
@@ -101,7 +122,10 @@ export const Wardrobe = ({
       className="sticky top-0 z-10 -mx-4 flex-nowrap gap-0 overflow-x-auto border-b border-chalk/15 bg-[#121212] px-2 sm:-mx-5 sm:px-3"
     >
       <SectionTab value="body" label="You" icon={User} />
-      <SectionTab value="face" label="Face" icon={Smile} />
+      <SectionTab value="hair" label="Hair" icon={Scissors} />
+      {FACE_TABS.map((tab) => (
+        <SectionTab key={tab.value} value={tab.value} label={tab.label} icon={tab.icon} />
+      ))}
       {SLOT_TABS.map((tab) => (
         <SectionTab key={tab.slot} value={tab.slot} label={tab.label} icon={tab.icon} />
       ))}
@@ -133,6 +157,9 @@ export const Wardrobe = ({
         value={outfit.skin}
         onPick={(id) => onTry('skin', id)}
       />
+    </TabsContent>
+
+    <TabsContent value="hair" className="mt-5 grid gap-6">
       <div>
         <h3 className="text-small font-semibold">Hair</h3>
         <TileGrid>
@@ -162,25 +189,29 @@ export const Wardrobe = ({
       />
     </TabsContent>
 
-    <TabsContent value="face" className="mt-5 grid gap-6">
-      <SwatchRow
-        title="Eye colour"
-        options={EYE_SWATCHES}
-        value={outfit.eyeColour}
-        onPick={(id) => onTry('eyeColour', id)}
-      />
-      {FACE_SECTIONS.filter((section) => section.key !== 'earrings' || outfit.body === 'bd-female').map(
-        (section) => (
-          <FeatureTiles
-            key={section.key}
-            section={section}
-            outfit={outfit}
-            clubColour={clubColour}
-            onTry={onTry}
+    {FACE_TABS.map((tab) => (
+      <TabsContent key={tab.value} value={tab.value} className="mt-5 grid gap-6">
+        {tab.value === 'eyes' ? (
+          <SwatchRow
+            title="Eye colour"
+            options={EYE_SWATCHES}
+            value={outfit.eyeColour}
+            onPick={(id) => onTry('eyeColour', id)}
           />
-        ),
-      )}
-    </TabsContent>
+        ) : null}
+        {tab.sections
+          .filter((section) => section.key !== 'earrings' || outfit.body === 'bd-female')
+          .map((section) => (
+            <FeatureTiles
+              key={section.key}
+              section={section}
+              outfit={outfit}
+              clubColour={clubColour}
+              onTry={onTry}
+            />
+          ))}
+      </TabsContent>
+    ))}
 
     {SLOT_TABS.map((tab) => (
       <TabsContent key={tab.slot} value={tab.slot} className="mt-5">
@@ -305,7 +336,7 @@ const PriceNote = ({ price, isOwned }: { readonly price: number; readonly isOwne
 };
 
 const TileGrid = ({ children }: { readonly children: ReactNode }) => (
-  <div className="mt-2 grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-4">{children}</div>
+  <div className="mt-2 grid grid-cols-3 gap-2 sm:gap-3">{children}</div>
 );
 
 type TileProps = {
