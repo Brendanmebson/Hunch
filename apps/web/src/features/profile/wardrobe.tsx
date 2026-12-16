@@ -13,19 +13,35 @@ import {
   type OutfitChoiceKey,
   type WearSlot,
 } from '@hunch/scoring';
-import { Check, Lock } from 'lucide-react';
+import {
+  Check,
+  Crown,
+  Footprints,
+  Image as ImageIcon,
+  Lock,
+  PanelBottom,
+  Shirt,
+  Smile,
+  User,
+  type LucideIcon,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { CoinIcon } from '@/components/coin-icon';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/cn';
 import { AvatarFigure, type AvatarCrop } from './avatar-figure';
 
-const SLOT_TABS: readonly { readonly slot: WearSlot; readonly label: string; readonly crop: AvatarCrop }[] = [
-  { slot: 'top', label: 'Tops', crop: 'top' },
-  { slot: 'bottom', label: 'Bottoms', crop: 'bottom' },
-  { slot: 'boots', label: 'Boots', crop: 'feet' },
-  { slot: 'extra', label: 'Accessories', crop: 'upper' },
-  { slot: 'backdrop', label: 'Backdrops', crop: 'full' },
+const SLOT_TABS: readonly {
+  readonly slot: WearSlot;
+  readonly label: string;
+  readonly crop: AvatarCrop;
+  readonly icon: LucideIcon;
+}[] = [
+  { slot: 'top', label: 'Tops', crop: 'top', icon: Shirt },
+  { slot: 'bottom', label: 'Bottoms', crop: 'bottom', icon: PanelBottom },
+  { slot: 'boots', label: 'Boots', crop: 'feet', icon: Footprints },
+  { slot: 'extra', label: 'Extras', crop: 'upper', icon: Crown },
+  { slot: 'backdrop', label: 'Backdrops', crop: 'full', icon: ImageIcon },
 ];
 
 type FeatureSection = {
@@ -63,32 +79,36 @@ type WardrobeProps = {
   readonly clubColour: string;
   readonly onTry: (key: OutfitChoiceKey, value: string) => void;
   readonly onToggleExtra: (id: string) => void;
+  /** Shown at the top of the You section, e.g. the favourite number. */
+  readonly extraTop?: ReactNode;
 };
 
 /**
  * The dressing room. Every tile shows the player's own character wearing that
  * piece. Paid pieces can be tried on freely; they're bought when the look is saved.
  */
-export const Wardrobe = ({ outfit, ownedItemIds, clubColour, onTry, onToggleExtra }: WardrobeProps) => (
+export const Wardrobe = ({
+  outfit,
+  ownedItemIds,
+  clubColour,
+  onTry,
+  onToggleExtra,
+  extraTop,
+}: WardrobeProps) => (
   <Tabs defaultValue="body">
     <TabsList
       aria-label="Wardrobe"
-      className="-mx-4 flex-nowrap overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+      className="sticky top-0 z-10 -mx-4 flex-nowrap gap-0 overflow-x-auto border-b border-chalk/15 bg-[#121212] px-2 sm:-mx-5 sm:px-3"
     >
-      <TabsTrigger value="body" className="shrink-0">
-        You
-      </TabsTrigger>
-      <TabsTrigger value="face" className="shrink-0">
-        Face
-      </TabsTrigger>
+      <SectionTab value="body" label="You" icon={User} />
+      <SectionTab value="face" label="Face" icon={Smile} />
       {SLOT_TABS.map((tab) => (
-        <TabsTrigger key={tab.slot} value={tab.slot} className="shrink-0">
-          {tab.label}
-        </TabsTrigger>
+        <SectionTab key={tab.slot} value={tab.slot} label={tab.label} icon={tab.icon} />
       ))}
     </TabsList>
 
-    <TabsContent value="body" className="grid gap-6">
+    <TabsContent value="body" className="mt-5 grid gap-6">
+      {extraTop}
       <div>
         <h3 className="text-small font-semibold">Character</h3>
         <TileGrid>
@@ -142,7 +162,7 @@ export const Wardrobe = ({ outfit, ownedItemIds, clubColour, onTry, onToggleExtr
       />
     </TabsContent>
 
-    <TabsContent value="face" className="grid gap-6">
+    <TabsContent value="face" className="mt-5 grid gap-6">
       <SwatchRow
         title="Eye colour"
         options={EYE_SWATCHES}
@@ -163,7 +183,7 @@ export const Wardrobe = ({ outfit, ownedItemIds, clubColour, onTry, onToggleExtr
     </TabsContent>
 
     {SLOT_TABS.map((tab) => (
-      <TabsContent key={tab.slot} value={tab.slot}>
+      <TabsContent key={tab.slot} value={tab.slot} className="mt-5">
         {tab.slot === 'top' ? (
           <div className="mb-6 grid gap-6">
             {FIT_SECTIONS.map((section) => (
@@ -178,7 +198,7 @@ export const Wardrobe = ({ outfit, ownedItemIds, clubColour, onTry, onToggleExtr
           </div>
         ) : null}
         {tab.slot === 'extra' ? (
-          <p className="mb-1 text-caption text-mute">
+          <p className="mb-1 text-caption text-chalk/60">
             Wear as many as you like, one per spot. Picking a hat swaps out a headband, and so on.
           </p>
         ) : null}
@@ -213,6 +233,25 @@ export const Wardrobe = ({ outfit, ownedItemIds, clubColour, onTry, onToggleExtr
       </TabsContent>
     ))}
   </Tabs>
+);
+
+/** An icon over a short label; the active section gets an underline, like a tab bar. */
+const SectionTab = ({
+  value,
+  label,
+  icon: Icon,
+}: {
+  readonly value: string;
+  readonly label: string;
+  readonly icon: LucideIcon;
+}) => (
+  <TabsTrigger
+    value={value}
+    className="min-h-14 min-w-[4.5rem] shrink-0 flex-col justify-center gap-1 rounded-none border-0 border-b-[3px] border-transparent bg-transparent px-3 py-2 text-caption text-chalk/55 hover:text-chalk data-[state=active]:border-chalk data-[state=active]:bg-transparent data-[state=active]:text-chalk"
+  >
+    <Icon aria-hidden="true" className="size-6" />
+    {label}
+  </TabsTrigger>
 );
 
 /** One free choice about the face or the fit, each option shown on the player's own character. */
@@ -285,8 +324,8 @@ const Tile = ({ isWorn, title, note, art, isLocked = false, onClick }: TileProps
     aria-pressed={isWorn}
     onClick={onClick}
     className={cn(
-      'group flex flex-col overflow-hidden rounded-xl border-2 bg-surface text-left transition-[border-color,transform,box-shadow] duration-150 active:scale-[0.97]',
-      isWorn ? 'border-pick shadow-card' : 'border-line hover:border-ink/25',
+      'group flex flex-col overflow-hidden rounded-xl border-2 bg-surface text-left text-ink transition-[border-color,transform,box-shadow] duration-150 active:scale-[0.97]',
+      isWorn ? 'border-chalk shadow-card' : 'border-transparent hover:border-chalk/40',
     )}
   >
     <span className="relative block aspect-square overflow-hidden bg-soft">
@@ -332,7 +371,7 @@ export const SwatchRow = ({ title, options, value, onPick }: SwatchRowProps) => 
           onClick={() => onPick(option.id)}
           className={cn(
             'grid size-11 place-items-center rounded-full border-2 transition-transform duration-150 active:scale-[0.94]',
-            value === option.id ? 'border-pick' : 'border-transparent',
+            value === option.id ? 'border-chalk' : 'border-transparent',
           )}
         >
           <span
