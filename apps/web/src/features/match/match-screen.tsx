@@ -2,10 +2,12 @@
 
 import { isPickWindowOpen } from '@hunch/scoring';
 import type { Fixture } from '@hunch/types';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import { Crest } from '@/components/crest';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { whatsAppShareUrl } from '@/features/groups/invite';
+import { matchLink, matchMessage } from '@/features/share/share-links';
 import { useGroupCall } from '@/features/calls/use-group-calls';
 import { canSeeGroupCall } from '@/features/calls/visibility';
 import { useDataSource } from '@/lib/data/data-source-context';
@@ -49,6 +51,22 @@ const MatchHeader = ({ fixture }: { readonly fixture: Fixture }) => (
         <ArrowLeft aria-hidden="true" className="size-4" />
         Back to today
       </Link>
+      <button
+        type="button"
+        onClick={() =>
+          window.open(
+            whatsAppShareUrl(
+              matchMessage(fixture.home.name, fixture.away.name, matchLink(window.location.origin, fixture.id)),
+            ),
+            '_blank',
+            'noopener',
+          )
+        }
+        className="mb-5 ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/40 px-4 text-small font-medium hover:bg-white/10"
+      >
+        <Share2 aria-hidden="true" className="size-4" />
+        Share
+      </button>
       <h1 className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
         <span className="flex min-w-0 flex-col items-start gap-2 font-display text-[clamp(1rem,2.4vw,1.375rem)] font-bold sm:flex-row sm:items-center">
           <Crest

@@ -65,3 +65,10 @@ export const resultCard = (input: {
 
 export const resultMessage = (card: ShareCard, link: string): string =>
   `${card.headline} on ${card.sub}. Think you can beat me? ${link}`;
+
+/** The public page for a match: its preview names the two teams, then it sends people into the app. */
+export const matchLink = (origin: string, fixtureId: string): string =>
+  `${origin}/fixture/${encodeURIComponent(fixtureId)}`;
+
+export const matchMessage = (home: string, away: string, link: string): string =>
+  `${home} v ${away}. Call it with me on Hunch: ${link}`;

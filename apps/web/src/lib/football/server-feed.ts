@@ -123,3 +123,12 @@ export const respondFromFeed = async <T>(read: (feed: FootballFeed) => Promise<T
     );
   }
 };
+
+/** One fixture for a page's share preview: from the live feed when it's on, otherwise null. Never throws. */
+export const feedFixture = async (fixtureId: string) => {
+  try {
+    return (await serverFeed()?.getFixture(fixtureId)) ?? null;
+  } catch {
+    return null;
+  }
+};
