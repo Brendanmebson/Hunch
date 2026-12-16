@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { crestSrc, personSlug, pictureSrc, VIEWER_SLUG } from './og-crests';
+import { crestSrc, gameShotSrc, personSlug, pictureSrc, VIEWER_SLUG } from './og-crests';
 import type { ShareCard } from './share-links';
 
 /**
@@ -888,7 +888,51 @@ const Svg = ({ children }: { readonly children: ReactNode }) => (
   </svg>
 );
 
+/** A real game screen, captured from the app, in a white frame. Keepy-ups is portrait; the rest are wide. */
+const GameShot = ({ kind, src }: { readonly kind: string; readonly src: string }) => {
+  const portrait = kind === 'keepy-ups' || kind === 'dribble';
+  const [width, height] = kind === 'keepy-ups' ? [380, 446] : portrait ? [420, 446] : [540, 338];
+  return (
+    <div style={{ position: 'absolute', left: 0, top: 0, width: 1200, height: 630, display: 'flex' }}>
+      <div
+        style={{
+          position: 'absolute',
+          right: portrait ? 90 : 50,
+          top: (630 - height) / 2,
+          width: width + 16,
+          height: height + 16,
+          display: 'flex',
+          borderRadius: 34,
+          overflow: 'hidden',
+          background: '#ffffff',
+          padding: 8,
+          transform: 'rotate(-2deg)',
+          boxShadow: '0 30px 60px rgba(0,0,0,0.5)',
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- the image generator draws plain <img>, not next/image */}
+        <img src={src} width={width} height={height} style={{ borderRadius: 26, objectFit: 'cover' }} />
+      </div>
+      <div
+        style={{
+          position: 'absolute',
+          right: portrait ? 70 : 60,
+          top: (630 + height) / 2 - 24,
+          display: 'flex',
+          transform: 'rotate(-6deg)',
+        }}
+      >
+        <Chip bg={C.yellow} ink={C.yellowInk} size={26}>
+          Beat my score
+        </Chip>
+      </div>
+    </div>
+  );
+};
+
 const GameScene = ({ kind }: { readonly kind: string }) => {
+  const shot = gameShotSrc(kind);
+  if (shot) return <GameShot kind={kind} src={shot} />;
   if (kind === 'keepy-ups') {
     return (
       <GamePanel score="14" label="Keepy-ups">

@@ -66,3 +66,29 @@ export const VIEWER_SLUG = 'adventurer-mango';
 export const loadPeople = async (): Promise<void> => {
   await Promise.all([VIEWER_SLUG, ...SAMPLE_PEOPLE.map(personSlug)].map((slug) => loadPicture(slug)));
 };
+
+const gameShots = new Map<string, string | null>();
+
+/** Which captured game screen each card kind shows. */
+const GAME_SHOT_FILES: Readonly<Record<string, string>> = {
+  'keepy-ups': 'keepy-ups',
+  goalkeeper: 'saves',
+  crossbar: 'crossbar',
+  dribble: 'dribble',
+  penalties: 'penalties',
+  'free-kick': 'free-kick',
+};
+
+/** The real game screens, captured from the app and kept in api/og/games. Loaded as data URIs. */
+export const loadGameShot = async (kind: string | undefined): Promise<void> => {
+  const file = kind ? GAME_SHOT_FILES[kind] : undefined;
+  if (!kind || !file || gameShots.has(kind)) return;
+  try {
+    const bytes = await readFile(path.join(process.cwd(), 'src/app/api/og/games', `${file}.jpg`));
+    gameShots.set(kind, `data:image/jpeg;base64,${bytes.toString('base64')}`);
+  } catch {
+    gameShots.set(kind, null);
+  }
+};
+
+export const gameShotSrc = (kind: string): string | null => gameShots.get(kind) ?? null;

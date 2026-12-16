@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
-import { loadCrests, loadPeople, loadPicture, SAMPLE_CLUBS } from '@/features/share/og-crests';
+import { loadCrests, loadGameShot, loadPeople, loadPicture, SAMPLE_CLUBS } from '@/features/share/og-crests';
 import { Logo, Scene, splitTeams, themeFor } from '@/features/share/og-scenes';
 import { cardFromParams } from '@/features/share/share-links';
 
@@ -23,7 +23,7 @@ const titleSize = (headline: string): number => (headline.length <= 16 ? 92 : he
 export const GET = async (request: NextRequest) => {
   const card = cardFromParams(Object.fromEntries(request.nextUrl.searchParams));
   const theme = themeFor(card.kind);
-  await Promise.all([loadPicture(card.picture), loadPeople()]);
+  await Promise.all([loadPicture(card.picture), loadPeople(), loadGameShot(card.kind)]);
   await loadCrests(card.kind === 'match' ? splitTeams(card.headline) : SAMPLE_CLUBS);
   const [medium, bold, extraBoldItalic] = await Promise.all([
     font('Barlow-Medium.ttf'),
