@@ -2,7 +2,8 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
-import { Logo, Scene, themeFor } from '@/features/share/og-scenes';
+import { loadCrests, SAMPLE_CLUBS } from '@/features/share/og-crests';
+import { Logo, Scene, splitTeams, themeFor } from '@/features/share/og-scenes';
 import { cardFromParams } from '@/features/share/share-links';
 
 const fontCache = new Map<string, Promise<Buffer>>();
@@ -22,6 +23,7 @@ const titleSize = (headline: string): number => (headline.length <= 16 ? 92 : he
 export const GET = async (request: NextRequest) => {
   const card = cardFromParams(Object.fromEntries(request.nextUrl.searchParams));
   const theme = themeFor(card.kind);
+  await loadCrests(card.kind === 'match' ? splitTeams(card.headline) : SAMPLE_CLUBS);
   const [medium, bold, extraBoldItalic] = await Promise.all([
     font('Barlow-Medium.ttf'),
     font('Barlow-Bold.ttf'),

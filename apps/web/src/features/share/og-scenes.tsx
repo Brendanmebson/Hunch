@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { crestSrc } from './og-crests';
 import type { ShareCard } from './share-links';
 
 /**
@@ -137,6 +138,29 @@ const Disc = ({
   </div>
 );
 
+/** A club's real crest on a white plate, or a kit-colour badge with initials when we hold no crest file. */
+const ClubCrest = ({ name, colour, size }: { readonly name: string; readonly colour: string; readonly size: number }) => {
+  const src = crestSrc(name);
+  if (!src) return <Disc size={size} colour={colour} label={initials(name)} />;
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: size,
+        height: size,
+        borderRadius: 9999,
+        background: '#ffffff',
+        border: `${Math.max(2, size * 0.03)}px solid ${C.line}`,
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- the image generator draws plain <img>, not next/image */}
+      <img src={src} width={Math.round(size * 0.72)} height={Math.round(size * 0.72)} style={{ objectFit: 'contain' }} />
+    </div>
+  );
+};
+
 /** A tick drawn as a shape, so it doesn't depend on the font having the glyph. */
 const Tick = ({ size, colour, ink = '#ffffff' }: { readonly size: number; readonly colour: string; readonly ink?: string }) => (
   <svg width={size} height={size} viewBox="0 0 24 24">
@@ -228,13 +252,13 @@ const Fixture = ({
   <div style={{ ...col({ padding: 12, marginBottom: 12, flexShrink: 0 }), background: C.soft, borderRadius: 20 }}>
     <div style={row({ alignItems: 'center', justifyContent: 'space-between' })}>
       <div style={row({ alignItems: 'center' })}>
-        <Disc size={42} colour={colours[0]} label={initials(home)} />
+        <ClubCrest name={home} colour={colours[0]} size={42} />
         <div style={{ display: 'flex', marginLeft: 8, fontSize: 18, fontWeight: 700, color: C.ink }}>{home}</div>
       </div>
       <div style={{ display: 'flex', fontSize: 16, fontWeight: 700, color: C.mute }}>{time}</div>
     </div>
     <div style={row({ alignItems: 'center', marginTop: 8 })}>
-      <Disc size={42} colour={colours[1]} label={initials(away)} />
+      <ClubCrest name={away} colour={colours[1]} size={42} />
       <div style={{ display: 'flex', marginLeft: 8, fontSize: 18, fontWeight: 700, color: C.ink }}>{away}</div>
     </div>
     <div style={row({ marginTop: 10 })}>
@@ -264,9 +288,9 @@ const Fixture = ({
 const TodayScene = () => (
   <Phone>
     <ScreenTitle>Today</ScreenTitle>
-    <Fixture home="Chelsea" away="Villa" colours={['#034694', '#670e36']} time="13:00" pick={1} />
-    <Fixture home="Arsenal" away="Spurs" colours={['#d4202a', '#132257']} time="15:30" pick={2} />
-    <Fixture home="Everton" away="Leeds" colours={['#003399', '#1d428a']} time="17:00" pick={0} />
+    <Fixture home="Chelsea" away="Aston Villa" colours={['#034694', '#670e36']} time="13:00" pick={1} />
+    <Fixture home="Arsenal" away="Tottenham" colours={['#d4202a', '#132257']} time="15:30" pick={2} />
+    <Fixture home="Everton" away="Leeds United" colours={['#003399', '#1d428a']} time="17:00" pick={0} />
   </Phone>
 );
 
@@ -274,7 +298,7 @@ const DefaultScene = () => (
   <div style={{ position: 'absolute', left: 0, top: 0, width: 1200, height: 630, display: 'flex' }}>
     <Phone rotate={5}>
       <ScreenTitle>Your call</ScreenTitle>
-      <Fixture home="Chelsea" away="Villa" colours={['#034694', '#670e36']} time="13:00" pick={1} />
+      <Fixture home="Chelsea" away="Aston Villa" colours={['#034694', '#670e36']} time="13:00" pick={1} />
       <div style={{ ...col({ padding: 14 }), background: C.pitch, borderRadius: 20, color: '#fff' }}>
         <div style={{ display: 'flex', fontSize: 16, fontWeight: 700, opacity: 0.8 }}>Your group says</div>
         <div style={row({ marginTop: 8, height: 16, borderRadius: 9999, overflow: 'hidden' })}>
@@ -316,13 +340,13 @@ const LiveScene = () => (
     </div>
     <div style={row({ alignItems: 'center', justifyContent: 'space-between', marginTop: 26 })}>
       <div style={col({ alignItems: 'center' })}>
-        <Disc size={86} colour="#034694" label="CH" />
+        <ClubCrest name="Chelsea" colour="#034694" size={96} />
         <div style={{ display: 'flex', marginTop: 8, fontSize: 22, fontWeight: 700, color: '#fff' }}>Chelsea</div>
       </div>
       <div style={{ display: 'flex', fontSize: 84, fontWeight: 800, color: '#fff' }}>2 – 1</div>
       <div style={col({ alignItems: 'center' })}>
-        <Disc size={86} colour="#670e36" label="AV" />
-        <div style={{ display: 'flex', marginTop: 8, fontSize: 22, fontWeight: 700, color: '#fff' }}>Villa</div>
+        <ClubCrest name="Aston Villa" colour="#670e36" size={96} />
+        <div style={{ display: 'flex', marginTop: 8, fontSize: 22, fontWeight: 700, color: '#fff' }}>Aston Villa</div>
       </div>
     </div>
     <div style={{ display: 'flex', marginTop: 26, fontSize: 20, fontWeight: 700, color: '#9aa59e' }}>
@@ -790,7 +814,7 @@ const GameScene = ({ kind }: { readonly kind: string }) => {
   );
 };
 
-const splitTeams = (headline: string): readonly [string, string] => {
+export const splitTeams = (headline: string): readonly [string, string] => {
   const [home, away] = headline.split(/\s+v\s+/i);
   return [home || 'Home', away || 'Away'];
 };
@@ -822,12 +846,12 @@ const MatchScene = ({ card }: { readonly card: ShareCard }) => {
       </div>
       <div style={row({ alignItems: 'center', justifyContent: 'space-between', width: '100%', marginTop: 26 })}>
         <div style={col({ alignItems: 'center', width: 170 })}>
-          <Disc size={120} colour={homeColour} label={initials(home)} />
+          <ClubCrest name={home} colour={homeColour} size={130} />
           <div style={{ display: 'flex', marginTop: 12, fontSize: 26, fontWeight: 800, color: C.ink }}>{clipName(home)}</div>
         </div>
         <div style={{ display: 'flex', fontSize: 44, fontWeight: 800, fontStyle: 'italic', color: C.mute }}>v</div>
         <div style={col({ alignItems: 'center', width: 170 })}>
-          <Disc size={120} colour={awayColour} label={initials(away)} />
+          <ClubCrest name={away} colour={awayColour} size={130} />
           <div style={{ display: 'flex', marginTop: 12, fontSize: 26, fontWeight: 800, color: C.ink }}>{clipName(away)}</div>
         </div>
       </div>
