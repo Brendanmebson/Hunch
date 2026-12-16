@@ -3,24 +3,18 @@
 import {
   badgesFor,
   clubByName,
-  sameOutfit,
-  toggleExtra,
-  unownedPieces,
   type Outfit,
-  type OutfitChoiceKey,
 } from '@hunch/scoring';
 import { YOU, type PlayerProfile } from '@hunch/supabase';
 import { Shirt } from 'lucide-react';
-import Link from 'next/link';
 import { useId, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { CoinIcon } from '@/components/coin-icon';
 import { Crest } from '@/components/crest';
 import { CalledItIcon, DivisionBadge, StreakIcon } from '@/components/progress-icons';
 import { Button } from '@/components/ui/button';
 import { getAuthService } from '@/features/auth/get-auth-service';
 import { BadgeList } from '@/features/shop/shop-parts';
-import { coinCount, shopErrorMessage } from '@/features/shop/shop-copy';
+import { shopErrorMessage } from '@/features/shop/shop-copy';
 import { cn } from '@/lib/cn';
 import { FanBaseTabs } from '@/features/people/fan-base';
 import { PlayerSearch } from '@/features/people/player-search';
@@ -29,23 +23,20 @@ import { useMyFansQuery, usePeopleAvailable } from '@/lib/data/people-queries';
 import { AccuracyBreakdown } from './accuracy-breakdown';
 import {
   queryKeys,
-  useBuyWearMutation,
   useCoinBalanceQuery,
   useEntitlementsQuery,
   useMyPicksQuery,
   useProfileQuery,
   useProgressQuery,
   useRewardsQuery,
-  useSaveOutfitMutation,
   useSeasonPassQuery,
   useSetFavouriteClubMutation,
 } from '@/lib/data/queries';
 import { AvatarFigure } from './avatar-figure';
 import { ClubKitPreview } from './club-kit-preview';
 import { ClubPicker } from './club-picker';
-import { KitNumberField } from './kit-number-field';
+import { DressUpEditor } from './dress-up-editor';
 import { PhotoPicker } from './photo-picker';
-import { Wardrobe } from './wardrobe';
 import { useHydratedQuery } from '@/lib/data/use-hydrated-query';
 
 /** Kit colour for players who haven't picked a club yet: Hunch's own pitch green. */
@@ -63,6 +54,11 @@ export const ProfileScreen = () => {
     queryFn: () => getAuthService().getSession(),
   });
   const [draft, setDraft] = useState<Outfit | null>(null);
+  const [isDressingUp, setIsDressingUp] = useState(false);
+  const closeDressUp = () => {
+    setIsDressingUp(false);
+    setDraft(null);
+  };
 
   if (isError) {
     return (
@@ -87,7 +83,24 @@ export const ProfileScreen = () => {
 
   return (
     <>
-      <ProfileHero profile={profile} outfit={outfit} clubColour={clubColour} name={name} />
+      <ProfileHero
+        profile={profile}
+        outfit={outfit}
+        clubColour={clubColour}
+        name={name}
+        onDressUp={() => setIsDressingUp(true)}
+      />
+      <DressUpEditor
+        open={isDressingUp}
+        onClose={closeDressUp}
+        saved={profile.outfit}
+        outfit={outfit}
+        onChange={setDraft}
+        clubColour={clubColour}
+        clubName={profile.favouriteClub}
+        ownedItemIds={entitlements.ownedItemIds}
+        balance={balance}
+      />
       <div className="mx-auto max-w-[1320px] px-4 pb-24 sm:px-6">
         <StatsSection />
         <FanBaseSection />
@@ -95,39 +108,6 @@ export const ProfileScreen = () => {
           <AccuracyBreakdown hasPro={entitlements.isPro || entitlements.groupProGroupId !== null} />
         </Section>
         <AchievementsSection itemsOwned={entitlements.ownedItemIds.length} isPro={entitlements.isPro} />
-        <Section
-          id="wardrobe"
-          title="Wardrobe"
-          note="Tap anything to try it on. Paid pieces are bought when you save."
-        >
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
-            <OutfitPreview
-              saved={profile.outfit}
-              outfit={outfit}
-              clubColour={clubColour}
-              clubName={profile.favouriteClub}
-              ownedItemIds={entitlements.ownedItemIds}
-              balance={balance}
-              onReset={() => setDraft(null)}
-              onSaved={() => setDraft(null)}
-            />
-            <div className="grid gap-5">
-              <KitNumberField
-                value={outfit.kitNumber}
-                onChange={(kitNumber) => setDraft({ ...outfit, kitNumber })}
-              />
-              <Wardrobe
-                outfit={outfit}
-                ownedItemIds={entitlements.ownedItemIds}
-                clubColour={clubColour}
-                onTry={(key: OutfitChoiceKey, value: string) => setDraft({ ...outfit, [key]: value })}
-                onToggleExtra={(id: string) =>
-                  setDraft({ ...outfit, extras: toggleExtra(outfit.extras, id) })
-                }
-              />
-            </div>
-          </div>
-        </Section>
       </div>
     </>
   );
@@ -140,9 +120,10 @@ type HeroProps = {
   readonly outfit: Outfit;
   readonly clubColour: string;
   readonly name: string;
+  readonly onDressUp: () => void;
 };
 
-const ProfileHero = ({ profile, outfit, clubColour, name }: HeroProps) => {
+const ProfileHero = ({ profile, outfit, clubColour, name, onDressUp }: HeroProps) => {
   const { data: progress } = useProgressQuery();
   const [isPickingClub, setIsPickingClub] = useState(false);
   const club = clubByName(profile.favouriteClub);
@@ -189,11 +170,13 @@ const ProfileHero = ({ profile, outfit, clubColour, name }: HeroProps) => {
           <FanCounts />
 
           <div className="mt-5 flex flex-wrap justify-center gap-2 md:justify-start">
-            <Button asChild variant="contrast" className="bg-referee text-referee-ink hover:bg-referee/90">
-              <a href="#wardrobe">
-                <Shirt aria-hidden="true" />
-                Dress up
-              </a>
+            <Button
+              variant="contrast"
+              className="bg-referee text-referee-ink hover:bg-referee/90"
+              onClick={onDressUp}
+            >
+              <Shirt aria-hidden="true" />
+              Dress up
             </Button>
             <PhotoPicker hasPhoto={profile.photo !== null} />
             <Button
@@ -278,109 +261,6 @@ const ClubPanel = ({ current, outfit, onPreview, onDone }: ClubPanelProps) => {
       >
         {setClub.isPending ? 'Saving…' : 'Save club'}
       </Button>
-    </div>
-  );
-};
-
-// Wardrobe preview and saving -------------------------------------------------------
-
-type PreviewProps = {
-  readonly saved: Outfit;
-  readonly outfit: Outfit;
-  readonly clubColour: string;
-  readonly clubName: string | null;
-  readonly ownedItemIds: readonly string[];
-  readonly balance: number;
-  readonly onReset: () => void;
-  readonly onSaved: () => void;
-};
-
-const OutfitPreview = ({
-  saved,
-  outfit,
-  clubColour,
-  clubName,
-  ownedItemIds,
-  balance,
-  onReset,
-  onSaved,
-}: PreviewProps) => {
-  const buy = useBuyWearMutation();
-  const save = useSaveOutfitMutation();
-  const isBusy = buy.isPending || save.isPending;
-  const isChanged = !sameOutfit(saved, outfit);
-  const toBuy = unownedPieces(outfit, ownedItemIds);
-  const cost = toBuy.reduce((sum, piece) => sum + piece.price, 0);
-  const shortBy = cost - balance;
-
-  const saveLook = async () => {
-    try {
-      if (toBuy.length) await buy.mutateAsync(toBuy.map((piece) => piece.id));
-      await save.mutateAsync(outfit);
-      toast.success(toBuy.length ? 'Bought and wearing it. Looking sharp.' : 'Look saved.');
-      onSaved();
-    } catch (error) {
-      onError(error);
-    }
-  };
-
-  return (
-    <div className="sticky top-[calc(4.5rem+env(safe-area-inset-top))] z-10 flex items-center gap-3 rounded-xl border border-line bg-surface/95 p-2.5 shadow-card backdrop-blur-md sm:gap-4 sm:p-3 lg:top-24 lg:flex-col lg:items-stretch lg:bg-surface lg:p-4">
-      <div className="w-20 shrink-0 overflow-hidden rounded-lg sm:w-28 lg:w-full">
-        <AvatarFigure
-          outfit={outfit}
-          clubColour={clubColour}
-          clubName={clubName}
-          className="aspect-[4/5] w-full"
-        />
-      </div>
-      <div className="min-w-0 flex-1" aria-live="polite">
-        {toBuy.length ? (
-          <>
-            <p className="text-small font-bold">
-              Trying on {toBuy.length === 1 ? '1 new piece' : `${toBuy.length} new pieces`}
-            </p>
-            <ul className="mt-1 text-caption text-mute">
-              {toBuy.map((piece) => (
-                <li key={piece.id} className="flex justify-between gap-2">
-                  <span className="truncate">{piece.name}</span>
-                  <span className="tabular-nums">{piece.price}</span>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <p className="text-small text-mute">
-            {isChanged ? 'New look, not saved yet.' : 'This is what friends see.'}
-          </p>
-        )}
-
-        <div className="mt-3 grid gap-2">
-          {shortBy > 0 ? (
-            <Button asChild size="md" className="w-full">
-              <Link href="/shop">Get {coinCount.format(shortBy)} more coins</Link>
-            </Button>
-          ) : (
-            <Button className="w-full" disabled={!isChanged || isBusy} onClick={() => void saveLook()}>
-              {isBusy ? (
-                'Saving…'
-              ) : toBuy.length ? (
-                <>
-                  Buy and wear · <CoinIcon className="size-5" />
-                  <span className="tabular-nums">{coinCount.format(cost)}</span>
-                </>
-              ) : (
-                'Save look'
-              )}
-            </Button>
-          )}
-          {isChanged ? (
-            <Button variant="ghost" className="w-full" disabled={isBusy} onClick={onReset}>
-              Undo changes
-            </Button>
-          ) : null}
-        </div>
-      </div>
     </div>
   );
 };

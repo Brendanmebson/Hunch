@@ -1,6 +1,9 @@
 'use client';
 
+import { clubByName, DEFAULT_OUTFIT, HAIR_COLOURS, SKIN_TONES, type Outfit } from '@hunch/scoring';
 import { motion } from 'motion/react';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { useProfileQuery } from '@/lib/data/queries';
 import { cn } from '@/lib/cn';
 import { AvatarFigure } from '@/features/profile/avatar-figure';
 import { CAST, type CharacterId } from './characters';
@@ -15,15 +18,18 @@ export const Player = ({
   who,
   className,
   isRunning = false,
+  pose,
 }: {
   readonly who: CharacterId;
   readonly className?: string;
   readonly isRunning?: boolean;
+  /** An arm pose from the wardrobe, such as 'ps-wall' for a defender in the wall. */
+  readonly pose?: string;
 }) => (
   <span aria-hidden="true" className={cn('relative block w-14', className)}>
     <motion.span className="block origin-bottom" {...bob(isRunning)}>
       <AvatarFigure
-        outfit={{ ...CAST[who].outfit, backdrop: 'bg-none' }}
+        outfit={{ ...CAST[who].outfit, backdrop: 'bg-none', ...(pose ? { pose } : {}) }}
         clubColour={CAST[who].colour}
         className="block aspect-[4/5] w-full"
       />
@@ -33,32 +39,26 @@ export const Player = ({
 
 export type Pose = 'stand' | 'run' | 'kick';
 
-/** One leg from behind, hinged at the hip, so it can lift in a run or swing into a kick. */
-const Leg = ({
-  x,
-  pose,
-  isKicker = false,
-}: {
-  readonly x: number;
-  readonly pose: Pose;
-  readonly isKicker?: boolean;
-}) => (
-  <g
-    className={cn(pose === 'run' && 'motion-safe:animate-[leg-lift_0.3s_ease-in-out_infinite]')}
-    style={{
-      transformOrigin: `${x}px 45px`,
-      animationDelay: isKicker ? '0.15s' : undefined,
-      transform: pose === 'kick' && isKicker ? 'rotate(-48deg)' : undefined,
-      transition: 'transform 120ms ease-out',
-    }}
-  >
-    <path d={`M${x} 45v13`} stroke="#8a5a3c" strokeWidth="6" strokeLinecap="round" />
-    <path d={`M${x} 53v6`} stroke="#e8b400" strokeWidth="6.5" />
-    <path d={`M${x - 4} 59h8v5h-8z`} fill="#14141a" />
-  </g>
-);
+const FALLBACK_CLUB_COLOUR = '#0d5c3a';
 
-/** You, seen from behind, in the yellow number 10. */
+/** The arm poses that make a running or kicking figure swing its arms. */
+const RUN_ARMS = ['ps-fist', 'ps-relaxed'] as const;
+
+/** Switches between a few poses on a timer, so a figure's arms keep moving. */
+const useCycle = <T,>(options: readonly T[], ms: number, isOn: boolean): T => {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (!isOn || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => setIndex((value) => value + 1), ms);
+    return () => window.clearInterval(timer);
+  }, [isOn, ms]);
+  return options[(isOn ? index : 0) % options.length] as T;
+};
+
+/**
+ * You, in your own character, shown with a run-up and a kick: leaning in as you run, arms
+ * swinging, then rocking back and hopping through the ball.
+ */
 export const Runner = ({
   className,
   isRunning,
@@ -67,28 +67,104 @@ export const Runner = ({
   readonly className?: string;
   readonly isRunning: boolean;
   readonly pose?: Pose;
-}) => (
-  <span aria-hidden="true" className={cn('block w-12', className)}>
-    <motion.span className="block origin-bottom" {...bob(isRunning)}>
-      <svg viewBox="0 0 48 66" className="block w-full overflow-visible">
-        <ellipse cx="24" cy="63" rx="14" ry="3" fill="#000" opacity="0.25" />
-        <Leg x={19} pose={pose} />
-        <Leg x={29} pose={pose} isKicker />
-        <path d="M14 39h20l2 11-9 1-3-6-3 6-9-1z" fill="#14141a" />
-        <path d="M13 24 6 36M35 24l7 12" stroke="#8a5a3c" strokeWidth="5" strokeLinecap="round" />
-        <path d="M15 20h18l8 8-5 6-3-3v11H15V31l-3 3-5-6z" fill="#ffd23f" stroke="#8a6a00" />
-        <text x="24" y="36" textAnchor="middle" fontSize="11" fontWeight="800" fill="#14141a">
-          10
-        </text>
-        <path d="M20 15h8v6h-8z" fill="#8a5a3c" />
-        <circle cx="14.5" cy="11" r="2.5" fill="#8a5a3c" />
-        <circle cx="33.5" cy="11" r="2.5" fill="#8a5a3c" />
-        <circle cx="24" cy="10" r="9.5" fill="#1c120c" />
-        <path d="M19 16q5 3 10 0" stroke="#8a5a3c" strokeWidth="2" fill="none" />
-      </svg>
-    </motion.span>
-  </span>
-);
+}) => {
+  const { data: profile } = useProfileQuery();
+  const arms = useCycle(RUN_ARMS, 170, pose === 'run');
+  const outfit = {
+    ...(profile?.outfit ?? DEFAULT_OUTFIT),
+    backdrop: 'bg-none',
+    pose: pose === 'run' ? arms : pose === 'kick' ? 'ps-cheer' : 'ps-relaxed',
+  };
+  const motionFor = {
+    stand: { rotate: 0, y: 0, x: 0 },
+    run: { rotate: [4, 9, 4], y: [0, -5, 0], x: 0 },
+    kick: { rotate: -14, y: [0, -12, -4], x: 4 },
+  }[pose];
+  return (
+    <span aria-hidden="true" className={cn('relative block w-14', className)}>
+      <motion.span
+        className="block origin-bottom"
+        animate={motionFor}
+        transition={
+          pose === 'run' ? { repeat: Infinity, duration: 0.34 } : { duration: 0.18, ease: 'easeOut' }
+        }
+      >
+        <AvatarFigure
+          outfit={outfit}
+          view="back"
+          clubColour={clubByName(profile?.favouriteClub ?? '')?.colour ?? FALLBACK_CLUB_COLOUR}
+          className="block aspect-[4/5] w-full"
+        />
+      </motion.span>
+    </span>
+  );
+};
+
+const pickOne = <T,>(options: readonly T[]): T => options[Math.floor(Math.random() * options.length)] as T;
+
+/** A different keeper each time: skin, hair and hair colour are drawn at random. */
+const randomKeeperLook = (): Partial<Outfit> => ({
+  skin: pickOne(SKIN_TONES).id,
+  hair: pickOne(['hs-buzz', 'hs-fade', 'hs-afro', 'hs-locs', 'hs-braids', 'hs-bald', 'hs-curly']),
+  hairColour: pickOne(HAIR_COLOURS).id,
+});
+
+/** Arms down most of the time, now and then a hand or both go up, slowly, and come back down. */
+const useIdleArms = (isOn: boolean): string => {
+  const [pose, setPose] = useState('ps-fist');
+  useEffect(() => {
+    if (!isOn || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let timer = 0;
+    const wait = () => {
+      timer = window.setTimeout(
+        () => {
+          setPose(pickOne(['ps-wave', 'ps-cheer', 'ps-wave']));
+          timer = window.setTimeout(() => {
+            setPose('ps-fist');
+            wait();
+          }, 1100);
+        },
+        3500 + Math.random() * 4500,
+      );
+    };
+    wait();
+    return () => window.clearTimeout(timer);
+  }, [isOn]);
+  return isOn ? pose : 'ps-fist';
+};
+
+/** The goalkeeper in gloves, a new face every time. He stands still, lifts a hand now and then, and throws his arms wide when he dives. */
+export const GoalKeeper = ({
+  className,
+  isDiving = false,
+}: {
+  readonly className?: string;
+  readonly isDiving?: boolean;
+}) => {
+  const [look, setLook] = useState<Partial<Outfit>>({});
+  // Chosen after mount, so the server and the first client render match.
+  useEffect(() => setLook(randomKeeperLook()), []);
+  const idle = useIdleArms(!isDiving);
+  return (
+    <span
+      aria-hidden="true"
+      className={cn('relative block w-14', className)}
+      style={{ '--arm-ms': isDiving ? '220ms' : '800ms' } as CSSProperties}
+    >
+      <motion.span
+        className="block origin-bottom"
+        animate={isDiving ? { y: [0, -8, -2] } : { y: 0 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+      >
+        <AvatarFigure
+          outfit={{ ...CAST.keeper.outfit, ...look, backdrop: 'bg-none', pose: isDiving ? 'ps-cheer' : idle }}
+          clubColour={CAST.keeper.colour}
+          className="block aspect-[4/5] w-full"
+        />
+      </motion.span>
+    </span>
+  );
+};
 
 /** How long the run-up takes before the ball is struck. */
 export const RUN_UP_MS = 550;
@@ -101,7 +177,7 @@ export const KickTaker = ({ pose }: { readonly pose: Pose }) => {
   const isAway = pose === 'stand';
   return (
     <motion.div
-      className="pointer-events-none absolute bottom-0 left-1/2 z-10 -ml-24 w-20 sm:-ml-28 sm:w-24"
+      className="pointer-events-none absolute bottom-0 left-1/2 z-10 -ml-[4.5rem] w-[4.5rem] sm:-ml-24 sm:w-24"
       initial={false}
       animate={isAway ? { x: -20, y: '46%', scale: 1.1 } : { x: 30, y: '-12%', scale: 0.9 }}
       transition={{ duration: isAway ? 0.3 : RUN_UP_MS / 1000, ease: 'easeIn' }}

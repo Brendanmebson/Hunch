@@ -12,6 +12,15 @@ export const HUNCH_LEAGUES: Readonly<Record<number, { readonly name: string; rea
   2: { name: 'Champions League', isCup: true },
   88: { name: 'Eredivisie', isCup: false },
   94: { name: 'Primeira Liga', isCup: false },
+  // Cups and international games. Ids checked against GET /leagues.
+  48: { name: 'EFL Cup', isCup: true },
+  45: { name: 'FA Cup', isCup: true },
+  143: { name: 'Copa del Rey', isCup: true },
+  137: { name: 'Coppa Italia', isCup: true },
+  1168: { name: 'FIFA Intercontinental Cup', isCup: true },
+  10: { name: 'International', isCup: true },
+  5: { name: 'International', isCup: true },
+  32: { name: 'International', isCup: true },
 };
 
 export const hunchLeagueOf = (leagueId: number) => HUNCH_LEAGUES[leagueId];

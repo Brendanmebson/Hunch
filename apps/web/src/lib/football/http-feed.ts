@@ -1,5 +1,5 @@
 import type { FixtureFeed } from '@hunch/supabase';
-import type { Fixture, LeagueTable } from '@hunch/types';
+import type { CupProgress, Fixture, LeagueTable } from '@hunch/types';
 import { withPlayerPhotos, type ShirtNumber } from '@/lib/players/saved-photo';
 
 export class FootballFeedError extends Error {
@@ -20,6 +20,10 @@ const fixturePath = (fixtureId: string) => `/api/football/fixtures/${encodeURICo
 /** A real league's table, from the server's cache of the football data provider. */
 export const fetchLeagueTable = (leagueId: number) =>
   getJson<LeagueTable>(`/api/football/standings/${leagueId}`);
+
+/** How far a cup has got this season, from the server's cache of the football data provider. */
+export const fetchCupProgress = (leagueId: number) =>
+  getJson<CupProgress>(`/api/football/cups/${leagueId}`);
 
 /** Longest a match waits for shirt numbers. A club seen for the first time gets them next visit. */
 const NUMBERS_WAIT_MS = 4_000;

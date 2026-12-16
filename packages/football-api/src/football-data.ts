@@ -58,6 +58,8 @@ type FdMatch = {
   readonly id: number;
   readonly utcDate: string;
   readonly status: string;
+  readonly stage?: string;
+  readonly matchday?: number | null;
   readonly minute?: number | string | null;
   readonly competition: { readonly id: number; readonly code: string; readonly name: string };
   readonly season: { readonly startDate: string };
@@ -161,6 +163,28 @@ const toTeamRef = (team: FdTeam) => ({
   logo: team.crest ?? '',
 });
 
+const STAGE_NAMES: Readonly<Record<string, string>> = {
+  LAST_32: 'Round of 32',
+  LAST_16: 'Round of 16',
+  QUARTER_FINALS: 'Quarter-finals',
+  SEMI_FINALS: 'Semi-finals',
+  FINAL: 'Final',
+  PLAYOFFS: 'Knockout round play-offs',
+};
+
+/** The round a match belongs to, in the words API-Football uses. */
+const roundOf = (match: FdMatch): string | undefined => {
+  const { stage, matchday } = match;
+  if (!stage) return undefined;
+  if (stage === 'REGULAR_SEASON' || stage === 'LEAGUE_STAGE') return `League Stage - ${matchday ?? 0}`;
+  return STAGE_NAMES[stage] ?? stage.replaceAll('_', ' ').toLowerCase();
+};
+
+const roundField = (match: FdMatch): { round?: string } => {
+  const round = roundOf(match);
+  return round === undefined ? {} : { round };
+};
+
 const toItem = (match: FdMatch, now: number): ApiFixtureItem | null => {
   const leagueId = LEAGUE_IDS[match.competition.code];
   if (leagueId === undefined) return null;
@@ -181,6 +205,7 @@ const toItem = (match: FdMatch, now: number): ApiFixtureItem | null => {
       id: leagueId,
       name: match.competition.name,
       season: Number(match.season.startDate.slice(0, 4)),
+      ...roundField(match),
     },
     teams: {
       home: { ...toTeamRef(match.homeTeam), winner: isFinished ? score.winner === 'HOME_TEAM' : null },
@@ -411,6 +436,13 @@ export const createFootballDataClient = ({
         season,
         status: 'FINISHED',
       });
+      return items(matches);
+    },
+
+    competitionFixtures: async (leagueId, season) => {
+      const code = COMPETITION_CODES[leagueId];
+      if (!code) return [];
+      const { matches } = await get<{ matches: FdMatch[] }>(`/competitions/${code}/matches`, { season });
       return items(matches);
     },
 

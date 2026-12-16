@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, X } from 'lucide-react';
+import { Check, Pause, Play, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '@/lib/cn';
 
@@ -155,5 +155,42 @@ export const PowerMeter = ({
       className="absolute inset-y-0 -ml-0.5 w-1 bg-white"
       style={{ left: `${value}%` }}
     />
+  </div>
+);
+
+/** A small pause button in the corner of a live pitch. */
+export const PauseButton = ({ onClick }: { readonly onClick: () => void }) => (
+  <button
+    type="button"
+    aria-label="Pause"
+    onPointerDown={(event) => event.stopPropagation()}
+    onClick={onClick}
+    className="absolute top-2 right-2 z-40 grid size-11 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm hover:bg-black/60"
+  >
+    <Pause aria-hidden="true" className="size-5" fill="currentColor" />
+  </button>
+);
+
+/** Covers the pitch while paused. */
+export const PausedOverlay = ({ onResume }: { readonly onResume: () => void }) => (
+  <div
+    role="dialog"
+    aria-label="Paused"
+    className="absolute inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-[2px]"
+    onPointerDown={(event) => event.stopPropagation()}
+  >
+    <div className="grid justify-items-center gap-3">
+      <p className="font-display text-heading font-bold text-white uppercase italic">Paused</p>
+      <button
+        type="button"
+        autoFocus
+        onClick={onResume}
+        className="inline-flex min-h-12 items-center gap-2 rounded-full bg-referee px-6 font-semibold text-referee-ink hover:bg-referee/90"
+      >
+        <Play aria-hidden="true" className="size-5" fill="currentColor" />
+        Resume
+      </button>
+      <p className="text-caption text-white/70">Press P or Esc to resume</p>
+    </div>
   </div>
 );

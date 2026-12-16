@@ -180,3 +180,28 @@ export type LeagueTable = {
   /** Null until the season has finished matches. */
   readonly numbers: LeagueNumbers | null;
 };
+
+/** One knockout tie, both legs folded together. A null score means it isn't settled yet. */
+export type CupTie = {
+  readonly home: string;
+  readonly away: string;
+  /** Goals after extra time (and over both legs), without penalty shoot-outs. */
+  readonly score: readonly [home: number, away: number] | null;
+  /** How the tie stands or was settled, e.g. "Arsenal 4-3 on pens" or "Leg 1: 2-1". */
+  readonly note?: string;
+};
+
+export type CupRound = {
+  readonly name: string;
+  readonly ties: readonly CupTie[];
+  /** Set when the round's ties aren't listed (a league phase) but it is known to be over or not. */
+  readonly complete?: boolean;
+};
+
+/** How far a cup has got this season, round by round, earliest first. */
+export type CupProgress = {
+  readonly leagueId: number;
+  readonly league: string;
+  readonly season: number;
+  readonly rounds: readonly CupRound[];
+};

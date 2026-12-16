@@ -1,6 +1,13 @@
-import { redirect } from 'next/navigation';
+import type { Metadata } from 'next';
+import { LeaguesScreen } from '@/features/leagues/leagues-screen';
+import { pageMetadata } from '@/features/share/page-metadata';
 
-/** The real league tables moved onto Home; old links still land on them. */
-const LeaguesPage = () => redirect('/home#leagues');
+export const metadata: Metadata = pageMetadata({
+  title: 'Leagues & Cups',
+  description: 'League tables and how far every cup has got, country by country.',
+  index: false,
+});
+
+const LeaguesPage = () => <LeaguesScreen />;
 
 export default LeaguesPage;

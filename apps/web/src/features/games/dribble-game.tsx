@@ -4,7 +4,7 @@ import { GAME_RULES } from '@hunch/scoring';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CharacterLine, type CharacterId } from './characters';
-import { Confetti } from './effects';
+import { Confetti, PauseButton, PausedOverlay } from './effects';
 import { Player, Runner } from './figures';
 import { Football } from './football-art';
 import { GameOver } from './game-over';
@@ -12,6 +12,7 @@ import { GameShell } from './game-shell';
 import { CROWD_DOTS } from './scene';
 import { buzz, sounds } from './sound';
 import { useFinishGame } from './use-finish-game';
+import { usePause } from './use-pause';
 
 const HEIGHT = 380;
 /** Where your ball sits, from the top, and how near a defender has to be to take it. */
@@ -66,14 +67,25 @@ export const DribbleGame = () => {
   /** Where the finger went down, or was when it last changed lane. */
   const swipe = useRef<{ x: number; moved: boolean } | null>(null);
   const finish = useFinishGame('dribble');
+  const { isPaused, toggle, setPaused } = usePause(phase === 'playing');
+  const isPausedRef = useRef(false);
+  isPausedRef.current = isPaused;
+  /** The run in progress, kept out of the effect so a pause doesn't lose it. */
+  const run = useRef<{ nextId: number; beaten: number; ground: number; list: Defender[] }>({
+    nextId: 0,
+    beaten: 0,
+    ground: 0,
+    list: [],
+  });
 
   const move = useCallback((by: number) => {
+    if (isPausedRef.current) return;
     laneRef.current = Math.min(LANES.length - 1, Math.max(0, laneRef.current + by));
     setLane(laneRef.current);
   }, []);
 
   useEffect(() => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || isPaused) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'ArrowLeft') move(-1);
       if (event.key === 'ArrowRight') move(1);
@@ -81,36 +93,34 @@ export const DribbleGame = () => {
     window.addEventListener('keydown', onKey);
     let frame = 0;
     let previous = performance.now();
-    let nextId = 0;
-    let beaten = 0;
-    let ground = 0;
-    let list: Defender[] = [];
+    const state = run.current;
     const step = (time: number) => {
       // A frame can be stamped before the loop started, so a step is never negative.
       const seconds = Math.max(0, Math.min((time - previous) / 1000, 0.032));
       previous = time;
-      const speed = Math.min(TOP_SPEED, START_SPEED + beaten * FASTER_PER_DEFENDER);
-      ground = (ground + speed * seconds) % STRETCH;
+      const speed = Math.min(TOP_SPEED, START_SPEED + state.beaten * FASTER_PER_DEFENDER);
+      state.ground = (state.ground + speed * seconds) % STRETCH;
       if (court.current) {
-        court.current.style.backgroundPositionY = `${ground}px`;
-        court.current.style.setProperty('--run', `${ground}px`);
+        court.current.style.backgroundPositionY = `${state.ground}px`;
+        court.current.style.setProperty('--run', `${state.ground}px`);
       }
-      for (const defender of list) {
+      for (const defender of state.list) {
         defender.y += speed * seconds;
         if (!defender.passed && defender.y > BALL_Y + TACKLE) {
           defender.passed = true;
-          beaten += 1;
-          setScore(beaten);
-          sounds.tap(beaten);
-          if (beaten % 10 === 0) sounds.cheer();
+          state.beaten += 1;
+          setScore(state.beaten);
+          sounds.tap(state.beaten);
+          if (state.beaten % 10 === 0) sounds.cheer();
         }
       }
-      list = list.filter((defender) => defender.y < HEIGHT + 40);
-      const newest = list.at(-1);
+      state.list = state.list.filter((defender) => defender.y < HEIGHT + 40);
+      const newest = state.list.at(-1);
       if (!newest || newest.y > Math.max(GAP, speed * REACTION_SECONDS) - 40)
-        for (const lane of nextRow()) list.push({ id: (nextId += 1), lane, y: -40, passed: false });
-      setDefenders(list.map((defender) => ({ ...defender })));
-      const caught = list.some(
+        for (const lane of nextRow())
+          state.list.push({ id: (state.nextId += 1), lane, y: -40, passed: false });
+      setDefenders(state.list.map((defender) => ({ ...defender })));
+      const caught = state.list.some(
         (defender) => defender.lane === laneRef.current && Math.abs(defender.y - BALL_Y) < TACKLE,
       );
       if (caught) {
@@ -118,7 +128,7 @@ export const DribbleGame = () => {
         sounds.groan(0.1);
         buzz(160);
         setPhase('over');
-        finish(Math.min(beaten, GAME_RULES.dribble.max));
+        finish(Math.min(state.beaten, GAME_RULES.dribble.max));
         return;
       }
       frame = requestAnimationFrame(step);
@@ -128,9 +138,11 @@ export const DribbleGame = () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('keydown', onKey);
     };
-  }, [phase, move, finish]);
+  }, [phase, isPaused, move, finish]);
 
   const start = () => {
+    run.current = { nextId: 0, beaten: 0, ground: 0, list: [] };
+    setPaused(false);
     laneRef.current = 1;
     setLane(1);
     setDefenders([]);
@@ -159,20 +171,20 @@ export const DribbleGame = () => {
         ref={court}
         // Swiping moves that way, and so does tapping a side of the pitch.
         onPointerDown={(event) => {
-          if (phase !== 'playing') return;
+          if (phase !== 'playing' || isPaused) return;
           swipe.current = { x: event.clientX, moved: false };
           event.currentTarget.setPointerCapture(event.pointerId);
         }}
         onPointerMove={(event) => {
           const from = swipe.current;
-          if (!from || phase !== 'playing') return;
+          if (!from || phase !== 'playing' || isPaused) return;
           const travelled = event.clientX - from.x;
           if (Math.abs(travelled) < SWIPE) return;
           move(Math.sign(travelled));
           swipe.current = { x: event.clientX, moved: true };
         }}
         onPointerUp={(event) => {
-          if (phase === 'playing' && swipe.current && !swipe.current.moved) {
+          if (phase === 'playing' && !isPaused && swipe.current && !swipe.current.moved) {
             const { left, width } = event.currentTarget.getBoundingClientRect();
             move(event.clientX < left + width / 2 ? -1 : 1);
           }
@@ -182,6 +194,8 @@ export const DribbleGame = () => {
         className="relative touch-none overflow-hidden rounded-xl shadow-[0_10px_30px_rgb(6_20_30/0.25)] select-none lg:[zoom:1.25]"
         style={{ height: HEIGHT, background: PITCH }}
       >
+        {phase === 'playing' ? <PauseButton onClick={toggle} /> : null}
+        {isPaused ? <PausedOverlay onResume={toggle} /> : null}
         <Stand side="left" />
         <Stand side="right" />
         <span aria-hidden="true" className="absolute inset-y-0 left-6 w-1 bg-white/70" />
@@ -238,7 +252,13 @@ export const DribbleGame = () => {
           Start
         </Button>
       ) : (
-        <GameOver headline={`I dribbled past ${score}`} game="dribble run" onReplay={start} />
+        <GameOver
+          headline={`I dribbled past ${score}`}
+          game="dribble run"
+          gameId="dribble"
+          score={score}
+          onReplay={start}
+        />
       )}
     </GameShell>
   );

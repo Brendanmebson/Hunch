@@ -42,6 +42,12 @@ export type FootballClient = {
     season: number,
     timezone: string,
   ) => Promise<readonly ApiFixtureItem[]>;
+  /** Every match of a competition this season, played or not, for a cup's rounds. */
+  readonly competitionFixtures: (
+    leagueId: number,
+    season: number,
+    timezone: string,
+  ) => Promise<readonly ApiFixtureItem[]>;
   /** A competition's leading goalscorers this season. */
   readonly topScorers: (leagueId: number, season: number) => Promise<readonly ScorerRecord[]>;
   /** Every club in a competition's season, with its ground. */
@@ -108,6 +114,8 @@ export const createApiFootballClient = ({
       }));
     },
     teams: (leagueId: number, season: number) => get<ApiTeamInfo>('/teams', { league: leagueId, season }),
+    competitionFixtures: (leagueId: number, season: number, timezone: string) =>
+      get<ApiFixtureItem>('/fixtures', { league: leagueId, season, timezone }),
     finishedFixtures: (leagueId: number, season: number, timezone: string) =>
       get<ApiFixtureItem>('/fixtures', { league: leagueId, season, status: 'FT-AET-PEN', timezone }),
   };

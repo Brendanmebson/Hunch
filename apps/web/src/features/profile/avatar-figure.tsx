@@ -1,7 +1,7 @@
 'use client';
 
 import { clubByName, extraById, HAIR_COLOURS, SKIN_TONES, type ExtraZone, type Outfit } from '@hunch/scoring';
-import { useId, type ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { clubLogoFor } from '@/lib/football-logos';
 import { kitLogoFor } from '@/lib/kit-logos';
@@ -745,11 +745,19 @@ const armTurn = (side: 'left' | 'right', pose: ArmPose): string =>
     : `rotate(${-pose.angle} ${160 - SHOULDER_X} ${SHOULDER_Y})`;
 
 /**
- * The turn for the sleeve alone. An arm tucked behind keeps its sleeve square on the shoulder, so
- * the sleeve's corners stay inside the shirt; the forearm still goes back.
+ * The same turn as a CSS transform, so an arm that changes pose swings there instead of
+ * jumping: keepers lift their arms, kickers throw them up.
  */
-const sleeveTurn = (side: 'left' | 'right', pose: ArmPose): string =>
-  armTurn(side, pose.hand === 'hidden' ? { ...pose, angle: 0 } : pose);
+const swing = (side: 'left' | 'right', pose: ArmPose, isSleeveOnly = false): CSSProperties => {
+  const angle = isSleeveOnly && pose.hand === 'hidden' ? 0 : pose.angle;
+  const x = side === 'left' ? SHOULDER_X : 160 - SHOULDER_X;
+  const degrees = side === 'left' ? angle : -angle;
+  return {
+    transform: `translate(${x}px, ${SHOULDER_Y}px) rotate(${degrees}deg) translate(${-x}px, ${-SHOULDER_Y}px)`,
+    transformOrigin: '0 0',
+    transition: 'transform var(--arm-ms, 320ms) cubic-bezier(0.3, 0.8, 0.3, 1)',
+  };
+};
 
 const Arm = ({
   side,
@@ -781,7 +789,7 @@ const Arm = ({
           d={`M${cut.x - cut.r} 200 L${cut.x - cut.r} ${cut.y} A${cut.r} ${cut.r} 0 0 1 ${cut.x + cut.r} ${cut.y} L${cut.x + cut.r} 200 Z`}
         />
       </clipPath>
-      <g transform={armTurn(side, pose)}>
+      <g style={swing(side, pose)}>
         <g transform={mirror} stroke={INK} strokeWidth="0.9" strokeLinejoin="round">
           {top.longSleeves || isGloved ? null : (
             <>
@@ -797,7 +805,7 @@ const Arm = ({
       </g>
       {/* A raised arm swings only the sleeve below the shoulder, ending in a round joint, so the
           sleeve's inner corners never poke out past the torso. */}
-      <g transform={isRaised ? armTurn(side, pose) : sleeveTurn(side, pose)}>
+      <g style={swing(side, pose, !isRaised)}>
         <g transform={mirror} stroke={INK} strokeWidth="0.9" strokeLinejoin="round">
           <g clipPath={isRaised ? `url(#${uid}-${side}-below-shoulder)` : undefined}>
             <path d={sleeve} fill={top.base} />
@@ -1550,6 +1558,8 @@ type AvatarFigureProps = {
   /** The supported club. Its crest goes on the chest of the club kit. */
   readonly clubName?: string | null | undefined;
   readonly crop?: AvatarCrop;
+  /** From behind, for a player facing the goal: hair over the head, the number across the back. */
+  readonly view?: 'front' | 'back';
   /** A description for screen readers; without one the drawing is decorative. */
   readonly label?: string;
   readonly className?: string;
@@ -1560,9 +1570,11 @@ export const AvatarFigure = ({
   clubColour,
   clubName = null,
   crop = 'full',
+  view = 'front',
   label,
   className,
 }: AvatarFigureProps) => {
+  const isBack = view === 'back';
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const isFemale = outfit.body === 'bd-female';
   const arms = poseFor(outfit.pose);
@@ -1695,7 +1707,7 @@ export const AvatarFigure = ({
         </g>
         <path d={torso} fill={`url(#${uid}-chest)`} />
         {isFemale ? <Chest base={top.base} /> : null}
-        {top.collar === 'v' ? (
+        {!isBack && top.collar === 'v' ? (
           <path
             d="M71 77.2 L80 90 L89 77.2"
             stroke={top.trim}
@@ -1704,7 +1716,7 @@ export const AvatarFigure = ({
             fill={shade(skin, -0.06)}
           />
         ) : null}
-        {top.collar === 'v' ? (
+        {!isBack && top.collar === 'v' ? (
           <path
             d="M73 81 Q76 82.6 79 82 M87 81 Q84 82.6 81 82"
             stroke={shade(skin, -0.32)}
@@ -1726,7 +1738,7 @@ export const AvatarFigure = ({
         {top.collar === 'high' ? (
           <rect x="69" y="73" width="22" height="10" rx="5" fill={top.base} stroke={INK} strokeWidth="0.9" />
         ) : null}
-        {top.isKit && outfit.top !== 'top-gold' && maker ? (
+        {!isBack && top.isKit && outfit.top !== 'top-gold' && maker ? (
           <BrandMark
             brand={maker}
             x={62.5}
@@ -1738,7 +1750,7 @@ export const AvatarFigure = ({
             isMaker
           />
         ) : null}
-        {top.isKit && outfit.top !== 'top-gold' && sponsor ? (
+        {!isBack && top.isKit && outfit.top !== 'top-gold' && sponsor ? (
           <BrandMark
             brand={sponsor}
             x={61}
@@ -1750,22 +1762,37 @@ export const AvatarFigure = ({
             tagline={club?.sponsorTagline}
           />
         ) : null}
-        {top.isKit ? (
+        {isBack ? (
+          <text
+            x="80"
+            y="112"
+            textAnchor="middle"
+            fontSize="28"
+            fontWeight="800"
+            fill={top.trim}
+            stroke={INK}
+            strokeWidth="0.8"
+            paintOrder="stroke"
+          >
+            {outfit.kitNumber ?? 10}
+          </text>
+        ) : null}
+        {!isBack && top.isKit ? (
           <ChestBadge trim={top.trim} crest={clubName ? clubLogoFor(clubName) : undefined} />
         ) : null}
         <NeckExtra id={neck} club={clubColour} />
         <g transform={isFemale ? FEMALE_ARMS : undefined}>
           {arm === 'ex-armband' ? (
-            <g transform={sleeveTurn('left', arms.left)}>
+            <g style={swing('left', arms.left, true)}>
               <ArmBandPiece />
             </g>
           ) : null}
-          <g transform={armTurn('left', arms.left)}>
+          <g style={swing('left', arms.left)}>
             {arms.left.hand !== 'hidden' && wrist === 'ex-wristband' ? (
               <SweatbandPiece club={clubColour} />
             ) : null}
           </g>
-          <g transform={armTurn('right', arms.right)}>
+          <g style={swing('right', arms.right)}>
             {arms.right.hand !== 'hidden' && (wrist === 'ex-watch' || wrist === 'ex-goldwatch') ? (
               <WatchPiece isDiamond={wrist === 'ex-goldwatch'} />
             ) : null}
@@ -1784,11 +1811,11 @@ export const AvatarFigure = ({
 
       <g transform={HEAD_PLACE}>
         <Ears id={outfit.ears} skin={skin} />
-        <path d={headShape} fill={skin} />
+        <path d={headShape} fill={isBack && outfit.hair !== 'hs-bald' ? hair : skin} />
         <path d={headShape} fill={`url(#${uid}-face)`} stroke={INK} strokeWidth="1.2" />
         {isFemale ? <Earrings id={outfit.earrings} ears={outfit.ears} /> : null}
-        <Face outfit={outfit} skin={skin} brow={brow} isFemale={isFemale} uid={uid} />
-        <FaceExtra id={face} />
+        {isBack ? null : <Face outfit={outfit} skin={skin} brow={brow} isFemale={isFemale} uid={uid} />}
+        {isBack ? null : <FaceExtra id={face} />}
         {/* A soft shadow under the hairline, so hair grows from the head. */}
         {outfit.hair === 'hs-bald' || outfit.hair === 'hs-tuft' ? null : (
           <path

@@ -6,7 +6,11 @@ import { Crest, LeagueLogo } from '@/components/crest';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { useLeagueTableQuery } from '@/lib/data/queries';
-import { DEFAULT_LEAGUE_ID, REAL_LEAGUES, realLeagueById } from './real-leagues';
+import { PageHeader } from '@/components/page-header';
+import { COMPETITION_GROUPS, cupStageLabel, type Cup } from './competitions';
+import { CupCard } from './cup-card';
+import { useCupView } from './use-cup-view';
+import { realLeagueById } from './real-leagues';
 
 const FORM_WORDS: Readonly<Record<FormResult, string>> = { W: 'won', D: 'drew', L: 'lost' };
 const FORM_STYLES: Readonly<Record<FormResult, string>> = {
@@ -167,34 +171,61 @@ const TableView = ({ table }: { readonly table: LeagueTable }) => (
   </div>
 );
 
-/** Real tables for the leagues Hunch offers: positions, goals, form and how the season has gone. */
-export const LeaguesSection = () => {
-  const [leagueId, setLeagueId] = useState(DEFAULT_LEAGUE_ID);
+const LeagueTableView = ({ leagueId }: { readonly leagueId: number }) => {
   const league = realLeagueById(leagueId);
   const { data: table, isError, isPending, refetch } = useLeagueTableQuery(leagueId);
 
-  return (
-    <section id="leagues" aria-labelledby="leagues-title" className="mt-10 scroll-mt-24">
-      <h2 id="leagues-title" className="font-display text-heading font-bold">
-        Leagues
-      </h2>
-      <p className="mt-1 mb-3 text-small text-mute">
-        The real tables, updated through the day. Form is each club’s last five, newest on the right.
+  return table ? (
+    <>
+      {table.numbers ? <NumbersStrip numbers={table.numbers} /> : null}
+      <TableView table={table} />
+    </>
+  ) : isError ? (
+    <div className="rounded-xl border border-line bg-surface p-5">
+      <p role="alert" className="font-semibold">
+        Couldn’t load the {league?.name} table.
       </p>
+      <p className="mt-1 text-small text-mute">
+        Real tables need the football data switched on. If it is, try again in a moment.
+      </p>
+      <Button className="mt-3" onClick={() => void refetch()}>
+        Try again
+      </Button>
+    </div>
+  ) : isPending ? (
+    <div className="h-[36rem] animate-pulse rounded-xl bg-surface" aria-busy="true" />
+  ) : (
+    <p className="rounded-xl border border-line bg-surface p-5 text-mute">No table for {league?.name} yet.</p>
+  );
+};
+
+/** Every league and cup, by country: the real table, then the cups under it and how far each has got. */
+export const LeaguesScreen = () => {
+  const [groupId, setGroupId] = useState(COMPETITION_GROUPS[0]?.id ?? 'england');
+  const group = COMPETITION_GROUPS.find((option) => option.id === groupId) ?? COMPETITION_GROUPS[0];
+  const league = group?.leagueId ? realLeagueById(group.leagueId) : undefined;
+
+  return (
+    <section aria-label="Leagues and cups">
+      <PageHeader title="Leagues & Cups">
+        The real tables, plus the cups and international games, and how far each has got. Form is each
+        club’s last five, newest on the right.
+      </PageHeader>
 
       <div
         role="group"
-        aria-label="League"
+        aria-label="Country"
         className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
       >
-        {REAL_LEAGUES.map((option) => {
-          const isActive = option.id === leagueId;
+        {COMPETITION_GROUPS.map((option) => {
+          const isActive = option.id === group?.id;
+          const optionLogo = option.leagueId ? realLeagueById(option.leagueId)?.logo : undefined;
           return (
             <button
               key={option.id}
               type="button"
               aria-pressed={isActive}
-              onClick={() => setLeagueId(option.id)}
+              onClick={() => setGroupId(option.id)}
               className={cn(
                 'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-small font-semibold transition-colors',
                 isActive
@@ -202,37 +233,57 @@ export const LeaguesSection = () => {
                   : 'border-line bg-surface text-ink hover:border-ink/30',
               )}
             >
-              {option.logo ? <LeagueLogo src={option.logo} className="size-6" /> : null}
-              {option.name}
+              {optionLogo ? <LeagueLogo src={optionLogo} className="size-6" /> : null}
+              {option.label}
             </button>
           );
         })}
       </div>
 
-      {table ? (
+      {group?.leagueId ? (
         <>
-          {table.numbers ? <NumbersStrip numbers={table.numbers} /> : null}
-          <TableView table={table} />
+          <h3 className="mb-2 font-display text-body font-bold">{league?.name ?? 'League'}</h3>
+          <LeagueTableView leagueId={group.leagueId} />
         </>
-      ) : isError ? (
-        <div className="rounded-xl border border-line bg-surface p-5">
-          <p role="alert" className="font-semibold">
-            Couldn’t load the {league?.name} table.
-          </p>
-          <p className="mt-1 text-small text-mute">
-            Real tables need the football data switched on. If it is, try again in a moment.
-          </p>
-          <Button className="mt-3" onClick={() => void refetch()}>
-            Try again
-          </Button>
-        </div>
-      ) : isPending ? (
-        <div className="h-[36rem] animate-pulse rounded-xl bg-surface" aria-busy="true" />
-      ) : (
-        <p className="rounded-xl border border-line bg-surface p-5 text-mute">
-          No table for {league?.name} yet.
-        </p>
-      )}
+      ) : null}
+
+      {group && group.cups.length > 0 ? (
+        <>
+          <h3 className="mt-6 mb-2 font-display text-body font-bold">
+            {group.leagueId ? 'Cups' : 'Cups and games'}
+          </h3>
+          <div className="grid gap-3">
+            {group.cups.map((cup) => (
+              <CupCard key={cup.name} cup={cup} />
+            ))}
+          </div>
+        </>
+      ) : null}
     </section>
+  );
+};
+
+const SNIPPET_CUPS = 3;
+
+const CupStageRow = ({ cup }: { readonly cup: Cup }) => {
+  const view = useCupView(cup);
+  return (
+    <span className="flex items-baseline justify-between gap-3">
+      <span className="truncate font-semibold">{cup.name}</span>
+      <span className="shrink-0 text-mute">{view.isLoading ? '…' : cupStageLabel(view.cup)}</span>
+    </span>
+  );
+};
+
+/** The Home card: a few cups and the stage each has reached. The whole card opens the Leagues & Cups page. */
+export const LeaguesSnippet = () => {
+  const cups = COMPETITION_GROUPS.flatMap((group) => group.cups).slice(0, SNIPPET_CUPS);
+  return (
+    <span className="grid gap-1.5 text-small">
+      {cups.map((cup) => (
+        <CupStageRow key={cup.name} cup={cup} />
+      ))}
+      <span className="text-mute">Tables and cup progress, country by country.</span>
+    </span>
   );
 };

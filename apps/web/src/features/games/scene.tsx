@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'motion/react';
-import type { CSSProperties, ReactNode, Ref } from 'react';
+import type { CSSProperties, PointerEventHandler, ReactNode, Ref } from 'react';
 import { cn } from '@/lib/cn';
 
 /** Dots that read as a crowd at night. */
@@ -64,12 +64,23 @@ type StadiumProps = {
   readonly horizon: number;
   readonly className?: string;
   readonly style?: CSSProperties;
+  readonly onPointerDown?: PointerEventHandler<HTMLDivElement>;
+  /** Replaces the standard pitch lines, for a scene that draws its own to scale. */
+  readonly markings?: ReactNode;
   readonly ref?: Ref<HTMLDivElement>;
   readonly children: ReactNode;
 };
 
 /** A night match: floodlit stands, advertising boards and a marked pitch behind whatever the game draws. */
-export const Stadium = ({ horizon, className, style, ref, children }: StadiumProps) => (
+export const Stadium = ({
+  horizon,
+  className,
+  style,
+  onPointerDown,
+  markings,
+  ref,
+  children,
+}: StadiumProps) => (
   <div
     ref={ref}
     className={cn(
@@ -77,6 +88,7 @@ export const Stadium = ({ horizon, className, style, ref, children }: StadiumPro
       className,
     )}
     style={style}
+    onPointerDown={onPointerDown}
   >
     <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10" style={{ height: `${horizon}%` }}>
       <div className="absolute inset-0" style={{ background: CROWD }} />
@@ -104,7 +116,7 @@ export const Stadium = ({ horizon, className, style, ref, children }: StadiumPro
       className="absolute inset-x-0 bottom-0 -z-10"
       style={{ top: `${horizon}%`, background: GRASS }}
     >
-      <Markings />
+      {markings ?? <Markings />}
     </div>
     {children}
     <div

@@ -58,6 +58,7 @@ const fakeClient = (): FootballClient => ({
   topScorers: async () => [],
   teams: async () => [teamInfo],
   finishedFixtures: async () => [],
+  competitionFixtures: async () => [],
 });
 
 describe('team records', () => {

@@ -1,16 +1,17 @@
 'use client';
 
 import { GAME_RULES } from '@hunch/scoring';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { CharacterLine } from './characters';
-import { Confetti, Ripple } from './effects';
+import { Confetti, PauseButton, PausedOverlay, Ripple } from './effects';
 import { Football } from './football-art';
 import { GameOver } from './game-over';
 import { GameShell } from './game-shell';
 import { Stadium } from './scene';
 import { buzz, sounds } from './sound';
 import { useFinishGame } from './use-finish-game';
+import { usePause } from './use-pause';
 
 /** Court and ball sizes in pixels, for a laptop and, a bit smaller, for a phone. */
 const FULL = { height: 420, ball: 72 } as const;
@@ -31,6 +32,9 @@ type Ball = { x: number; y: number; vx: number; vy: number; turn: number };
 type Phase = 'ready' | 'playing' | 'over';
 /** What ended the go: the ball touched one of them. */
 type Miss = 'ground' | 'top';
+
+/** Touch counts worth reaching, each a step up. */
+const MILESTONES = [5, 10, 25, 50, 100, 200] as const;
 
 /** Called out every five touches, then the last one repeats. */
 const PRAISE = ['Nice!', 'Silky!', 'Baller!', 'Magician!', 'Unreal!'] as const;
@@ -53,12 +57,15 @@ export const KeepyUpsGame = () => {
   const element = useRef<HTMLButtonElement>(null);
   const ball = useRef<Ball>({ x: 0, y: 0, vx: 0, vy: 0, turn: 0 });
   const kicks = useRef(0);
+  const nextMilestone = MILESTONES.find((mark) => mark > count);
+  const lastMilestone = [...MILESTONES].reverse().find((mark) => mark <= count) ?? 0;
   const panels = useRef<SVGGElement>(null);
   const shadow = useRef<HTMLSpanElement>(null);
   const finish = useFinishGame('keepy-ups');
+  const { isPaused, toggle, setPaused } = usePause(phase === 'playing');
 
   useEffect(() => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || isPaused) return;
     let frame = 0;
     let previous = performance.now();
     const step = (time: number) => {
@@ -94,13 +101,37 @@ export const KeepyUpsGame = () => {
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [phase, finish, height, size, scale]);
+  }, [phase, isPaused, finish, height, size, scale]);
+
+  // Space works wherever focus is, so it never needs the ball focused first.
+  useEffect(() => {
+    if (phase !== 'playing' || isPaused) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code !== 'Space' || event.repeat) return;
+      event.preventDefault();
+      kickRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phase, isPaused]);
+
+  /** A touch near the ball counts: a thumb is bigger than the ball and it keeps moving. */
+  const tapCourt = (event: PointerEvent<HTMLDivElement>) => {
+    if (phase !== 'playing' || isPaused || !court.current) return;
+    const box = court.current.getBoundingClientRect();
+    const zoom = box.width / court.current.clientWidth || 1;
+    const x = (event.clientX - box.left) / zoom;
+    const y = (event.clientY - box.top) / zoom;
+    const centre = { x: ball.current.x + size / 2, y: ball.current.y + size / 2 };
+    if (Math.hypot(x - centre.x, y - centre.y) <= size * 1.1) kickRef.current();
+  };
 
   const start = () => {
     ball.current = { x: ((court.current?.clientWidth ?? size) - size) / 2, y: 90, vx: 0, vy: 0, turn: 0 };
     kicks.current = 0;
     setCount(0);
     setTouch(null);
+    setPaused(false);
     sounds.whistle();
     setPhase('playing');
     // The whole pitch has to be on screen, or the ground is out of sight on a phone.
@@ -108,7 +139,7 @@ export const KeepyUpsGame = () => {
   };
 
   const kick = () => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || isPaused) return;
     ball.current.vy = -KICK * scale;
     ball.current.vx = (Math.random() * 2 - 1) * DRIFT * scale;
     kicks.current += 1;
@@ -119,6 +150,11 @@ export const KeepyUpsGame = () => {
     buzz(15);
   };
 
+  const kickRef = useRef(kick);
+  useEffect(() => {
+    kickRef.current = kick;
+  });
+
   return (
     <GameShell
       game="keepy-ups"
@@ -126,7 +162,7 @@ export const KeepyUpsGame = () => {
       note="Keep it up, but not too high."
       steps={[
         'Press Kick off. The ball starts to fall.',
-        'Tap the ball to kick it up. It drifts sideways, so follow it.',
+        'Tap the ball (or near it) to kick it up, or press Space. It drifts sideways, so follow it.',
         'Don’t let it touch the ground or the red line at the top. Wait for it to drop before you tap again.',
         'Each tap is one keepy-up. Do 5 to light your streak.',
       ]}
@@ -141,7 +177,15 @@ export const KeepyUpsGame = () => {
             : 'Soft touches. Let it drop first.'
         }
       />
-      <Stadium ref={court} horizon={72} className="lg:[zoom:1.2]" style={{ height }}>
+      <Stadium
+        ref={court}
+        horizon={72}
+        className="touch-none lg:[zoom:1.2]"
+        style={{ height }}
+        onPointerDown={tapCourt}
+      >
+        {phase === 'playing' ? <PauseButton onClick={toggle} /> : null}
+        {isPaused ? <PausedOverlay onResume={toggle} /> : null}
         <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-danger" />
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-chalk/60" />
         <p
@@ -150,6 +194,21 @@ export const KeepyUpsGame = () => {
         >
           {count}
         </p>
+        {phase === 'playing' ? (
+          <div aria-hidden="true" className="absolute top-3 left-3 z-10 w-24 text-white">
+            <p className="text-caption font-semibold tabular-nums">
+              {nextMilestone ? `Next: ${nextMilestone}` : 'All milestones!'}
+            </p>
+            <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/25">
+              <span
+                className="block h-full rounded-full bg-referee transition-[width]"
+                style={{
+                  width: `${nextMilestone ? Math.min(100, ((count - lastMilestone) / (nextMilestone - lastMilestone)) * 100) : 100}%`,
+                }}
+              />
+            </span>
+          </div>
+        ) : null}
         {count > 0 && count % 5 === 0 ? <Confetti key={`cheer-${count}`} /> : null}
         {touch && phase === 'playing' ? <Ripple key={`touch-${count}`} x={touch.x} y={touch.y} /> : null}
         {count >= 5 ? (
@@ -173,10 +232,7 @@ export const KeepyUpsGame = () => {
             ref={element}
             type="button"
             aria-label="Kick the ball"
-            autoFocus
-            onPointerDown={kick}
-            // Keyboard presses arrive as clicks with no pointer detail.
-            onClick={(event) => event.detail === 0 && kick()}
+            tabIndex={-1}
             className="absolute top-0 left-0 touch-none rounded-full select-none after:absolute after:-inset-2 after:content-['']"
             style={{ width: size, height: size }}
           >
@@ -201,7 +257,13 @@ export const KeepyUpsGame = () => {
       </Stadium>
 
       {phase === 'over' ? (
-        <GameOver headline={`I did ${count} keepy-ups`} game="keepy-ups" onReplay={start} />
+        <GameOver
+          headline={`I did ${count} keepy-ups`}
+          game="keepy-ups"
+          gameId="keepy-ups"
+          score={count}
+          onReplay={start}
+        />
       ) : null}
     </GameShell>
   );

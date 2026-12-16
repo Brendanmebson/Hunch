@@ -5,7 +5,7 @@ import { YOU, type PlayerProgress } from '@hunch/supabase';
 import type { Fixture, Group } from '@hunch/types';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { LeaguesSection } from '@/features/leagues/leagues-screen';
+import { LeaguesSnippet } from '@/features/leagues/leagues-screen';
 import type { ReactNode } from 'react';
 import { CheckInStreak } from '@/components/check-in-streak';
 import { CoinIcon } from '@/components/coin-icon';
@@ -501,6 +501,10 @@ export const HomeScreen = () => {
           </span>
         </SnippetCard>
 
+        <SnippetCard href="/leagues" title="Leagues & Cups">
+          <LeaguesSnippet />
+        </SnippetCard>
+
         <SnippetCard href="/slips" title="Hunch Slips">
           <SlipsSnippet />
         </SnippetCard>
@@ -516,7 +520,6 @@ export const HomeScreen = () => {
         ) : null}
       </div>
 
-      <LeaguesSection />
     </section>
   );
 };

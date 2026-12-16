@@ -125,6 +125,12 @@ export const LEAGUE_LOGOS = {
   Brasileirão: '/leagues/brasileirao.png',
   'Liga MX': '/leagues/liga-mx.png',
   'Federation Cup': '/leagues/federation-cup.png',
+  'EFL Cup': '/leagues/efl-cup.png',
+  'FA Cup': '/leagues/fa-cup.png',
+  'Copa del Rey': '/leagues/copa-del-rey.png',
+  'Coppa Italia': '/leagues/coppa-italia.png',
+  International: '/leagues/international.png',
+  'FIFA Intercontinental Cup': '/leagues/fifa-intercontinental-cup.png',
 } as const;
 
 export type LeagueName = keyof typeof LEAGUE_LOGOS;

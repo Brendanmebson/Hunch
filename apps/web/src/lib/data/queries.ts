@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { GroupCrest, PassTrack, ScoringRules, GameId } from '@hunch/scoring';
 import type { DemoPurchase, GrowthEvent, OwnMessageBody, Slip, GameRange } from '@hunch/supabase';
-import { fetchLeagueTable } from '@/lib/football/http-feed';
+import { fetchCupProgress, fetchLeagueTable } from '@/lib/football/http-feed';
 import { startPurchase } from '@/lib/payments/start-purchase';
 import type { ChatMessage, SeasonPicks } from '@hunch/types';
 import { useEffect } from 'react';
@@ -40,6 +40,7 @@ export const queryKeys = {
   headToHead: (groupId: string) => ['head-to-head', groupId] as const,
   groupRuns: (groupId: string) => ['group-runs', groupId] as const,
   leagueTable: (leagueId: number) => ['league-table', leagueId] as const,
+  cupProgress: (leagueId: number) => ['cup-progress', leagueId] as const,
   profile: ['profile'] as const,
   memberPictures: ['member-pictures'] as const,
   reminders: ['reminders'] as const,
@@ -86,6 +87,16 @@ export const useLeagueTableQuery = (leagueId: number) =>
     queryKey: queryKeys.leagueTable(leagueId),
     queryFn: () => fetchLeagueTable(leagueId),
     staleTime: 10 * 60_000,
+  });
+
+/** A cup's rounds from the live feed. Off until a league id is given; null when the feed has nothing. */
+export const useCupProgressQuery = (leagueId: number | undefined) =>
+  useQuery({
+    queryKey: queryKeys.cupProgress(leagueId ?? 0),
+    queryFn: () => fetchCupProgress(leagueId ?? 0),
+    enabled: leagueId !== undefined,
+    staleTime: 10 * 60_000,
+    retry: false,
   });
 
 export const useGroupsQuery = () => {

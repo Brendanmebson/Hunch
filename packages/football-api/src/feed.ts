@@ -1,7 +1,8 @@
-import type { Fixture, FixtureStats, LeagueTable, Outcome, Squads } from '@hunch/types';
+import type { CupProgress, Fixture, FixtureStats, LeagueTable, Outcome, Squads } from '@hunch/types';
 import type { ApiFixtureDetail, ApiFixtureItem, ApiStanding } from './api-types';
 import { createTtlCache, type TtlCache } from './cache';
 import type { FootballClient } from './client';
+import { toCupProgress } from './cup-progress';
 import { toLeagueTable } from './league-table';
 import { hunchLeagueOf } from './leagues';
 import { apiFixtureIdOf, toFixture, toFixtureStatus } from './map-fixture';
@@ -36,6 +37,8 @@ export const CACHE_TTL = {
   /** Finished matches don't change, so their answers are kept for a month. */
   FINISHED: 30 * 24 * HOUR,
   STANDINGS: 6 * HOUR,
+  /** A cup's rounds change a few times a week at most. */
+  CUP_PROGRESS: 1 * HOUR,
   FORM: 6 * HOUR,
   SQUAD: 24 * HOUR,
 } as const;
@@ -217,6 +220,23 @@ export const createFootballFeed = ({
           .catch((): readonly ApiFixtureItem[] => []),
       ]);
       return table ? toLeagueTable(leagueId, league.name, season, table, finished) : null;
+    },
+
+    /**
+     * How far a cup has got this season, round by round. Null for leagues and
+     * competitions Hunch doesn't offer. Empty rounds when the provider has no
+     * matches for the cup.
+     */
+    getCupProgress: async (leagueId: number): Promise<CupProgress | null> => {
+      const league = hunchLeagueOf(leagueId);
+      if (!league?.isCup) return null;
+      const season = currentSeason(now());
+      const matches = await cache.get(
+        `cup:${leagueId}:${season}`,
+        () => CACHE_TTL.CUP_PROGRESS,
+        () => client.competitionFixtures(leagueId, season, timeZone),
+      );
+      return toCupProgress(leagueId, league.name, season, matches);
     },
 
     getFixtureStats: async (fixtureId: string): Promise<FixtureStats | null> => {

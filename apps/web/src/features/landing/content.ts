@@ -6,7 +6,7 @@ import type { LeagueName } from '@/lib/football-logos';
 /** Landing page copy and sample data, kept in one place so it can be reviewed and edited as writing. */
 export const NAV_LINKS = [
   { label: 'How it works', href: '/how-it-works' },
-  { label: 'Leagues', href: '/#leagues' },
+  { label: 'Leagues & Cups', href: '/#leagues' },
   { label: 'Markets', href: '/markets' },
   { label: 'Games', href: '/#games' },
   { label: 'Pricing', href: '/pricing' },
@@ -232,8 +232,8 @@ export const MARKETS_SECTION = {
 } as const;
 
 export const LEAGUES_SECTION = {
-  title: 'For fans of every league',
-  body: 'The big five, the Champions League, the Eredivisie and the Primeira Liga. Follow the matches your group cares about.',
+  title: 'For fans of every league and cup',
+  body: 'The big five, the Champions League, the Eredivisie and the Primeira Liga, plus the EFL Cup, FA Cup, Copa del Rey, Coppa Italia and the international break. Follow the matches your group cares about.',
 } as const;
 
 export const GROUP_SECTION = {
@@ -632,12 +632,14 @@ export const FOOTER_COLUMNS = [
     ],
   },
   {
-    title: 'Leagues',
+    title: 'Leagues & Cups',
     links: [
       { label: 'Premier League', href: '/today?league=Premier%20League' },
       { label: 'La Liga', href: '/today?league=La%20Liga' },
       { label: 'Serie A', href: '/today?league=Serie%20A' },
       { label: 'Bundesliga', href: '/today?league=Bundesliga' },
+      { label: 'EFL Cup', href: '/today?league=EFL%20Cup' },
+      { label: 'Copa del Rey', href: '/today?league=Copa%20del%20Rey' },
     ],
   },
   {

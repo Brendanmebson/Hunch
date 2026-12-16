@@ -16,6 +16,13 @@ export const CAST = {
   tunde: make('Sharp Tunde', '#c8102e', { skin: 'sk-4', hair: 'hs-mohawk' }),
   amara: make('Coach Amara', '#1d4ed8', { skin: 'sk-5', hair: 'hs-braids', extras: ['ex-glasses'] }),
   kaka: make('Baller Kaka', '#0f766e', { skin: 'sk-3', hair: 'hs-locs', extras: ['ex-headband'] }),
+  keeper: make('Keeper', '#f0a81c', {
+    skin: 'sk-5',
+    hair: 'hs-bald',
+    top: 'top-keeper',
+    bottom: 'bot-club',
+    pose: 'ps-fist',
+  }),
   bobo: make('Bruiser Bobo', '#6d28d9', { skin: 'sk-6', hair: 'hs-fade' }),
 } as const;
 

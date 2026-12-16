@@ -20,6 +20,8 @@ export type ApiFixtureItem = {
     readonly id: number;
     readonly name: string;
     readonly season: number;
+    /** "Quarter-finals", "3rd Round", "League Stage - 4"… Not every provider sends one. */
+    readonly round?: string;
   };
   readonly teams: {
     readonly home: ApiTeamRef & { readonly winner: Nullable<boolean> };

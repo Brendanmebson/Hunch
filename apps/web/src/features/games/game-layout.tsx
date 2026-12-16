@@ -1,5 +1,5 @@
 import type { GameId } from '@hunch/scoring';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/components/page-header';
@@ -8,17 +8,19 @@ import { GameBoardPanel } from './game-board';
 import { GameIcon } from './game-icon';
 
 const MoreGames = ({ current }: { readonly current: GameId }) => (
-  <nav aria-labelledby="more-games" className="mt-8">
-    <h2 id="more-games" className="mb-3 font-display text-heading font-bold">
+  <nav aria-labelledby="more-games" className="mt-5">
+    <h2 id="more-games" className="mb-2 font-display text-title font-bold">
       More games
     </h2>
-    <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-3">
       {GAMES.filter((game) => game.id !== current).map((game) => (
         <li key={game.href}>
-          <Link href={game.href} className="flex items-center gap-3 px-4 py-2.5 hover:bg-soft">
-            <GameIcon game={game.id} className="size-9" />
-            <span className="min-w-0 flex-1 font-semibold">{game.title}</span>
-            <ChevronRight aria-hidden="true" className="size-4 text-mute" />
+          <Link
+            href={game.href}
+            className="flex h-full flex-col items-center gap-1.5 rounded-xl border border-line bg-surface p-2 text-center hover:border-pick"
+          >
+            <GameIcon game={game.id} className="size-10" />
+            <span className="text-caption leading-tight font-semibold">{game.title}</span>
           </Link>
         </li>
       ))}
@@ -60,7 +62,7 @@ export const GameLayout = ({
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
       <div className="lg:col-start-2 lg:row-start-1">{intro}</div>
       <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">{children}</div>
-      <aside className="lg:col-start-2 lg:row-start-2">
+      <aside className="lg:sticky lg:top-20 lg:col-start-2 lg:row-start-2 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1">
         <GameBoardPanel game={game} />
         <MoreGames current={game} />
       </aside>

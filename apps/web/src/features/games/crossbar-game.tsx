@@ -5,11 +5,10 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CharacterLine } from './characters';
 import { Flash, PowerMeter, Ripple, Scoreboard } from './effects';
-import { KickTaker, RUN_UP_MS, type Pose } from './figures';
-import { Football } from './football-art';
+import { arrivalScale, FieldBall, FieldScene, FieldShooter, GOAL_BOX, makeLens } from './field';
+import { RUN_UP_MS, type Pose } from './figures';
 import { GameOver } from './game-over';
-import { GameShell } from './game-shell';
-import { Goal, Stadium } from './scene';
+import { GameControls, GameShell } from './game-shell';
 import { buzz, sounds } from './sound';
 import { useFinishGame } from './use-finish-game';
 import { useLater } from './use-later';
@@ -20,6 +19,11 @@ const SHOTS = 5;
 const SWEET = 70;
 const FIRST_MARGIN = 9;
 const PERIOD_MS = 1600;
+
+/** A shot from 16 m, seen from a camera 36 m behind the goal line. */
+const BALL_Z = 16;
+const LENS = makeLens(36);
+const BALL_FROM_TOP = LENS.y(BALL_Z);
 
 /** Stop the power bar on the mark and rattle the crossbar. */
 export const CrossbarGame = () => {
@@ -67,7 +71,8 @@ export const CrossbarGame = () => {
 
   const pose: Pose = runUp !== null ? 'run' : last === undefined ? 'stand' : 'kick';
   /** How high up the pitch the ball ends, in percent from the top. The bar is at 22. */
-  const endTop = (power: number) => (lastHit ? 18 : Math.min(72, Math.max(3, 22 - (power - SWEET) * 0.8)));
+  const endTop = (power: number) =>
+    lastHit ? GOAL_BOX.top - 1 : Math.min(72, Math.max(3, GOAL_BOX.top - (power - SWEET) * 0.8));
 
   const line =
     last === undefined
@@ -89,25 +94,30 @@ export const CrossbarGame = () => {
       ]}
     >
       <CharacterLine who="kaka" line={line} />
-      <Stadium horizon={44} className="h-80">
+      <FieldScene lens={LENS}>
         <motion.div
           key={`bar-${shots.length}-${lastHit}`}
-          className="absolute top-[22%] right-[18%] bottom-[53%] left-[18%]"
-          animate={lastHit ? { y: [0, -5, 4, -2, 0] } : { y: 0 }}
+          className="pointer-events-none absolute z-[2]"
+          style={{ left: `${GOAL_BOX.left}%`, width: `${GOAL_BOX.width}%`, top: `${GOAL_BOX.top}%` }}
+          animate={lastHit ? { y: [0, -3, 2, -1, 0] } : { y: 0 }}
           transition={{ delay: 0.45, duration: 0.35 }}
         >
-          <Goal className="inset-0" />
+          <span className="block h-1.5 w-full rounded-sm bg-white shadow-sm" />
         </motion.div>
-        <KickTaker pose={pose} />
-        <motion.div
+        <FieldShooter lens={LENS} z={BALL_Z} pose={pose} />
+        <FieldBall
           key={`ball-${shots.length}-${last === undefined}`}
-          className="absolute left-1/2 z-10 -ml-3.5 size-7"
-          initial={{ top: '80%', scale: 1.1 }}
-          animate={last === undefined ? { top: '80%' } : { top: `${endTop(last)}%`, scale: 0.65 }}
+          lens={LENS}
+          z={BALL_Z}
+          spin={last === undefined ? 0 : 620}
+          initial={{ left: '50%', top: `${BALL_FROM_TOP}%`, scale: 1 }}
+          animate={
+            last === undefined
+              ? { top: `${BALL_FROM_TOP}%` }
+              : { top: `${endTop(last)}%`, scale: arrivalScale(LENS, BALL_Z) }
+          }
           transition={{ duration: 0.5, ease: 'easeOut' }}
-        >
-          <Football className="size-full drop-shadow-lg" spin={last === undefined ? 0 : 620} />
-        </motion.div>
+        />
         {lastHit ? (
           <motion.div
             key={`ring-${shots.length}`}
@@ -116,7 +126,7 @@ export const CrossbarGame = () => {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.45, duration: 0.01 }}
           >
-            <Ripple x="50%" y="23%" />
+            <Ripple x="50%" y={`${GOAL_BOX.top + 1}%`} />
           </motion.div>
         ) : null}
         {last === undefined ? null : (
@@ -127,7 +137,7 @@ export const CrossbarGame = () => {
             delay={0.45}
           />
         )}
-      </Stadium>
+      </FieldScene>
 
       <PowerMeter
         value={runUp ?? (isAiming && !isOver ? sweep : (shots.at(-1) ?? 0))}
@@ -145,15 +155,19 @@ export const CrossbarGame = () => {
         <GameOver
           headline={`I hit the bar ${hits} of ${SHOTS} times`}
           game="crossbar challenge"
+          gameId="crossbar"
+          score={hits}
           onReplay={() => {
             setShots([]);
             setAiming(true);
           }}
         />
       ) : (
-        <Button size="lg" className="mt-3 w-full" disabled={runUp !== null} onClick={act}>
-          {isAiming ? 'Shoot' : 'Next shot'}
-        </Button>
+        <GameControls>
+          <Button size="lg" className="w-full" disabled={runUp !== null} onClick={act}>
+            {isAiming ? 'Shoot' : 'Next shot'}
+          </Button>
+        </GameControls>
       )}
     </GameShell>
   );
