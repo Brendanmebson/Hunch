@@ -14,6 +14,8 @@ import { queryKeys } from '@/lib/data/queries';
 import { useHydratedQuery } from '@/lib/data/use-hydrated-query';
 import { clubByName } from '@hunch/scoring';
 import { CoinsModal, type CoinMove } from './coins-modal';
+import { SharePageButton } from '@/features/share/share-page-button';
+import { playerLink } from '@/features/share/share-links';
 import { FanBaseTabs } from './fan-base';
 import { FollowButton } from './follow-button';
 import { InviteModal } from './invite-modal';
@@ -107,6 +109,14 @@ export const PlayerScreen = ({ username }: { readonly username: string }) => {
           <p className="text-small text-mute">You’ve blocked @{player.username}.</p>
         ) : (
           <div className="grid gap-2">
+            <div className="flex justify-end">
+              <SharePageButton
+                override={{
+                  link: (origin) => playerLink(origin, player.username),
+                  message: `Think you can beat @${player.username} on Hunch?`,
+                }}
+              />
+            </div>
             <div className="grid grid-cols-2 gap-2">
               <FollowButton player={player} className="min-h-12" />
               <Button asChild variant="contrast" className="min-h-12">

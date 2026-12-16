@@ -72,3 +72,10 @@ export const matchLink = (origin: string, fixtureId: string): string =>
 
 export const matchMessage = (home: string, away: string, link: string): string =>
   `${home} v ${away}. Call it with me on Hunch: ${link}`;
+
+/** The public landing page for an app page. */
+export const pageLink = (origin: string, slug: string): string => `${origin}/go/${encodeURIComponent(slug)}`;
+
+/** The public landing page for a player. */
+export const playerLink = (origin: string, username: string): string =>
+  `${origin}/player/${encodeURIComponent(username)}`;
