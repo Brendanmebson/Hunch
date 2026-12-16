@@ -27,7 +27,7 @@ export const GET = (request: NextRequest) => {
           width: 400,
           height: 400,
           borderRadius: 9999,
-          border: '8px solid rgba(247,245,238,0.14)',
+          border: '8px solid rgba(247,245,238,0.09)',
         }}
       />
       <div
@@ -37,13 +37,13 @@ export const GET = (request: NextRequest) => {
           top: 0,
           width: 8,
           height: 630,
-          background: 'rgba(247,245,238,0.14)',
+          background: 'rgba(247,245,238,0.09)',
         }}
       />
       <div style={{ display: 'flex', fontSize: 36, fontWeight: 800, color: '#ffd23f', letterSpacing: 4 }}>
         HUNCH
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', maxWidth: 880 }}>
         {card.badge ? (
           <div
             style={{
@@ -64,7 +64,7 @@ export const GET = (request: NextRequest) => {
           {card.headline}
         </div>
         {card.sub ? (
-          <div style={{ display: 'flex', marginTop: 20, fontSize: 38, opacity: 0.85 }}>{card.sub}</div>
+          <div style={{ display: 'flex', marginTop: 20, fontSize: 34, opacity: 0.85 }}>{card.sub}</div>
         ) : null}
       </div>
       <div style={{ display: 'flex', fontSize: 28, opacity: 0.7 }}>
