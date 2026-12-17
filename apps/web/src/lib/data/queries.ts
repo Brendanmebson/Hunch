@@ -14,6 +14,7 @@ export const queryKeys = {
   groups: ['groups'] as const,
   coinBalance: ['coin-balance'] as const,
   fixtures: ['fixtures'] as const,
+  allFixtures: ['fixtures', 'all'] as const,
   fixture: (fixtureId: string) => ['fixture', fixtureId] as const,
   outcome: (fixtureId: string) => ['outcome', fixtureId] as const,
   myPicks: ['my-picks'] as const,
@@ -134,6 +135,12 @@ export const useFixturesQuery = () => {
   return useHydratedQuery({ queryKey: queryKeys.fixtures, queryFn: dataSource.listFixtures });
 };
 
+/** Every match of the week in every competition, for browsing on the Live page. */
+export const useAllFixturesQuery = () => {
+  const dataSource = useDataSource();
+  return useHydratedQuery({ queryKey: queryKeys.allFixtures, queryFn: dataSource.listAllFixtures });
+};
+
 export const useFixtureQuery = (fixtureId: string) => {
   const dataSource = useDataSource();
   return useQuery({
@@ -148,6 +155,36 @@ export const useOutcomeQuery = (fixtureId: string, enabled: boolean) => {
     queryKey: queryKeys.outcome(fixtureId),
     queryFn: () => dataSource.getOutcome(fixtureId),
     enabled,
+  });
+};
+
+const GOALS_REFRESH_MS = 60_000;
+
+/** Who scored and when. Read again every minute while the match is live. */
+export const useMatchGoalsQuery = (fixtureId: string, kind: 'scheduled' | 'live' | 'finished') => {
+  const dataSource = useDataSource();
+  return useQuery({
+    queryKey: ['match-goals', fixtureId] as const,
+    queryFn: () => dataSource.getMatchGoals(fixtureId),
+    enabled: kind !== 'scheduled',
+    staleTime: kind === 'live' ? 0 : Infinity,
+    refetchInterval: kind === 'live' ? GOALS_REFRESH_MS : false,
+  });
+};
+
+/** Goals, cards and substitutions in order. Read again every minute while live; off until asked for. */
+export const useMatchEventsQuery = (
+  fixtureId: string,
+  kind: 'scheduled' | 'live' | 'finished',
+  enabled = true,
+) => {
+  const dataSource = useDataSource();
+  return useQuery({
+    queryKey: ['match-events', fixtureId] as const,
+    queryFn: () => dataSource.getMatchEvents(fixtureId),
+    enabled: enabled && kind !== 'scheduled',
+    staleTime: kind === 'live' ? 0 : Infinity,
+    refetchInterval: kind === 'live' ? GOALS_REFRESH_MS : false,
   });
 };
 

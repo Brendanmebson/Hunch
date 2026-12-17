@@ -16,8 +16,12 @@ import { formatKickoff, formatMatchday } from '@/lib/format';
 import { useNow } from '@/lib/use-now';
 import { todayHref } from '@/features/today/today-query';
 import { useActiveGroup } from '@/stores/active-group-store';
+import { GoalList } from './goal-list';
+import { MatchTimeline } from './match-timeline';
+import { CallLines, MyPicksReview } from './call-review';
 import { GroupCallPanel } from './group-call-panel';
 import { MarketBoard } from './market-board';
+import { MatchCentre, MatchReport } from './match-report';
 import { StatsPanel } from './stats-panel';
 import { YourPicksStatus } from './your-picks-status';
 
@@ -91,11 +95,19 @@ const MatchHeader = ({ fixture }: { readonly fixture: Fixture }) => (
           <span className="break-words">{fixture.away.name}</span>
         </span>
       </h1>
+      <GoalList fixture={fixture} />
       <p className="mt-3 text-center text-small opacity-85">
         {fixture.league} · {formatMatchday(fixture.kickoffAt)}
       </p>
     </div>
   </section>
+);
+
+const MatchEventsSection = ({ fixture }: { readonly fixture: Fixture }) => (
+  <div className="mt-6">
+    <h3 className="mb-1 font-display text-title font-bold">Goals, cards and changes</h3>
+    <MatchTimeline fixture={fixture} />
+  </div>
 );
 
 export const MatchScreen = ({ fixtureId }: { readonly fixtureId: string }) => {
@@ -138,17 +150,41 @@ export const MatchScreen = ({ fixtureId }: { readonly fixtureId: string }) => {
           <Tabs defaultValue="call">
             <TabsList aria-label="Match views">
               <TabsTrigger value="call">The group’s call</TabsTrigger>
-              <TabsTrigger value="stats">Stats</TabsTrigger>
+              <TabsTrigger value="stats">
+                {fixture.status.kind === 'live' ? 'Match centre' : fixture.status.kind === 'finished' ? 'Match report' : 'Stats'}
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="call">
               {call ? (
-                <GroupCallPanel fixture={fixture} group={group} call={call} canSee={canSeeCall} />
+                isLocked ? (
+                  <CallLines
+                    fixture={fixture}
+                    group={group}
+                    call={call}
+                    canSee={canSeeCall}
+                    outcome={outcome ?? null}
+                  />
+                ) : (
+                  <GroupCallPanel fixture={fixture} group={group} call={call} canSee={canSeeCall} />
+                )
               ) : (
                 <div className="h-40 animate-pulse rounded-lg bg-soft" aria-busy="true" />
               )}
             </TabsContent>
             <TabsContent value="stats">
-              <StatsPanel fixture={fixture} group={group} />
+              {fixture.status.kind === 'live' ? (
+                <>
+                  <MatchCentre fixture={fixture} />
+                  <MatchEventsSection fixture={fixture} />
+                </>
+              ) : fixture.status.kind === 'finished' ? (
+                <>
+                  <MatchReport fixture={fixture} outcome={outcome ?? null} />
+                  <MatchEventsSection fixture={fixture} />
+                </>
+              ) : (
+                <StatsPanel fixture={fixture} group={group} />
+              )}
             </TabsContent>
           </Tabs>
         </div>
@@ -160,14 +196,18 @@ export const MatchScreen = ({ fixtureId }: { readonly fixtureId: string }) => {
           outcome={outcome ?? null}
           saved={savedPicks[fixture.id]}
         />
-        <MarketBoard
-          fixture={fixture}
-          savedPicks={savedPicks}
-          isLocked={isLocked}
-          outcome={outcome ?? null}
-          call={call}
-          canSeeCall={canSeeCall}
-        />
+        {isLocked ? (
+          <MyPicksReview fixture={fixture} saved={savedPicks[fixture.id]} outcome={outcome ?? null} />
+        ) : (
+          <MarketBoard
+            fixture={fixture}
+            savedPicks={savedPicks}
+            isLocked={isLocked}
+            outcome={outcome ?? null}
+            call={call}
+            canSeeCall={canSeeCall}
+          />
+        )}
       </div>
     </>
   );

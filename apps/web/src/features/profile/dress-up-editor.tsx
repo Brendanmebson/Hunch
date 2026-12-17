@@ -3,12 +3,12 @@
 import { sameOutfit, toggleExtra, unownedPieces, type Outfit, type OutfitChoiceKey } from '@hunch/scoring';
 import { Redo2, Undo2, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { CoinIcon } from '@/components/coin-icon';
 import { Button } from '@/components/ui/button';
 import { coinCount, shopErrorMessage } from '@/features/shop/shop-copy';
+import { useOpenTopUp } from '@/features/shop/top-up-store';
 import { useBuyWearMutation, useSaveOutfitMutation } from '@/lib/data/queries';
 import { AvatarFigure } from './avatar-figure';
 import { KitNumberField } from './kit-number-field';
@@ -69,6 +69,7 @@ export const DressUpEditor = ({
     setPast((list) => [...list, outfit]);
     onChange(next);
   };
+  const openTopUp = useOpenTopUp();
   const buy = useBuyWearMutation();
   const save = useSaveOutfitMutation();
   const isBusy = buy.isPending || save.isPending;
@@ -90,8 +91,8 @@ export const DressUpEditor = ({
 
   const saveControl =
     shortBy > 0 ? (
-      <Button asChild className="bg-chalk text-pitch-night hover:bg-chalk/90">
-        <Link href="/shop">Get {coinCount.format(shortBy)} more coins</Link>
+      <Button className="bg-chalk text-pitch-night hover:bg-chalk/90" onClick={() => openTopUp(shortBy)}>
+        Get {coinCount.format(shortBy)} more coins
       </Button>
     ) : (
       <Button

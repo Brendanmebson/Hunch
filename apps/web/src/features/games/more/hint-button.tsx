@@ -7,7 +7,8 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { CoinIcon } from '@/components/coin-icon';
 import { cn } from '@/lib/cn';
-import { useBuyGameHintMutation } from '@/lib/data/queries';
+import { useOpenTopUp } from '@/features/shop/top-up-store';
+import { useBuyGameHintMutation, useCoinBalanceQuery } from '@/lib/data/queries';
 
 const CONFIRM_MS = 4000;
 
@@ -30,6 +31,8 @@ export const HintButton = ({
 }) => {
   const [isArmed, setArmed] = useState(false);
   const { mutate, isPending } = useBuyGameHintMutation();
+  const { data: balance = 0 } = useCoinBalanceQuery();
+  const openTopUp = useOpenTopUp();
   useEffect(() => {
     if (!isArmed) return;
     const timer = window.setTimeout(() => setArmed(false), CONFIRM_MS);
@@ -37,6 +40,7 @@ export const HintButton = ({
   }, [isArmed]);
 
   const press = () => {
+    if (balance < GAME_HINT_PRICE) return openTopUp(GAME_HINT_PRICE - balance);
     if (!isArmed) return setArmed(true);
     setArmed(false);
     mutate(game, {

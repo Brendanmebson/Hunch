@@ -1,13 +1,13 @@
 'use client';
 
 import type { ShopItem } from '@hunch/scoring';
-import Link from 'next/link';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/dialog';
 import { useBuyItemMutation, useCoinBalanceQuery, useEntitlementsQuery } from '@/lib/data/queries';
 import { shopErrorMessage } from './shop-copy';
 import { PriceLabel } from './shop-parts';
+import { useOpenTopUp } from './top-up-store';
 import { LocalStickerArt } from '@/features/stickers/local-sticker-art';
 
 type StickerPack = Extract<ShopItem, { category: 'chat' }>;
@@ -21,6 +21,7 @@ export const StickerPackModal = ({
   readonly onClose: () => void;
 }) => {
   const buy = useBuyItemMutation();
+  const openTopUp = useOpenTopUp();
   const { data: balance = 0 } = useCoinBalanceQuery();
   const { data: entitlements } = useEntitlementsQuery();
   if (!pack) return null;
@@ -47,31 +48,29 @@ export const StickerPackModal = ({
         <p className="mt-4 text-small font-semibold text-mute">Owned. Use them in chat.</p>
       ) : (
         <>
-          <Button
-            size="lg"
-            className="mt-4 w-full"
-            disabled={shortfall > 0 || buy.isPending}
-            aria-label={`Buy ${pack.name} for ${pack.price} coins`}
-            onClick={() =>
-              buy.mutate(
-                { itemId: pack.id, groupId: null },
-                {
-                  onSuccess: () => toast.success(`Bought ${pack.name}`),
-                  onError: (error) => toast.error(shopErrorMessage(error)),
-                },
-              )
-            }
-          >
-            Buy for <PriceLabel price={pack.price} />
-          </Button>
           {shortfall > 0 ? (
-            <p className="mt-2 text-small text-mute">
-              You need {shortfall} more coins.{' '}
-              <Link href="/missions" className="font-semibold text-ink underline underline-offset-2">
-                Earn some
-              </Link>
-            </p>
-          ) : null}
+            <Button size="lg" className="mt-4 w-full" onClick={() => openTopUp(shortfall)}>
+              Get {shortfall} more coins
+            </Button>
+          ) : (
+            <Button
+              size="lg"
+              className="mt-4 w-full"
+              disabled={buy.isPending}
+              aria-label={`Buy ${pack.name} for ${pack.price} coins`}
+              onClick={() =>
+                buy.mutate(
+                  { itemId: pack.id, groupId: null },
+                  {
+                    onSuccess: () => toast.success(`Bought ${pack.name}`),
+                    onError: (error) => toast.error(shopErrorMessage(error)),
+                  },
+                )
+              }
+            >
+              Buy for <PriceLabel price={pack.price} />
+            </Button>
+          )}
         </>
       )}
     </Modal>

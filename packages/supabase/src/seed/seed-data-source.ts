@@ -555,8 +555,12 @@ export const createSeedDataSource = ({
     people,
     now: lockClock,
     listFixtures: loadFixtures,
+    listAllFixtures: async () => (fixtureFeed ? fixtureFeed.listAllFixtures() : fixtures()),
     getFixture: async (fixtureId) =>
       fixtureFeed ? rememberFixture(await fixtureFeed.getFixture(fixtureId)) : findFixture(fixtureId),
+    // Only a real feed knows scorers by name; the sample matchday has none.
+    getMatchGoals: async (fixtureId) => (fixtureFeed ? fixtureFeed.getMatchGoals(fixtureId) : null),
+    getMatchEvents: async (fixtureId) => (fixtureFeed ? fixtureFeed.getMatchEvents(fixtureId) : null),
     getOutcome: async (fixtureId) => {
       if (!fixtureFeed) return outcomeOf(fixtureId);
       const outcome = await fixtureFeed.getOutcome(fixtureId);

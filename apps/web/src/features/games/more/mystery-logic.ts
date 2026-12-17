@@ -60,6 +60,7 @@ const LEAGUE_CODES: Readonly<Record<string, string>> = {
   'Ligue 1': 'L1',
   'Saudi Pro League': 'SPL',
   MLS: 'MLS',
+  'Süper Lig': 'SL',
 };
 
 export const leagueCode = (player: Footballer): string => LEAGUE_CODES[leagueOf(player)] ?? leagueOf(player);

@@ -3,13 +3,13 @@
 import { GIFTS, type Gift } from '@hunch/scoring';
 import { InsufficientCoinsError } from '@hunch/supabase';
 import type { Group } from '@hunch/types';
-import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { CoinIcon } from '@/components/coin-icon';
 import { ItemArt } from '@/components/shop-art';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/dialog';
+import { useOpenTopUp } from '@/features/shop/top-up-store';
 import { PlayerAvatar } from '@/features/profile/player-avatar';
 import { cn } from '@/lib/cn';
 import { useCoinBalanceQuery, useSendGiftMutation } from '@/lib/data/queries';
@@ -31,6 +31,7 @@ export const GiftModal = ({
   readonly onOpenChange: (open: boolean) => void;
 }) => {
   const sendGift = useSendGiftMutation(group.id);
+  const openTopUp = useOpenTopUp();
   const { data: balance = 0 } = useCoinBalanceQuery();
   const [recipient, setRecipient] = useState<string | null>(null);
   const [gift, setGift] = useState<Gift | null>(null);
@@ -84,9 +85,8 @@ export const GiftModal = ({
                 key={option.id}
                 type="button"
                 aria-pressed={gift?.id === option.id}
-                disabled={balance < option.price}
                 onClick={() => setGift(option)}
-                className={cn(tileClasses(gift?.id === option.id), 'disabled:opacity-40')}
+                className={cn(tileClasses(gift?.id === option.id), balance < option.price && 'opacity-60')}
               >
                 <ItemArt id={option.id} className="size-12" />
                 <span>{option.name}</span>
@@ -97,17 +97,15 @@ export const GiftModal = ({
               </button>
             ))}
           </div>
-          <Button size="lg" className="mt-4 w-full" disabled={!gift || sendGift.isPending} onClick={send}>
-            {gift ? `Send ${gift.name}` : 'Choose a gift'}
-          </Button>
-          {GIFTS.every((option) => balance < option.price) ? (
-            <p className="mt-2 text-small text-mute">
-              Not enough coins yet.{' '}
-              <Link href="/missions" className="font-semibold text-ink underline underline-offset-2">
-                Earn some
-              </Link>
-            </p>
-          ) : null}
+          {gift && gift.price > balance ? (
+            <Button size="lg" className="mt-4 w-full" onClick={() => openTopUp(gift.price - balance)}>
+              Get {gift.price - balance} more coins
+            </Button>
+          ) : (
+            <Button size="lg" className="mt-4 w-full" disabled={!gift || sendGift.isPending} onClick={send}>
+              {gift ? `Send ${gift.name}` : 'Choose a gift'}
+            </Button>
+          )}
         </>
       ) : (
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">

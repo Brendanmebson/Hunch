@@ -39,11 +39,11 @@ export type Candidate = { readonly item: ApiFixtureItem; readonly interest: numb
 const byInterest = (a: Candidate, b: Candidate): number =>
   b.interest - a.interest || a.item.fixture.id - b.item.fixture.id;
 
-/** The Champions League counts as a main competition; every other cup only fills spare places. */
-const CHAMPIONS_LEAGUE_ID = 2;
+/** The Champions League and Europa League count as main competitions; every other cup only fills spare places. */
+const MAIN_CUP_IDS: ReadonlySet<number> = new Set([2, 3]);
 
 const isFiller = (candidate: Candidate): boolean =>
-  candidate.item.league.id !== CHAMPIONS_LEAGUE_ID && hunchLeagueOf(candidate.item.league.id)?.isCup === true;
+  !MAIN_CUP_IDS.has(candidate.item.league.id) && hunchLeagueOf(candidate.item.league.id)?.isCup === true;
 
 /**
  * Picks the matchweek's matches: the main leagues (and the Champions League) first,

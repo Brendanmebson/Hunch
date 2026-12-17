@@ -9,6 +9,7 @@ import { useActiveGroupStore } from '@/stores/active-group-store';
 import { useSeasonPromptStore } from '@/features/season/season-prompt-store';
 import { useChatReadStore } from '@/stores/chat-read-store';
 import { RewardRevealHost } from '@/features/rewards/reward-reveal';
+import { TopUpModal } from '@/features/shop/top-up-modal';
 import { useKudosStore } from '@/features/kudos/kudos-store';
 import { MotionProvider } from '@/components/motion-provider';
 import { DataSourceProvider } from '@/lib/data/data-source-context';
@@ -45,6 +46,7 @@ export const AppProviders = ({ children }: { readonly children: ReactNode }) => 
         <LooksOnRoot />
         <MotionProvider>{children}</MotionProvider>
         <RewardRevealHost />
+        <TopUpModal />
         <Toaster position="top-center" richColors={false} toastOptions={{ className: 'font-sans' }} />
       </DataSourceProvider>
     </QueryClientProvider>

@@ -1,11 +1,21 @@
-import type { CupProgress, Fixture, FixtureStats, LeagueTable, Outcome, Squads } from '@hunch/types';
+import type {
+  CupProgress,
+  Fixture,
+  FixtureStats,
+  LeagueTable,
+  MatchEvent,
+  MatchGoal,
+  Outcome,
+  Squads,
+} from '@hunch/types';
 import type { ApiFixtureDetail, ApiFixtureItem, ApiStanding } from './api-types';
 import { createTtlCache, type TtlCache } from './cache';
 import type { FootballClient } from './client';
 import { toCupProgress } from './cup-progress';
 import { toLeagueTable } from './league-table';
-import { hunchLeagueOf } from './leagues';
+import { hunchLeagueOf, LEAGUES_VERSION } from './leagues';
 import { apiFixtureIdOf, isYouthMatch, toFixture, toFixtureStatus } from './map-fixture';
+import { toMatchEvents, toMatchGoals } from './map-goals';
 import { toOutcome } from './map-outcome';
 import { pickSquadSlots } from './map-squad';
 import { expectedGoals, toForm, toHeadToHead, toTablePreview } from './map-stats';
@@ -109,7 +119,7 @@ export const createFootballFeed = ({
   const fixturesOn = async (date: string): Promise<readonly ApiFixtureItem[]> => {
     const isToday = date === todayIn(now(), timeZone);
     const items = await cache.get(
-      `day:${date}`,
+      `day:${LEAGUES_VERSION}:${date}`,
       (day: readonly ApiFixtureItem[]) => {
         const kinds = day.map((item) => toFixtureStatus(item)?.kind);
         if (kinds.includes('live')) return CACHE_TTL.LIVE;
@@ -126,7 +136,7 @@ export const createFootballFeed = ({
   /** The matchweek's chosen API-Football ids, worked out once per block. */
   const selectionFor = (dates: readonly string[], items: readonly ApiFixtureItem[]) =>
     cache.get(
-      `selection:${dates[0] ?? ''}`,
+      `selection:${LEAGUES_VERSION}:${dates[0] ?? ''}`,
       () => CACHE_TTL.SELECTION,
       async () => {
         const candidates = await Promise.all(
@@ -176,6 +186,30 @@ export const createFootballFeed = ({
         .toSorted((a, b) => a.kickoffAt.localeCompare(b.kickoffAt) || a.league.localeCompare(b.league));
     },
 
+    /**
+     * Every match of the matchweek in any competition Hunch offers, chosen or not,
+     * by kick-off. Chosen ones carry the block's pick deadline; the rest close at
+     * their own kick-off. Meant for browsing scores, not for the pick list.
+     */
+    listAllFixtures: async (): Promise<readonly Fixture[]> => {
+      const dates = matchweekOf(now(), timeZone).dates;
+      const byId = new Map(
+        (await Promise.all(dates.map(fixturesOn))).flat().map((item) => [item.fixture.id, item]),
+      );
+      const items = [...byId.values()];
+      const chosen = new Set(await selectionFor(dates, items));
+      const lockAt = deadlineOf(items.filter((item) => chosen.has(item.fixture.id)));
+      const fixtures = await Promise.all(
+        items.map(async (item) => {
+          const fixture = await withRates(item);
+          return fixture && chosen.has(item.fixture.id) ? withDeadline(fixture, lockAt) : fixture;
+        }),
+      );
+      return fixtures
+        .filter((fixture) => fixture !== null)
+        .toSorted((a, b) => a.kickoffAt.localeCompare(b.kickoffAt) || a.league.localeCompare(b.league));
+    },
+
     /** One fixture, with the real players behind the six player-market slots. */
     getFixture: async (fixtureId: string): Promise<Fixture | null> => {
       const item = await findDetail(fixtureId);
@@ -200,6 +234,22 @@ export const createFootballFeed = ({
       if (!item || toFixtureStatus(item)?.kind !== 'finished') return null;
       const league = hunchLeagueOf(item.league.id);
       return toOutcome(item, await squadsFor(item), league?.isCup ?? false);
+    },
+
+    /** Who scored and when, for a match that is live or finished. Null before kick-off. */
+    getMatchGoals: async (fixtureId: string): Promise<readonly MatchGoal[] | null> => {
+      const item = await findDetail(fixtureId);
+      const kind = item ? toFixtureStatus(item)?.kind : null;
+      if (!item || (kind !== 'live' && kind !== 'finished')) return null;
+      return toMatchGoals(item);
+    },
+
+    /** Goals, cards and substitutions in order, for a match that is live or finished. Null before kick-off. */
+    getMatchEvents: async (fixtureId: string): Promise<readonly MatchEvent[] | null> => {
+      const item = await findDetail(fixtureId);
+      const kind = item ? toFixtureStatus(item)?.kind : null;
+      if (!item || (kind !== 'live' && kind !== 'finished')) return null;
+      return toMatchEvents(item);
     },
 
     /**

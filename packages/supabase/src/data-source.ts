@@ -27,6 +27,8 @@ import type {
   FixtureStats,
   Group,
   GroupInvite,
+  MatchEvent,
+  MatchGoal,
   Outcome,
   PickSet,
   SeasonLeague,
@@ -94,9 +96,15 @@ export type HunchDataSource = {
   /** Profiles, following and direct messages. */
   readonly people: PeopleSource;
   readonly listFixtures: () => Promise<readonly Fixture[]>;
+  /** Every match of the week in every competition, including ones not offered for picks. For the Live page. */
+  readonly listAllFixtures: () => Promise<readonly Fixture[]>;
   readonly getFixture: (fixtureId: string) => Promise<Fixture | null>;
   /** Full-time record, once a fixture has finished. */
   readonly getOutcome: (fixtureId: string) => Promise<Outcome | null>;
+  /** Who scored and when, for a match that is live or finished. Null when the feed can't say. */
+  readonly getMatchGoals: (fixtureId: string) => Promise<readonly MatchGoal[] | null>;
+  /** Goals, cards and substitutions in order. Null when the feed can't say. */
+  readonly getMatchEvents: (fixtureId: string) => Promise<readonly MatchEvent[] | null>;
   /** The time the server uses for the kick-off lock. */
   readonly now: () => Date;
   /** The groups the signed-in player belongs to, Global first. */
@@ -288,8 +296,14 @@ export type PlayerProfile = {
  */
 export type FixtureFeed = {
   readonly listFixtures: () => Promise<readonly Fixture[]>;
+  /** Every match of the week in every competition, not only the chosen ones. */
+  readonly listAllFixtures: () => Promise<readonly Fixture[]>;
   readonly getFixture: (fixtureId: string) => Promise<Fixture | null>;
   readonly getOutcome: (fixtureId: string) => Promise<Outcome | null>;
+  /** Who scored and when, for a match that is live or finished. Null when the feed can't say. */
+  readonly getMatchGoals: (fixtureId: string) => Promise<readonly MatchGoal[] | null>;
+  /** Goals, cards and substitutions in order. Null when the feed can't say. */
+  readonly getMatchEvents: (fixtureId: string) => Promise<readonly MatchEvent[] | null>;
   readonly getFixtureStats: (fixtureId: string) => Promise<FixtureStats | null>;
 };
 

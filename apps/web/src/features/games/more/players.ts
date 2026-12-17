@@ -2,7 +2,7 @@
  * Sample players for the guessing games. Ages and squad numbers are a snapshot and drift as the
  * season goes on; it is a game, so nothing here is settled by them.
  */
-export type League = 'Premier League' | 'La Liga' | 'Serie A' | 'Bundesliga' | 'Ligue 1' | 'Saudi Pro League' | 'MLS';
+export type League = 'Premier League' | 'La Liga' | 'Serie A' | 'Bundesliga' | 'Ligue 1' | 'Saudi Pro League' | 'MLS' | 'Süper Lig';
 export type Position = 'GK' | 'DF' | 'MF' | 'FW';
 
 type Club = { readonly name: string; readonly code: string; readonly league: League; readonly colours: readonly [string, string] };
@@ -27,6 +27,15 @@ export const CLUBS = {
   bvb: { name: 'Dortmund', code: 'BVB', league: 'Bundesliga', colours: ['#fde100', '#000000'] },
   psg: { name: 'PSG', code: 'PSG', league: 'Ligue 1', colours: ['#004170', '#da291c'] },
   nas: { name: 'Al Nassr', code: 'NAS', league: 'Saudi Pro League', colours: ['#f6c800', '#1c2f6e'] },
+  hil: { name: 'Al Hilal', code: 'HIL', league: 'Saudi Pro League', colours: ['#0066b3', '#ffffff'] },
+  ahl: { name: 'Al Ahli', code: 'AHL', league: 'Saudi Pro League', colours: ['#00843d', '#ffffff'] },
+  itt: { name: 'Al Ittihad', code: 'ITT', league: 'Saudi Pro League', colours: ['#fdd835', '#000000'] },
+  fen: { name: 'Fenerbahçe', code: 'FEN', league: 'Süper Lig', colours: ['#002d72', '#ffed00'] },
+  bjk: { name: 'Beşiktaş', code: 'BJK', league: 'Süper Lig', colours: ['#000000', '#ffffff'] },
+  tra: { name: 'Trabzonspor', code: 'TRA', league: 'Süper Lig', colours: ['#7b1f3a', '#6cb4ee'] },
+  sjq: { name: 'San Jose Earthquakes', code: 'SJE', league: 'MLS', colours: ['#0067b1', '#000000'] },
+  lafc: { name: 'LAFC', code: 'LAFC', league: 'MLS', colours: ['#000000', '#c39e6d'] },
+  gal: { name: 'Galatasaray', code: 'GAL', league: 'Süper Lig', colours: ['#a90432', '#fdb913'] },
   mia: { name: 'Inter Miami', code: 'MIA', league: 'MLS', colours: ['#f7b5cd', '#231f20'] },
 } as const satisfies Record<string, Club>;
 
@@ -49,8 +58,12 @@ export const COUNTRIES = {
   GER: { name: 'Germany', flag: '🇩🇪' },
   HUN: { name: 'Hungary', flag: '🇭🇺' },
   ITA: { name: 'Italy', flag: '🇮🇹' },
+  KOR: { name: 'South Korea', flag: '🇰🇷' },
   MAR: { name: 'Morocco', flag: '🇲🇦' },
   NED: { name: 'Netherlands', flag: '🇳🇱' },
+  SEN: { name: 'Senegal', flag: '🇸🇳' },
+  SRB: { name: 'Serbia', flag: '🇷🇸' },
+  NGA: { name: 'Nigeria', flag: '🇳🇬' },
   NOR: { name: 'Norway', flag: '🇳🇴' },
   POL: { name: 'Poland', flag: '🇵🇱' },
   POR: { name: 'Portugal', flag: '🇵🇹' },
@@ -88,7 +101,7 @@ export const PLAYERS: readonly Footballer[] = [
   p('Rúben Dias', 'POR', 'mci', 'DF', 1997, 3),
   p('Joško Gvardiol', 'CRO', 'mci', 'DF', 2002, 24),
   p('Gianluigi Donnarumma', 'ITA', 'mci', 'GK', 1999, 25),
-  p('Mohamed Salah', 'EGY', 'liv', 'FW', 1992, 11),
+  p('Mohamed Salah', 'EGY', 'tra', 'FW', 1992, 11),
   p('Virgil van Dijk', 'NED', 'liv', 'DF', 1991, 4),
   p('Alisson', 'BRA', 'liv', 'GK', 1992, 1),
   p('Florian Wirtz', 'GER', 'liv', 'MF', 2003, 7),
@@ -112,7 +125,7 @@ export const PLAYERS: readonly Footballer[] = [
   p('Bruno Fernandes', 'POR', 'mun', 'MF', 1994, 8),
   p('Bryan Mbeumo', 'CMR', 'mun', 'FW', 1999, 19),
   p('Anthony Gordon', 'ENG', 'new', 'FW', 2001, 10),
-  p('Ollie Watkins', 'ENG', 'avl', 'FW', 1995, 11),
+  p('Ollie Watkins', 'ENG', 'hil', 'FW', 1995, 11),
   p('Emiliano Martínez', 'ARG', 'avl', 'GK', 1992, 23),
   p('Jude Bellingham', 'ENG', 'rma', 'MF', 2003, 5),
   p('Kylian Mbappé', 'FRA', 'rma', 'FW', 1998, 10),
@@ -132,7 +145,7 @@ export const PLAYERS: readonly Footballer[] = [
   p('Federico Dimarco', 'ITA', 'int', 'DF', 1997, 32),
   p('Alessandro Bastoni', 'ITA', 'int', 'DF', 1999, 95),
   p('Kenan Yıldız', 'TUR', 'juv', 'FW', 2005, 10),
-  p('Rafael Leão', 'POR', 'mil', 'FW', 1999, 10),
+  p('Rafael Leão', 'POR', 'gal', 'FW', 1999, 10),
   p('Luka Modrić', 'CRO', 'mil', 'MF', 1985, 14),
   p('Christian Pulisic', 'USA', 'mil', 'FW', 1998, 11),
   p('Kevin De Bruyne', 'BEL', 'nap', 'MF', 1991, 11),
@@ -146,6 +159,24 @@ export const PLAYERS: readonly Footballer[] = [
   p('Khvicha Kvaratskhelia', 'GEO', 'psg', 'FW', 2001, 7),
   p('Désiré Doué', 'FRA', 'psg', 'FW', 2005, 14),
   p('Cristiano Ronaldo', 'POR', 'nas', 'FW', 1985, 7),
+  p('Son Heung-min', 'KOR', 'lafc', 'FW', 1992, 7),
+  p('Victor Osimhen', 'NGA', 'gal', 'FW', 1998, 45),
+  p('Gabriel Martinelli', 'BRA', 'hil', 'FW', 2001, 11),
+  p('Theo Hernández', 'FRA', 'hil', 'DF', 1997, 19),
+  p('Rúben Neves', 'POR', 'hil', 'MF', 1997, 8),
+  p('Sergej Milinković-Savić', 'SRB', 'hil', 'MF', 1995, 22),
+  p('Kalidou Koulibaly', 'SEN', 'hil', 'DF', 1991, 3),
+  p('João Félix', 'POR', 'nas', 'FW', 1999, 79),
+  p('Sadio Mané', 'SEN', 'nas', 'FW', 1992, 10),
+  p('Kingsley Coman', 'FRA', 'nas', 'FW', 1996, 11),
+  p("N'Golo Kanté", 'FRA', 'itt', 'MF', 1991, 7),
+  p('Fabinho', 'BRA', 'itt', 'MF', 1993, 8),
+  p('Ivan Toney', 'ENG', 'ahl', 'FW', 1996, 99),
+  p('Édouard Mendy', 'SEN', 'ahl', 'GK', 1992, 16),
+  p('Mason Greenwood', 'ENG', 'fen', 'FW', 2001, 10),
+  p('Nathan Aké', 'NED', 'fen', 'DF', 1995, 6),
+  p('Leandro Trossard', 'BEL', 'bjk', 'FW', 1994, 11),
+  p('Timo Werner', 'GER', 'sjq', 'FW', 1996, 11),
   p('Lionel Messi', 'ARG', 'mia', 'FW', 1987, 10),
 ];
 

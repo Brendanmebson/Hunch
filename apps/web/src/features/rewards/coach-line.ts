@@ -28,11 +28,11 @@ export const coachSays = ({
   if (!checkedInToday && streakDays > 0)
     return {
       line: `One pick or one game lights your ${streakDays}-day flame.${
-        stepsLeft > 1 ? ` Then ${plural(stepsLeft - 1, 'thing')} left.` : ' That closes the ring too.'
+        stepsLeft > 0 ? ` Then ${plural(stepsLeft, 'mission')} left today.` : ''
       }`,
       mood: 'worried',
     };
   if (stepsLeft > 0)
-    return { line: `${plural(stepsLeft, 'thing')} left to close today’s ring.`, mood: 'calm' };
+    return { line: `${plural(stepsLeft, 'daily mission')} left to close today’s ring.`, mood: 'calm' };
   return { line: 'Make a pick to get today going.', mood: 'calm' };
 };

@@ -60,6 +60,30 @@ export type Goal = {
   readonly assist: PlayerKey | null;
 };
 
+/** One goal as the match page lists it: who scored and when. The scorer is a name, not a squad slot, so every goal shows. */
+export type MatchGoal = {
+  readonly side: Side;
+  /** The minute shown, without stoppage time: 45 for a goal in 45+2. */
+  readonly minute: number;
+  /** Stoppage minutes after the half: 2 for 45+2. Null in normal time. */
+  readonly extra: number | null;
+  /** Null when the feed doesn't name the scorer. */
+  readonly scorer: string | null;
+  readonly kind: 'goal' | 'penalty' | 'own-goal';
+};
+
+/** One thing that happened in a match: a goal, a booking or a substitution. */
+export type MatchEvent = {
+  readonly side: Side;
+  readonly minute: number;
+  readonly extra: number | null;
+  readonly kind: MatchGoal['kind'] | 'yellow' | 'second-yellow' | 'red' | 'sub';
+  /** The scorer or booked player; for a substitution, the player coming off. Null when not named. */
+  readonly player: string | null;
+  /** For a substitution, the player coming on. */
+  readonly other: string | null;
+};
+
 export type CornerRecord = {
   readonly home: number;
   readonly away: number;

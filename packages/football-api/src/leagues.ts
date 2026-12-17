@@ -19,10 +19,25 @@ export const HUNCH_LEAGUES: Readonly<Record<number, { readonly name: string; rea
   45: { name: 'FA Cup', isCup: true },
   143: { name: 'Copa del Rey', isCup: true },
   137: { name: 'Coppa Italia', isCup: true },
+  3: { name: 'Europa League', isCup: true },
+  848: { name: 'Conference League', isCup: true },
+  96: { name: 'Taça de Portugal', isCup: true },
+  97: { name: 'Taça da Liga', isCup: true },
   1168: { name: 'FIFA Intercontinental Cup', isCup: true },
   10: { name: 'International', isCup: true },
   5: { name: 'International', isCup: true },
   32: { name: 'International', isCup: true },
 };
+
+/**
+ * A short fingerprint of the competition list. Day lists and selections are cached
+ * for days after being filtered to these leagues, so their keys carry it: adding a
+ * league then starts fresh lists instead of serving ones that never had it.
+ */
+export const LEAGUES_VERSION: string = Object.keys(HUNCH_LEAGUES)
+  .map(Number)
+  .toSorted((a, b) => a - b)
+  .reduce((hash, id) => (Math.imul(hash, 31) + id) >>> 0, 7)
+  .toString(36);
 
 export const hunchLeagueOf = (leagueId: number) => HUNCH_LEAGUES[leagueId];

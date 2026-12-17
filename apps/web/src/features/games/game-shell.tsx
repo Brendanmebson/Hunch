@@ -3,7 +3,6 @@
 import { GAME_REWARD_COINS, GAME_RULES, type GameId } from '@hunch/scoring';
 import { Maximize2, Minimize2, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { GameLayout } from './game-layout';
 import { useGameStore } from './game-store';
@@ -55,35 +54,6 @@ const GameBar = ({
       >
         <Speaker aria-hidden="true" className="size-5" />
       </button>
-    </div>
-  );
-};
-
-/** The rules in a card over the game, the first time it's opened on this device. */
-const FirstPlayCard = ({ game, steps }: { readonly game: GameId; readonly steps: readonly string[] }) => {
-  const seen = useGameStore((state) => state.seenIntro[game]);
-  const markSeen = useGameStore((state) => state.markIntroSeen);
-  const [isHydrated, setHydrated] = useState(false);
-  useEffect(() => {
-    void useGameStore.persist.rehydrate();
-    setHydrated(true);
-  }, []);
-  if (!isHydrated || seen) return null;
-  return (
-    <div
-      role="dialog"
-      aria-label="How to play"
-      className="absolute inset-x-0 top-14 z-30 mx-2 rounded-2xl lg:hidden border border-line bg-surface p-4 shadow-xl"
-    >
-      <p className="font-display text-heading font-bold">How to play</p>
-      <ol className="mt-2 grid list-decimal gap-1.5 pl-5 text-small text-mute">
-        {steps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
-      <Button size="lg" className="mt-3 w-full" onClick={() => markSeen(game)}>
-        Got it
-      </Button>
     </div>
   );
 };
@@ -176,7 +146,6 @@ export const GameShell = ({
       >
         <div className="relative mx-auto w-full max-w-[46rem]">
           <GameBar game={game} isFull={isFull} onToggleFull={toggle} />
-          <FirstPlayCard game={game} steps={steps} />
           {children}
         </div>
       </div>

@@ -19,6 +19,7 @@ export { matchweekOf, type Matchweek } from './matchweek';
 export { matchInterest, SELECTION_LIMITS, selectMatches, type SelectionLimits } from './select';
 export { apiFixtureIdOf, toFixture, toHunchFixtureId } from './map-fixture';
 export { toOutcome } from './map-outcome';
+export { toMatchEvents, toMatchGoals } from './map-goals';
 export { pickSquadSlots } from './map-squad';
 export { expectedGoals, toForm, toHeadToHead, toTablePreview } from './map-stats';
 export {

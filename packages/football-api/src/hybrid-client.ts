@@ -8,7 +8,7 @@ import { HUNCH_LEAGUES } from './leagues';
  * the secondary provider are shifted by this much to stay apart from the primary's.
  * Anything at or above it is routed back to the secondary, unshifted.
  */
-const SECONDARY_OFFSET = 1_000_000_000;
+export const SECONDARY_OFFSET = 1_000_000_000;
 
 const isSecondaryId = (id: number): boolean => id >= SECONDARY_OFFSET;
 const unshift = (id: number): number => id - SECONDARY_OFFSET;
@@ -29,6 +29,15 @@ const shiftItem = <T extends ApiFixtureItem>(item: T): T => ({
 });
 
 const shiftItems = (items: readonly ApiFixtureItem[]) => items.map(shiftItem);
+
+/** A fixture's events and statistics name their team by id too, so they move with the teams. */
+const shiftDetail = (detail: ApiFixtureDetail): ApiFixtureDetail => ({
+  ...shiftItem(detail),
+  ...(detail.events
+    ? { events: detail.events.map((event) => ({ ...event, team: { id: event.team.id + SECONDARY_OFFSET } })) }
+    : {}),
+  ...(detail.statistics ? { statistics: detail.statistics.map((entry) => ({ ...entry, team: { id: entry.team.id + SECONDARY_OFFSET } })) } : {}),
+});
 
 /**
  * One client over two providers: `primary` serves the competitions it covers, and
@@ -53,7 +62,7 @@ export const createHybridClient = (primary: FootballClient, secondary: FootballC
     fixtureById: async (id, timezone): Promise<ApiFixtureDetail | null> => {
       if (!isSecondaryId(id)) return primary.fixtureById(id, timezone);
       const detail = await secondary.fixtureById(unshift(id), timezone);
-      return detail ? shiftItem(detail) : null;
+      return detail ? shiftDetail(detail) : null;
     },
 
     lastFixtures: async (teamId, count, timezone) =>

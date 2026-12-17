@@ -1,13 +1,13 @@
 'use client';
 
 import { PRESENTS, type Present } from '@hunch/scoring';
-import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { CoinIcon } from '@/components/coin-icon';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useOpenTopUp } from '@/features/shop/top-up-store';
 import { cn } from '@/lib/cn';
 import { usePeopleMutation } from '@/lib/data/people-queries';
 import { useCoinBalanceQuery } from '@/lib/data/queries';
@@ -31,6 +31,7 @@ export const PresentModal = ({
   readonly onClose: () => void;
 }) => {
   const { mutate, isPending } = usePeopleMutation();
+  const openTopUp = useOpenTopUp();
   const { data: balance = 0 } = useCoinBalanceQuery();
   const [chosen, setChosen] = useState<Present | null>(null);
   const close = () => {
@@ -70,10 +71,10 @@ export const PresentModal = ({
                   <button
                     type="button"
                     aria-pressed={chosen?.id === present.id}
-                    disabled={balance < present.price}
                     onClick={() => setChosen(present)}
                     className={cn(
-                      'flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border-2 p-2 text-center text-caption font-semibold disabled:opacity-40',
+                      'flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border-2 p-2 text-center text-caption font-semibold',
+                      balance < present.price && 'opacity-60',
                       chosen?.id === present.id ? 'border-pick bg-pick/10' : 'border-line hover:border-pick',
                     )}
                   >
@@ -89,17 +90,15 @@ export const PresentModal = ({
           </TabsContent>
         ))}
       </Tabs>
-      <Button size="lg" className="mt-4 w-full" disabled={!chosen || isPending} onClick={send}>
-        {chosen ? `Send ${chosen.name}` : 'Choose a present'}
-      </Button>
-      {PRESENTS.every((present) => balance < present.price) ? (
-        <p className="mt-2 text-small text-mute">
-          Not enough coins yet.{' '}
-          <Link href="/missions" className="font-semibold text-ink underline underline-offset-2">
-            Earn some
-          </Link>
-        </p>
-      ) : null}
+      {chosen && chosen.price > balance ? (
+        <Button size="lg" className="mt-4 w-full" onClick={() => openTopUp(chosen.price - balance)}>
+          Get {chosen.price - balance} more coins
+        </Button>
+      ) : (
+        <Button size="lg" className="mt-4 w-full" disabled={!chosen || isPending} onClick={send}>
+          {chosen ? `Send ${chosen.name}` : 'Choose a present'}
+        </Button>
+      )}
     </Modal>
   );
 };

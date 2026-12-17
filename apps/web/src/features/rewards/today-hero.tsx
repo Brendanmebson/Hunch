@@ -3,7 +3,7 @@
 import { YOU } from '@hunch/supabase';
 import type { Group } from '@hunch/types';
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ZoneMarker } from '@/components/progress-icons';
 import { CharacterFace } from '@/features/games/characters';
@@ -42,24 +42,15 @@ const FriendRank = ({ group }: { readonly group: Group }) => {
 
 const useTodaysSteps = (): readonly Step[] | null => {
   const { data: missions } = useMissionsQuery();
-  const { data: rewards } = useRewardsQuery();
-  if (!missions || !rewards) return null;
-  return [
-    {
-      id: 'flame',
-      label: 'Make a pick or play a game',
-      href: '/today',
-      isDone: rewards.checkedInToday,
-    },
-    ...missions
-      .filter((mission) => mission.kind === 'daily')
-      .map((mission) => ({
-        id: mission.claimId,
-        label: mission.title,
-        href: mission.href,
-        isDone: mission.status !== 'in_progress',
-      })),
-  ];
+  if (!missions) return null;
+  return missions
+    .filter((mission) => mission.kind === 'daily')
+    .map((mission) => ({
+      id: mission.claimId,
+      label: mission.title,
+      href: mission.href,
+      isDone: mission.status !== 'in_progress',
+    }));
 };
 
 /**
@@ -71,6 +62,7 @@ export const TodayHero = ({ group }: { readonly group: Group }) => {
   const { data: rewards } = useRewardsQuery();
   const { data: broken } = useRepairableStreakQuery();
   const steps = useTodaysSteps();
+  const [showAll, setShowAll] = useState(false);
   const done = steps?.filter((step) => step.isDone).length ?? 0;
   const total = steps?.length ?? 0;
   const isRingClosed = total > 0 && done === total;
@@ -142,8 +134,32 @@ export const TodayHero = ({ group }: { readonly group: Group }) => {
               Next: {next.label}
             </Link>
           ) : null}
+          <button
+            type="button"
+            aria-expanded={showAll}
+            onClick={() => setShowAll((open) => !open)}
+            className="ml-2 text-mute underline underline-offset-2"
+          >
+            {showAll ? 'Hide' : 'Show all'}
+          </button>
         </p>
       </div>
+
+      {showAll ? (
+        <ul className="basis-full space-y-1 border-t border-line pt-3 text-small">
+          {steps.map((step) => (
+            <li key={step.id}>
+              <Link
+                href={step.href}
+                className={cn('flex items-center gap-2', step.isDone && 'text-mute line-through')}
+              >
+                <span aria-hidden>{step.isDone ? '✓' : '○'}</span>
+                {step.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 };

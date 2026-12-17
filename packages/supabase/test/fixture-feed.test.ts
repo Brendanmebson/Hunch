@@ -21,6 +21,9 @@ const STARTED = fixture('af-2', '2026-12-02T14:00:00Z');
 
 const feed: FixtureFeed = {
   listFixtures: async () => [STARTED, LATER],
+  listAllFixtures: async () => [STARTED, LATER],
+  getMatchGoals: async () => null,
+  getMatchEvents: async () => null,
   getFixture: async (id) => [STARTED, LATER].find((candidate) => candidate.id === id) ?? null,
   getOutcome: async (id) => (id === 'af-2' ? { h1: 1, a1: 0, h2: 0, a2: 0 } : null),
   getFixtureStats: async () => ({ homeForm: [], awayForm: [], headToHead: [], table: null }),

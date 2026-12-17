@@ -57,7 +57,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: tour('today'),
     title: 'Home',
     body: [
-      'Your group at a glance: tap any card to open it. This one shows the matches still open for picks. Further down are recent results, your run of right picks and the real league tables.',
+      'Your group at a glance: tap any card to open it. The top card is today’s matches, open for picks. Below are the table, your progress, chat and your rewards.',
     ],
   },
   {
@@ -70,7 +70,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     path: '/home',
-    target: ['missions', 'check-in', 'coins', 'badges', 'pass'].map(tour).join(', '),
+    target: ['missions', 'top-streak', 'coins', 'badges', 'pass'].map(tour).join(', '),
     title: 'Games and rewards',
     body: [
       'Missions, mini games, a daily quiz and a check-in streak. They earn you coins, badges and season pass XP.',

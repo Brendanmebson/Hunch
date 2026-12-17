@@ -222,23 +222,26 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
     return row ? toFixture(row) : null;
   };
 
+  const listFixtures = async () => {
+    const now = Date.now();
+    const rows = orThrow(
+      await supabase
+        .from('fixtures')
+        .select(FIXTURE_SELECT)
+        .gte('kickoff_at', new Date(now - PAST_WINDOW_MS).toISOString())
+        .lte('kickoff_at', new Date(now + AHEAD_WINDOW_MS).toISOString())
+        .order('kickoff_at')
+        .returns<FixtureRow[]>(),
+    );
+    return (rows ?? []).flatMap((row) => toFixture(row) ?? []);
+  };
+
   return {
     people: createRemotePeople(supabase),
     now: () => new Date(),
 
-    listFixtures: async () => {
-      const now = Date.now();
-      const rows = orThrow(
-        await supabase
-          .from('fixtures')
-          .select(FIXTURE_SELECT)
-          .gte('kickoff_at', new Date(now - PAST_WINDOW_MS).toISOString())
-          .lte('kickoff_at', new Date(now + AHEAD_WINDOW_MS).toISOString())
-          .order('kickoff_at')
-          .returns<FixtureRow[]>(),
-      );
-      return (rows ?? []).flatMap((row) => toFixture(row) ?? []);
-    },
+    listFixtures,
+    listAllFixtures: listFixtures,
     getFixture,
     getOutcome: async (fixtureId) => {
       const row = orThrow(
@@ -285,6 +288,8 @@ export const createSupabaseDataSource = (supabase: HunchSupabaseClient): HunchDa
       return data.results;
     },
 
+    getMatchGoals: async () => null,
+    getMatchEvents: async () => null,
     getFixtureStats: async () => null,
     getDeepStats: async (fixtureId) => {
       const row = orThrow(

@@ -76,27 +76,6 @@ export const MissionsScreen = () => {
         Small things to do between matches, for coins. Each game pays 2 coins a day when you reach its target.
       </PageHeader>
 
-      <h2 id="games" className="mb-2 scroll-mt-24 font-display text-heading font-bold">
-        Mini games
-      </h2>
-      <ul className="mb-8 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 lg:gap-3">
-        {GAMES.map((game) => (
-          <li key={game.href}>
-            <Link
-              href={game.href}
-              className="flex h-full items-center gap-3 rounded-xl border border-line bg-surface p-4 hover:border-ink/25"
-            >
-              <GameIcon game={game.id} className="size-14" />
-              <span className="min-w-0 flex-1">
-                <span className="block font-display text-title font-bold">{game.title}</span>
-                <span className="block text-small text-mute">{game.note}</span>
-              </span>
-              <ChevronRight aria-hidden="true" className="size-4 text-mute" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-
       {isError ? (
         <div className="rounded-xl border border-line bg-surface p-5">
           <p role="alert" className="font-semibold">
@@ -125,6 +104,27 @@ export const MissionsScreen = () => {
           ))}
         </div>
       )}
+
+      <h2 id="games" className="mt-10 mb-2 scroll-mt-24 font-display text-heading font-bold">
+        Mini games
+      </h2>
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 lg:gap-3">
+        {GAMES.map((game) => (
+          <li key={game.href}>
+            <Link
+              href={game.href}
+              className="flex h-full items-center gap-3 rounded-xl border border-line bg-surface p-4 hover:border-ink/25"
+            >
+              <GameIcon game={game.id} className="size-14" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-title font-bold">{game.title}</span>
+                <span className="block text-small text-mute">{game.note}</span>
+              </span>
+              <ChevronRight aria-hidden="true" className="size-4 text-mute" />
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 };

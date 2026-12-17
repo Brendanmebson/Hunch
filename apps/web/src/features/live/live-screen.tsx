@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { LeagueLogo } from '@/components/crest';
 import { cn } from '@/lib/cn';
 import { leagueLogoFor } from '@/lib/football-logos';
-import { useFixturesQuery } from '@/lib/data/queries';
+import { useAllFixturesQuery } from '@/lib/data/queries';
 import { leaguesOf } from '@/features/today/today-model';
 import { LiveMatchCard } from './live-match-card';
 import { groupLive } from './live-model';
@@ -25,7 +25,7 @@ const chipClasses = (isOn: boolean) =>
 
 /** Every match on one screen, split into live, upcoming and finished, with league chips. */
 export const LiveScreen = () => {
-  const { data: fixtures } = useFixturesQuery();
+  const { data: fixtures } = useAllFixturesQuery();
   const [league, setLeague] = useState(ALL);
   const sections = useMemo(
     () => (fixtures ? groupLive(fixtures, league === ALL ? null : league) : undefined),

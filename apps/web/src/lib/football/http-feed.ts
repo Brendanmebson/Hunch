@@ -43,6 +43,7 @@ const shirtNumbers = async (club: string): Promise<readonly ShirtNumber[]> => {
 /** The browser's side of the football feed: the server routes hold the API key and the cache. */
 export const createHttpFixtureFeed = (): FixtureFeed => ({
   listFixtures: async () => (await getJson('/api/football/fixtures')) ?? [],
+  listAllFixtures: async () => (await getJson('/api/football/fixtures?scope=all')) ?? [],
   getFixture: async (fixtureId) => {
     const fixture = await getJson<Fixture>(fixturePath(fixtureId));
     if (!fixture?.squads) return fixture;
@@ -53,5 +54,7 @@ export const createHttpFixtureFeed = (): FixtureFeed => ({
     return withPlayerPhotos(fixture, { home, away });
   },
   getOutcome: (fixtureId) => getJson(`${fixturePath(fixtureId)}/outcome`),
+  getMatchGoals: (fixtureId) => getJson(`${fixturePath(fixtureId)}/goals`),
+  getMatchEvents: (fixtureId) => getJson(`${fixturePath(fixtureId)}/events`),
   getFixtureStats: (fixtureId) => getJson(`${fixturePath(fixtureId)}/stats`),
 });

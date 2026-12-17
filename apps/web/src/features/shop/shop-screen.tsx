@@ -45,6 +45,7 @@ import { SeasonPass } from './season-pass';
 import { coinCount, formatNaira, shopErrorMessage } from './shop-copy';
 import { ArtTile, BadgeList, EarnList, ItemCard, ItemGrid, PriceLabel, ShopSection } from './shop-parts';
 import { StickerPackModal } from './sticker-pack-modal';
+import { useOpenTopUp } from './top-up-store';
 
 const onError = (error: unknown) => toast.error(shopErrorMessage(error));
 
@@ -130,6 +131,7 @@ const StatusText = ({ children }: { readonly children: ReactNode }) => (
 const ItemAction = ({ item, entitlements, balance, group }: ItemActionProps) => {
   const buy = useBuyItemMutation();
   const toggleLook = useToggleLookMutation();
+  const openTopUp = useOpenTopUp();
   const shortfallId = useId();
   const owned = entitlements.ownedItemIds.includes(item.id);
   const shortfall = item.price - balance;
@@ -140,8 +142,8 @@ const ItemAction = ({ item, entitlements, balance, group }: ItemActionProps) => 
   const buyButton = (groupId: string | null, success: string, suffix = '') => (
     <>
       <Button
-        onClick={() => purchase(groupId, success)}
-        disabled={shortfall > 0 || buy.isPending}
+        onClick={() => (shortfall > 0 ? openTopUp(shortfall) : purchase(groupId, success))}
+        disabled={buy.isPending}
         aria-label={`Buy ${item.name} for ${item.price} coins${suffix}`}
         aria-describedby={shortfall > 0 ? shortfallId : undefined}
         className="h-auto py-2 whitespace-normal"
