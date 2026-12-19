@@ -5,6 +5,7 @@ import type { Outcome, PickSet } from '@hunch/types';
 import { MAX_PICKS_PER_MATCH, pickCount, picksContradict, pricesFor } from '@hunch/markets';
 import { useCallback, useMemo } from 'react';
 import { useDraftOption, useSlipStore } from '@/features/slip/slip-store';
+import { useSlip } from '@/features/slip/use-slip';
 import { OptionButton } from './option-button';
 
 type MarketOptionsProps = {
@@ -27,7 +28,12 @@ export const MarketOptions = ({ fixture, market, saved, isLocked, outcome }: Mar
   );
 
   const current = (isLocked ? undefined : draft) ?? saved ?? {};
-  const isFull = !isLocked && current[market.key] === undefined && pickCount(current) >= MAX_PICKS_PER_MATCH;
+  const { fullFixtureIds } = useSlip();
+  const isWeekFull = fullFixtureIds.has(fixture.id);
+  const isFull =
+    !isLocked &&
+    current[market.key] === undefined &&
+    (pickCount(current) >= MAX_PICKS_PER_MATCH || isWeekFull);
   const prices = pricesFor(fixture);
 
   // An option is greyed out when adding it would leave no scoreline that fits every pick on the match.

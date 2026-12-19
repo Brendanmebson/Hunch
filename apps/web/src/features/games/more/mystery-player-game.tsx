@@ -27,7 +27,7 @@ import { normalise } from './scramble-logic';
 import { parseCount, parseStrings, useDaily } from './use-daily';
 
 const TILE: Readonly<Record<Match, string>> = {
-  exact: 'border-win bg-win/15 text-win',
+  exact: 'border-[#5fc15f] bg-[#2c472c] text-[#6fcf6f]',
   close: 'border-referee bg-referee/20 text-referee-deep',
   miss: 'border-line bg-surface text-ink',
 };
@@ -45,7 +45,7 @@ const Tile = ({
 }) => (
   <span
     className={cn(
-      'grid h-12 place-items-center rounded-lg border-2 px-0.5 text-center text-small leading-tight font-bold sm:h-14',
+      'grid h-14 place-items-center rounded-xl border-[3px] px-0.5 text-center text-body leading-tight font-bold sm:h-[4.5rem] sm:text-title',
       TILE[match],
     )}
   >
@@ -60,7 +60,7 @@ const LeagueTile = ({ match, player }: { readonly match: Match; readonly player:
   const logo = leagueLogoFor(leagueOf(player));
   return logo ? (
     <Tile match={match}>
-      <LeagueLogo src={logo} className="size-8" />
+      <LeagueLogo src={logo} className="size-9 sm:size-11" />
       <span className="sr-only">{leagueOf(player)}</span>
     </Tile>
   ) : (
@@ -94,10 +94,15 @@ const Row = ({
       {number === undefined ? null : <span className="text-caption text-mute">Guess #{number}</span>}
     </p>
     <div className="grid grid-cols-6 gap-1.5">
-      <Tile match={result.country} label={`${COUNTRIES[result.player.country].flag}`} />
+      <Tile match={result.country}>
+        <span aria-hidden="true" className="grid size-9 place-items-center overflow-hidden rounded-full text-[2.6rem] leading-none sm:size-11 sm:text-[3.2rem]">
+          {COUNTRIES[result.player.country].flag}
+        </span>
+        <span className="sr-only">{COUNTRIES[result.player.country].name}</span>
+      </Tile>
       <LeagueTile match={result.league} player={result.player} />
       <Tile match={result.club}>
-        <ClubCrest club={CLUBS[result.player.club].name} className="size-8 text-caption" />
+        <ClubCrest club={CLUBS[result.player.club].name} className="size-9 text-caption sm:size-11" />
         <span className="sr-only">{CLUBS[result.player.club].name}</span>
       </Tile>
       <Tile match={result.position} label={result.player.position} />
@@ -139,7 +144,7 @@ const Picker = ({ taken, onPick }: { readonly taken: readonly string[]; readonly
                 }}
                 className="flex min-h-11 w-full items-center gap-2.5 px-3 py-1 text-left hover:bg-pick/10"
               >
-                <PlayerFace player={player} className="size-8 text-caption" />
+                <PlayerFace player={player} className="size-9 text-caption sm:size-11" />
                 <span className="min-w-0 flex-1 font-medium">{player.name}</span>
                 <ClubCrest club={CLUBS[player.club].name} className="size-7 text-micro" />
               </button>

@@ -9,6 +9,8 @@ export {
   type CrestShape,
   type GroupCrest,
 } from './group-crest';
+export { weekPoints } from './week-points';
+export { pickWeekOf, weekLoads, type WeekLoad } from './slip-week';
 export { addBonusPoints, buildTable, visibleTableRows, type FinishedFixture, type TableRow } from './table';
 export { maxSeasonPoints, SEASON_POINTS } from './season-points';
 export { markGroupCalls, type CallRecord, type MarkedCall } from './call-record';

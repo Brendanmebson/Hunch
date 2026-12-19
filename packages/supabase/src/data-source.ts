@@ -44,6 +44,10 @@ export type SavePicksResult =
   | { readonly status: 'locked'; readonly fixtureId: string }
   | { readonly status: 'contradicts'; readonly fixtureId: string }
   | { readonly status: 'too_many'; readonly fixtureId: string }
+  /** The week's slip would go over its pick limit. */
+  | { readonly status: 'week_full'; readonly fixtureId: string }
+  /** The week's slip would cover too few different matches. */
+  | { readonly status: 'too_few_matches'; readonly fixtureId: string }
   | { readonly status: 'unknown_fixture'; readonly fixtureId: string };
 
 /** A slip: the picks to save, per fixture. An empty pick set clears that fixture. */

@@ -7,6 +7,7 @@ import {
   type PlayerPicks,
 } from '@hunch/markets';
 import type { FinishedFixture } from './table';
+import { weekPoints } from './week-points';
 
 /**
  * Weekly divisions and "called it" picks: progress that isn't only about topping
@@ -72,15 +73,16 @@ export const scoreWeek = (
   finished: readonly FinishedFixture[],
   picksByFixture: (fixtureId: string) => readonly PlayerPicks[],
 ): WeekScore[] => {
-  const totals = new Map<string, { points: number; right: number; calledIt: CalledIt[] }>();
+  const totals = new Map<string, { points: number; right: number; calledIt: CalledIt[]; matches: number }>();
   for (const { fixture, outcome } of finished) {
     const players = picksByFixture(fixture.id);
     const tallies = tallyPicks(players);
     const markets = marketMapFor(fixture);
     for (const { playerName, picks } of players) {
       const summary = settlePicks(fixture, outcome, picks);
-      const running = totals.get(playerName) ?? { points: 0, right: 0, calledIt: [] };
+      const running = totals.get(playerName) ?? { points: 0, right: 0, calledIt: [], matches: 0 };
       running.points += summary.points;
+      if (summary.picks.length) running.matches += 1;
       running.right += summary.right;
       for (const pick of summary.picks) {
         const options = tallies.get(pick.marketKey);
@@ -99,11 +101,11 @@ export const scoreWeek = (
       totals.set(playerName, running);
     }
   }
-  // A week can't end below zero.
-  return [...totals.entries()].map(([playerName, total]) => ({
+  // A week can't end below zero, and a winning week gets the spread bonus.
+  return [...totals.entries()].map(([playerName, { matches, ...total }]) => ({
     playerName,
     ...total,
-    points: Math.max(0, total.points),
+    points: weekPoints(total.points, matches),
   }));
 };
 

@@ -24,8 +24,13 @@ export {
   BANKER_MULTIPLIER,
   hasTooManyPicks,
   MAX_PICKS_PER_MATCH,
+  MAX_PICKS_PER_WEEK,
+  MIN_MATCHES_PER_WEEK,
+  nextSpreadTier,
   pickCount,
   pickEntries,
+  SPREAD_TIERS,
+  spreadMultiplier,
 } from './slip-rules';
 export { settlePicks, type SettledPick, type SettlementSummary } from './settle';
 export {

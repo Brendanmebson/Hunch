@@ -5,6 +5,8 @@ import {
   BANKER_MULTIPLIER,
   marketMapFor,
   MAX_PICKS_PER_MATCH,
+  MAX_PICKS_PER_WEEK,
+  MIN_MATCHES_PER_WEEK,
   MISS_POINTS,
   optionLabel,
   pickEntries,
@@ -64,14 +66,21 @@ const SlipMatch = ({ entry, saved, onEdit }: SlipMatchProps) => {
           {fixture.home.name} v {fixture.away.name}{' '}
           <span className="font-medium text-mute">· {formatKickoff(fixture.kickoffAt)}</span>
         </span>
-        <Link
-          href={`/match/${fixture.id}`}
-          onClick={onEdit}
-          className="inline-flex min-h-11 shrink-0 items-center px-1 font-semibold text-pick"
-        >
-          Edit
-        </Link>
+        {entry.isLocked ? (
+          <span className="shrink-0 px-1 text-small font-semibold text-mute">Locked</span>
+        ) : (
+          <Link
+            href={`/match/${fixture.id}`}
+            onClick={onEdit}
+            className="inline-flex min-h-11 shrink-0 items-center px-1 font-semibold text-pick"
+          >
+            Edit
+          </Link>
+        )}
       </div>
+      <p className={cn('mb-1 text-caption font-semibold', entry.isDraft ? 'text-referee-ink' : 'text-mute')}>
+        {entry.isLocked ? 'Kicked off. Your picks stand.' : entry.isDraft ? 'Not saved yet' : 'Saved'}
+      </p>
       {entry.contradicts ? (
         <p className="mb-1.5 text-small font-semibold text-danger">These picks contradict each other</p>
       ) : null}
@@ -102,28 +111,38 @@ const SlipMatch = ({ entry, saved, onEdit }: SlipMatchProps) => {
                     {`${price.tag} · +${price.points * stake} / −${MISS_POINTS * stake}`}
                   </span>
                 </span>
-                <button
-                  type="button"
-                  aria-pressed={isBanker}
-                  aria-label={`Banker on ${market.name}: double the win and the loss`}
-                  onClick={() => setBanker(fixture.id, marketKey, saved)}
-                  className={cn(
-                    'min-h-11 shrink-0 rounded-full border px-3 text-caption font-bold',
-                    isBanker ? 'border-referee bg-referee text-referee-ink' : 'border-line text-mute',
-                  )}
-                >
-                  Banker
-                </button>
-                <button
-                  type="button"
-                  onClick={() => remove(fixture.id, marketKey, saved)}
-                  aria-label={`Remove ${market.name}: ${label}`}
-                  className="grid size-11 shrink-0 place-items-center rounded-lg text-mute hover:bg-soft hover:text-ink"
-                >
-                  <span aria-hidden="true" className="text-heading leading-none">
-                    ×
-                  </span>
-                </button>
+                {entry.isLocked ? (
+                  isBanker ? (
+                    <span className="shrink-0 rounded-full bg-referee px-3 py-1 text-caption font-bold text-referee-ink">
+                      Banker
+                    </span>
+                  ) : null
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      aria-pressed={isBanker}
+                      aria-label={`Banker on ${market.name}: double the win and the loss`}
+                      onClick={() => setBanker(fixture.id, marketKey, saved)}
+                      className={cn(
+                        'min-h-11 shrink-0 rounded-full border px-3 text-caption font-bold',
+                        isBanker ? 'border-referee bg-referee text-referee-ink' : 'border-line text-mute',
+                      )}
+                    >
+                      Banker
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => remove(fixture.id, marketKey, saved)}
+                      aria-label={`Remove ${market.name}: ${label}`}
+                      className="grid size-11 shrink-0 place-items-center rounded-lg text-mute hover:bg-soft hover:text-ink"
+                    >
+                      <span aria-hidden="true" className="text-heading leading-none">
+                        ×
+                      </span>
+                    </button>
+                  </>
+                )}
               </li>
             );
           })}
@@ -135,8 +154,50 @@ const SlipMatch = ({ entry, saved, onEdit }: SlipMatchProps) => {
   );
 };
 
+/** How full the week's slip is, and what spreading across more matches would earn. */
+const WeekMeter = () => {
+  const { primary, multiplier, nextTier } = useSlip();
+  const picks = primary?.picks ?? 0;
+  const matches = primary?.matches ?? 0;
+  const needed = Math.max(0, MIN_MATCHES_PER_WEEK - matches);
+  return (
+    <div className="rounded-lg border border-line bg-surface p-3">
+      <div className="mb-1.5 flex items-baseline justify-between gap-2 font-bold tabular-nums">
+        <span>{plural(matches, 'match', 'matches')}</span>
+        <span>
+          {picks}/{MAX_PICKS_PER_WEEK} picks
+        </span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label="Picks used this week"
+        aria-valuemin={0}
+        aria-valuemax={MAX_PICKS_PER_WEEK}
+        aria-valuenow={picks}
+        className="h-2 overflow-hidden rounded-full bg-soft"
+      >
+        <div
+          className="h-full rounded-full bg-referee transition-[width] duration-200"
+          style={{ width: `${Math.min(100, (picks / MAX_PICKS_PER_WEEK) * 100)}%` }}
+        />
+      </div>
+      <p className="mt-2 text-small text-mute">
+        {needed
+          ? `Pick from ${plural(needed, 'more match', 'more matches')} to save this week’s slip (at least ${MIN_MATCHES_PER_WEEK}).`
+          : multiplier > 1
+            ? `Spread bonus ×${multiplier} on your winnings this week.`
+            : `Spread bonus starts at ${plural(4, 'match', 'matches')}.`}
+        {nextTier && !needed
+          ? ` Add ${plural(nextTier.matches - matches, 'more match', 'more matches')} for ×${nextTier.multiplier}.`
+          : ''}
+      </p>
+    </div>
+  );
+};
+
 const SlipBody = () => {
-  const { entries, pickCount, hasContradiction, isOverLimit, savedMatchCount, savedPicks } = useSlip();
+  const { entries, pickCount, hasContradiction, isOverLimit, problemWeeks, savedPicks } = useSlip();
+  const drafts = entries.filter((entry) => entry.isDraft);
   const forget = useSlipStore((state) => state.forget);
   const clear = useSlipStore((state) => state.clear);
   const setOpen = useSlipStore((state) => state.setOpen);
@@ -144,7 +205,7 @@ const SlipBody = () => {
   const [notice, setNotice] = useState<string | null>(null);
 
   const saveAll = () => {
-    const slip = Object.fromEntries(entries.map((entry) => [entry.fixture.id, entry.picks]));
+    const slip = Object.fromEntries(drafts.map((entry) => [entry.fixture.id, entry.picks]));
     save.mutate(slip, {
       onSuccess: (results) => {
         forget(
@@ -168,6 +229,7 @@ const SlipBody = () => {
             {notice}
           </p>
         ) : null}
+        <WeekMeter />
         {entries.length ? (
           entries.map((entry) => (
             <SlipMatch
@@ -178,32 +240,42 @@ const SlipBody = () => {
             />
           ))
         ) : (
-          <p>Your slip is empty. Open any match and tap options to add picks.</p>
+          <p>
+            Your slip is empty. Open any match and tap options to add picks. Pick from at least{' '}
+            {MIN_MATCHES_PER_WEEK} matches, up to {MAX_PICKS_PER_WEEK} picks a week. The more matches you
+            cover, the bigger your bonus.
+          </p>
         )}
-        <p className="text-caption text-mute">
-          {matchesLabel(savedMatchCount)} already saved. Picks lock at kick-off and count in every group
-          you’re in.
-        </p>
+        <p className="text-caption text-mute">Picks lock at kick-off and count in every group you’re in.</p>
       </div>
       <div className="grid gap-2 border-t border-line px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
         <Button
           size="lg"
           onClick={saveAll}
-          disabled={!entries.length || hasContradiction || isOverLimit || save.isPending}
+          disabled={
+            !drafts.length || hasContradiction || isOverLimit || problemWeeks.length > 0 || save.isPending
+          }
         >
           {save.isPending
             ? 'Saving…'
-            : entries.length
-              ? `Save ${plural(pickCount, 'pick')} on ${matchesLabel(entries.length)}`
+            : drafts.length
+              ? `Save ${plural(pickCount, 'pick')} on ${matchesLabel(drafts.length)}`
               : 'Nothing to save yet'}
         </Button>
+        {problemWeeks.map((load) => (
+          <p key={load.week} role="status" className="text-center text-caption text-danger">
+            {load.isOverLimit
+              ? `That’s ${load.picks} picks this week. Remove ${load.picks - MAX_PICKS_PER_WEEK} to save.`
+              : `Pick from at least ${MIN_MATCHES_PER_WEEK} matches to save (you have ${load.matches}).`}
+          </p>
+        ))}
         {hasContradiction ? (
           <p className="text-center text-caption text-danger">
             Fix the picks that contradict each other to save.
           </p>
         ) : null}
         <div className="flex flex-wrap gap-2 [&>*]:flex-1">
-          {entries.length ? (
+          {drafts.length ? (
             <Button variant="ghost" onClick={clear}>
               Clear slip
             </Button>
@@ -258,15 +330,19 @@ const ShareToGroupChat = ({ group }: { readonly group: Group }) => {
 
 /** The floating Hunch logo. It opens the slip and gets focus back when the slip closes. */
 const SlipTrigger = () => {
-  const { pickCount } = useSlip();
+  const { pickCount, primary, multiplier } = useSlip();
   const pathname = usePathname();
+  const weekPicks = primary?.picks ?? 0;
+  const weekMatches = primary?.matches ?? 0;
   // On a mini game it would sit on top of the controls.
   if (pathname.startsWith('/games/')) return null;
   return (
     <DialogPrimitive.Trigger
       data-tour="slip"
       aria-label={
-        pickCount ? `Open your Hunch Slip, ${plural(pickCount, 'unsaved pick')}` : 'Open your Hunch Slip'
+        weekPicks
+          ? `Open your Hunch Slip, ${plural(weekPicks, 'pick')} on ${plural(weekMatches, 'match', 'matches')}${pickCount ? `, ${plural(pickCount, 'unsaved pick')}` : ''}`
+          : 'Open your Hunch Slip'
       }
       className={cn(
         'animate-slip-bob fixed right-[max(1.125rem,env(safe-area-inset-right))] bottom-[calc(3.5rem+var(--bar-inset)+1rem)] z-40 grid size-16.5 place-items-center rounded-full border-3 border-referee bg-pitch-deep shadow-float transition-transform duration-150 ease-out active:scale-95 lg:bottom-[max(1.5rem,env(safe-area-inset-bottom))]',
@@ -275,9 +351,16 @@ const SlipTrigger = () => {
       )}
     >
       <HunchMark className="size-9.5" />
-      {pickCount ? (
+      {weekPicks ? (
         <span className="absolute -top-1.5 -right-1.5 grid h-6.5 min-w-6.5 place-items-center rounded-full bg-referee px-1.5 text-small font-bold text-referee-ink tabular-nums">
-          {pickCount > 99 ? '99+' : pickCount}
+          {weekPicks}
+        </span>
+      ) : null}
+      {weekPicks ? (
+        <span className="absolute top-1/2 right-full mr-2 -translate-y-1/2 rounded-full border border-line bg-surface px-2.5 py-1 text-caption font-bold whitespace-nowrap text-ink shadow-float tabular-nums">
+          {weekMatches < MIN_MATCHES_PER_WEEK
+            ? `${weekMatches}/${MIN_MATCHES_PER_WEEK} matches`
+            : `${weekMatches} matches${multiplier > 1 ? ` · ×${multiplier}` : ''}`}
         </span>
       ) : null}
     </DialogPrimitive.Trigger>

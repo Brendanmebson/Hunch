@@ -35,6 +35,8 @@ import {
   shopItemsIn,
   buildTable,
   containsLink,
+  pickWeekOf,
+  weekLoads,
 } from '@hunch/scoring';
 import type {
   ChatMessage,
@@ -310,6 +312,24 @@ export const createSeedDataSource = ({
     });
     simulatedCache.set(key, members);
     return members;
+  };
+
+  /** Fixtures in a week whose slip would break the pick limit or cover too few matches. */
+  const rejectedByWeek = (
+    picksByFixture: Readonly<Record<string, PickSet>>,
+    slipFixtureIds: readonly string[],
+  ): Map<string, SavePicksResult> => {
+    const kickoffs = Object.fromEntries(fixtures().map((fixture) => [fixture.id, fixture.kickoffAt]));
+    const rejected = new Map<string, SavePicksResult>();
+    for (const load of weekLoads(kickoffs, picksByFixture)) {
+      if (!load.isOverLimit && !load.isTooNarrow) continue;
+      for (const fixtureId of slipFixtureIds) {
+        const kickoffAt = kickoffs[fixtureId];
+        if (!kickoffAt || pickWeekOf(kickoffAt) !== load.week) continue;
+        rejected.set(fixtureId, { status: load.isOverLimit ? 'week_full' : 'too_few_matches', fixtureId });
+      }
+    }
+    return rejected;
   };
 
   const saveOne = (fixtureId: string, picks: PickSet): SavePicksResult => {
@@ -650,8 +670,26 @@ export const createSeedDataSource = ({
       return mine && Object.keys(mine).length ? [...members, { playerName: YOU, picks: mine }] : members;
     },
     getMyPicks: async () => readState().myPicks,
-    savePicks: async (slip: Slip) =>
-      Object.entries(slip).map(([fixtureId, picks]) => saveOne(fixtureId, picks)),
+    savePicks: async (slip: Slip) => {
+      const entries = Object.entries(slip);
+      // The week's limits apply to the slip as a whole, so check it before saving any match.
+      const standing = Object.fromEntries(
+        entries.filter(([fixtureId, picks]) => {
+          const fixture = findFixture(fixtureId);
+          return (
+            fixture &&
+            isPickWindowOpen(fixture, lockClock()) &&
+            !hasTooManyPicks(picks) &&
+            !picksContradict(fixture, picks)
+          );
+        }),
+      );
+      const weekRejections = rejectedByWeek(
+        { ...readState().myPicks, ...standing },
+        entries.map(([fixtureId]) => fixtureId),
+      );
+      return entries.map(([fixtureId, picks]) => weekRejections.get(fixtureId) ?? saveOne(fixtureId, picks));
+    },
     getFixtureStats: async (fixtureId) => {
       if (fixtureFeed) return fixtureFeed.getFixtureStats(fixtureId);
       const fixture = findFixture(fixtureId);

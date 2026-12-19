@@ -2,6 +2,7 @@ import { marketMapFor, settlePicks, type MarketFixture, type PlayerPicks } from 
 import type { Outcome } from '@hunch/types';
 import type { ScoringRules } from './group-scoring';
 import { divisionWeek } from './progress';
+import { weekPoints } from './week-points';
 
 export type FinishedFixture = {
   /** With a kick-off time, points are totalled by week; without one, all together. */
@@ -18,16 +19,27 @@ export type TableRow = {
   readonly points: number;
 };
 
-type Totals = { picks: number; right: number; weeks: Map<string, number> };
+type Totals = {
+  picks: number;
+  right: number;
+  weeks: Map<string, number>;
+  /** The different matches the player had picks on, per week. */
+  matches: Map<string, Set<string>>;
+};
 
 const WEEK_TIME_ZONE = 'Africa/Lagos';
 
 const weekOf = (kickoffAt: string | undefined): string =>
   kickoffAt ? divisionWeek(new Date(kickoffAt), WEEK_TIME_ZONE).start : '';
 
-/** Each week counts for zero at worst. */
-const flooredTotal = (weeks: ReadonlyMap<string, number>): number =>
-  [...weeks.values()].reduce((sum, week) => sum + Math.max(0, week), 0);
+const flooredTotal = (
+  weeks: ReadonlyMap<string, number>,
+  matches: ReadonlyMap<string, ReadonlySet<string>>,
+): number =>
+  [...weeks.entries()].reduce(
+    (sum, [week, points]) => sum + weekPoints(points, matches.get(week)?.size ?? 0),
+    0,
+  );
 
 /**
  * The group table across finished fixtures: points first, then right picks.
@@ -49,21 +61,30 @@ export const buildTable = (
         const weight = category ? rules[category] : undefined;
         return sum + pick.points * (weight ?? 1);
       }, 0);
-      const running = totals.get(playerName) ?? { picks: 0, right: 0, weeks: new Map<string, number>() };
+      const running = totals.get(playerName) ?? {
+        picks: 0,
+        right: 0,
+        weeks: new Map<string, number>(),
+        matches: new Map<string, Set<string>>(),
+      };
       running.weeks.set(week, (running.weeks.get(week) ?? 0) + points);
+      if (summary.picks.length) {
+        running.matches.set(week, (running.matches.get(week) ?? new Set<string>()).add(fixture.id));
+      }
       totals.set(playerName, {
         picks: running.picks + summary.counted,
         right: running.right + summary.right,
         weeks: running.weeks,
+        matches: running.matches,
       });
     }
   }
   return [...totals.entries()]
-    .map(([playerName, { picks, right, weeks }]) => ({
+    .map(([playerName, { picks, right, weeks, matches }]) => ({
       playerName,
       picks,
       right,
-      points: flooredTotal(weeks),
+      points: flooredTotal(weeks, matches),
     }))
     .sort((a, b) => b.points - a.points || b.right - a.right)
     .map((row, index) => ({ ...row, rank: index + 1 }));
